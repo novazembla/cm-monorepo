@@ -719,7 +719,7 @@ describe("status during a run", () => {
       const held = await row.start(editor);
       try {
         const statusMidRun = (await importRowOf(held.importId))?.status;
-        const delCall = api.gql(
+        const delCall = api.gql<{ dataImportDelete: { result: boolean } }>(
           dataImportDeleteMutationGQL,
           { id: held.importId, type: row.type },
           { as: editor }

@@ -4,6 +4,7 @@
  * is reversed (each row is rewritten from the highest id to the lowest), so a sequential scan reads
  * them in descending id order and the database has no accidental help.
  */
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, sql, testDb } from "../../support/db";
@@ -82,8 +83,10 @@ async function listPages(
       { as: editor }
     );
     expect(res.errors).toBeUndefined();
+    const data =
+      expectData<Record<string, Record<string, { id: number }[]>>>(res);
     out.push(
-      ...res.data[QUERY[model].field][QUERY[model].list].map(
+      ...data[QUERY[model].field][QUERY[model].list].map(
         (r: { id: number }) => r.id
       )
     );

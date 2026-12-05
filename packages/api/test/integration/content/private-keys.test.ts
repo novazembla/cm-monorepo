@@ -21,7 +21,7 @@ describe("privateJSONDataKeys from the site config", () => {
       meta: { test3: "geheim", source: "test" },
     });
 
-    const res = await api.gql(
+    const res = await api.gql<{ event?: { meta?: unknown } | null }>(
       "query ($id: Int!) { event(id: $id) { id meta } }",
       { id: ev.id }
     );
@@ -39,7 +39,7 @@ describe("privateJSONDataKeys from the site config", () => {
     // location meta is shown to logged-in content users only
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<{ location?: { meta?: unknown } | null }>(
       "query ($id: Int!) { location(id: $id) { id meta } }",
       { id: loc.id },
       { as: editor }

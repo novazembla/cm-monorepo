@@ -3,6 +3,8 @@
  * Roles: who may copy (those who may update the source), the copy's fields one by one, the slugs of repeated
  * copies, the own place with hero image and gallery, an imported source, and the rollback.
  */
+import { expectData } from "../../support/graphql-result";
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { eventDuplicateMutationGQL } from "@culturemap/core";
 import { startTestApi } from "../../support/api";
@@ -106,13 +108,13 @@ describe("eventDuplicate", () => {
     const { source } = await richSource(base.users.contributor.id);
     const before = await copyOf(source.id);
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventDuplicateMutationGQL,
       { id: source.id },
       { as: contributor }
     );
     expect(res.errors).toBeUndefined();
-    const copyId = res.data?.eventDuplicate?.id;
+    const copyId = expectData<EventsData>(res).eventDuplicate.id;
     expect(copyId).not.toBe(source.id);
 
     const copy = await copyOf(copyId);
@@ -184,13 +186,13 @@ describe("eventDuplicate", () => {
       data: { title_en: "", slug_en: "" },
     });
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventDuplicateMutationGQL,
       { id: source.id },
       { as: editor }
     );
     expect(res.errors).toBeUndefined();
-    const copy = await copyOf(res.data.eventDuplicate.id);
+    const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
     expect(copy.title_de).toBe("Nur deutsch - Duplikat");
     expect(copy.title_en).toBe("");
     expect(copy.slug_de).toBe("nur-deutsch-duplikat");
@@ -205,13 +207,13 @@ describe("eventDuplicate", () => {
       dates: [],
     });
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventDuplicateMutationGQL,
       { id: source.id },
       { as: editor }
     );
     expect(res.errors).toBeUndefined();
-    const copy = await copyOf(res.data.eventDuplicate.id);
+    const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
     expect(copy.dates).toEqual([]);
     expect(copy.firstEventDate).toBeNull();
     expect(copy.lastEventDate).toBeNull();
@@ -226,15 +228,15 @@ describe("eventDuplicate", () => {
         status: PublishStatus.PUBLISHED,
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: contributor }
       );
       expect(res.errors).toBeUndefined();
-      expect((await copyOf(res.data.eventDuplicate.id)).ownerId).toBe(
-        contributor.user.id
-      );
+      expect(
+        (await copyOf(expectData<EventsData>(res).eventDuplicate.id)).ownerId
+      ).toBe(contributor.user.id);
     });
 
     it("a contributor cannot copy another one's published event: same answer as an update, nothing is written", async () => {
@@ -247,12 +249,12 @@ describe("eventDuplicate", () => {
       });
       const count = await testDb().event.count();
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: contributor }
       );
-      const update = await api.gql(
+      const update = await api.gql<EventsData>(
         `mutation u($id: Int!, $data: EventUpsertInput!) { eventUpdate(id: $id, data: $data) { id } }`,
         {
           id: source.id,
@@ -286,13 +288,13 @@ describe("eventDuplicate", () => {
         status: PublishStatus.FORREVIEW,
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: editor }
       );
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect(copy.ownerId).toBe(editor.user.id);
       expect(copy.status).toBe(PublishStatus.DRAFT);
     });
@@ -303,12 +305,12 @@ describe("eventDuplicate", () => {
       const editor = await api.loginAs("editor");
 
       for (const session of [contributor, editor]) {
-        const res = await api.gql(
+        const res = await api.gql<EventsData>(
           eventDuplicateMutationGQL,
           { id: 999999 },
           { as: session }
         );
-        const update = await api.gql(
+        const update = await api.gql<EventsData>(
           `mutation u($id: Int!, $data: EventUpsertInput!) { eventUpdate(id: $id, data: $data) { id } }`,
           {
             id: 999999,
@@ -340,14 +342,14 @@ describe("eventDuplicate", () => {
       });
       const count = await testDb().event.count();
 
-      const anonymous = await api.gql(eventDuplicateMutationGQL, {
+      const anonymous = await api.gql<EventsData>(eventDuplicateMutationGQL, {
         id: source.id,
       });
       expect(anonymous.data).toBeNull();
       expect(anonymous.errors?.[0]?.extensions?.code).toBe("FORBIDDEN");
 
       const user = await api.loginAs("user");
-      const refused = await api.gql(
+      const refused = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: user }
@@ -369,13 +371,15 @@ describe("eventDuplicate", () => {
 
       const slugs: string[][] = [];
       for (let i = 0; i < 3; i += 1) {
-        const res = await api.gql(
+        const res = await api.gql<EventsData>(
           eventDuplicateMutationGQL,
           { id: source.id },
           { as: editor }
         );
         expect(res.errors).toBeUndefined();
-        const copy = await copyOf(res.data.eventDuplicate.id);
+        const copy = await copyOf(
+          expectData<EventsData>(res).eventDuplicate.id
+        );
         slugs.push([copy.slug_de, copy.slug_en]);
       }
 
@@ -400,13 +404,13 @@ describe("eventDuplicate", () => {
         slug: { de: "fest-en-copy", en: "other-en" },
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: editor }
       );
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect([copy.slug_de, copy.slug_en]).toEqual([
         "fest-duplikat-2",
         "fest-en-copy-2",
@@ -420,18 +424,20 @@ describe("eventDuplicate", () => {
         ownerId: editor.user.id,
         slug: { de: "fest", en: "fest-en" },
       });
-      const first = await api.gql(
+      const first = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: editor }
       );
-      const second = await api.gql(
+      const second = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
-        { id: first.data.eventDuplicate.id },
+        { id: expectData<EventsData>(first).eventDuplicate.id },
         { as: editor }
       );
       expect(second.errors).toBeUndefined();
-      const copy = await copyOf(second.data.eventDuplicate.id);
+      const copy = await copyOf(
+        expectData<EventsData>(second).eventDuplicate.id
+      );
       expect([copy.slug_de, copy.slug_en]).toEqual([
         "fest-duplikat-2",
         "fest-en-copy-2",
@@ -449,13 +455,13 @@ describe("eventDuplicate", () => {
         slug: { de: "workshop-duplikat-2024", en: "workshop-copy-2024" },
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: editor }
       );
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect([copy.slug_de, copy.slug_en]).toEqual([
         "workshop-duplikat-2024-duplikat",
         "workshop-copy-2024-copy",
@@ -470,13 +476,13 @@ describe("eventDuplicate", () => {
       const { source, gallery } = await richSource(contributor.user.id);
       const hero = (await copyOf(source.id)).heroImageId;
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: contributor }
       );
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect(copy.heroImageId).toBe(hero);
       expect(ids(copy.images)).toEqual(gallery.map((g) => g.id).sort());
       expect(await testDb().image.count()).toBe(3);
@@ -498,14 +504,14 @@ describe("eventDuplicate", () => {
         data: { heroImageId: foreign.id },
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: contributor }
       );
 
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect(copy.heroImageId).toBeNull();
       expect((await copyOf(source.id)).heroImageId).toBe(foreign.id);
     });
@@ -536,14 +542,14 @@ describe("eventDuplicate", () => {
         },
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: contributor }
       );
 
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect(copy.heroImageId).toBe(ownHero.id);
       expect(ids(copy.images)).toEqual([own.id]);
       expect(ids((await copyOf(source.id)).images)).toEqual(
@@ -573,14 +579,14 @@ describe("eventDuplicate", () => {
         data: { locations: { connect: [{ id: hidden.id }] } },
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: contributor }
       );
 
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect(ids(copy.locations)).toEqual([open.id]);
     });
 
@@ -607,14 +613,14 @@ describe("eventDuplicate", () => {
         },
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: editor }
       );
 
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect(copy.heroImageId).toBe(foreign.id);
       expect(ids(copy.images)).toEqual([foreign.id]);
       expect(ids(copy.locations)).toEqual([hidden.id]);
@@ -632,13 +638,13 @@ describe("eventDuplicate", () => {
         meta: { lastUpdate: "2030-01-01T00:00:00.000Z", website: "x" },
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: editor }
       );
       expect(res.errors).toBeUndefined();
-      const copy = await copyOf(res.data.eventDuplicate.id);
+      const copy = await copyOf(expectData<EventsData>(res).eventDuplicate.id);
       expect(copy.isImported).toBe(false);
       expect(copy.importedEventHash).toBeNull();
       expect(copy.meta).toEqual({});
@@ -674,7 +680,7 @@ describe("eventDuplicate", () => {
         { error: new Error("boom") }
       );
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventDuplicateMutationGQL,
         { id: source.id },
         { as: editor }

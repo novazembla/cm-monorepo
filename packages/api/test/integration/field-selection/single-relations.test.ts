@@ -142,7 +142,9 @@ describe("tourStopRead(id): one relation per query", () => {
     const { api, as } = await asEditor();
     const { stop } = await stopWithEverything();
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      tourStopRead?: { images?: { id: number }[] } | null;
+    }>(
       "query ($id: Int!) { tourStopRead(id: $id) { images { id } } }",
       { id: stop.id },
       as
@@ -162,7 +164,7 @@ describe("event(id): one relation per query", () => {
     const { ids } = await twoTerms();
     const event = await getFactories().event({ termIds: ids });
 
-    const res = await api.gql(
+    const res = await api.gql<{ event?: { terms?: { id: number }[] } | null }>(
       "query ($id: Int!) { event(id: $id) { terms { id } } }",
       { id: event.id },
       as
@@ -192,7 +194,7 @@ describe("event(id): one relation per query", () => {
     const { api, as } = await asEditor();
     const event = await getFactories().event({ dates: 2 });
 
-    const res = await api.gql(
+    const res = await api.gql<{ event?: { dates?: unknown[] } | null }>(
       "query ($id: Int!) { event(id: $id) { dates { id } } }",
       { id: event.id },
       as
@@ -208,7 +210,9 @@ describe("event(id): one relation per query", () => {
     const locations = [await f.location(), await f.location()];
     const event = await f.event({ locationIds: locations.map((l) => l.id) });
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      event?: { locations?: { id: number }[] } | null;
+    }>(
       "query ($id: Int!) { event(id: $id) { locations { id } } }",
       { id: event.id },
       as
@@ -225,7 +229,9 @@ describe("location(id): one relation per query", () => {
     const { ids } = await twoTerms();
     const location = await getFactories().location({ terms: ids });
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      location?: { terms?: { id: number }[] } | null;
+    }>(
       "query ($id: Int!) { location(id: $id) { terms { id } } }",
       { id: location.id },
       as
@@ -260,7 +266,9 @@ describe("location(id): one relation per query", () => {
       await f.event({ locationIds: [location.id] }),
     ];
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      location?: { events?: { id: number }[] } | null;
+    }>(
       "query ($id: Int!) { location(id: $id) { events { id } } }",
       { id: location.id },
       as
@@ -274,7 +282,9 @@ describe("location(id): one relation per query", () => {
     const { api, as } = await asEditor();
     const location = await getFactories().location({ images: 2 });
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      location?: { images?: { id: number }[] } | null;
+    }>(
       "query ($id: Int!) { location(id: $id) { images { id } } }",
       { id: location.id },
       as

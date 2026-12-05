@@ -24,6 +24,10 @@ const highlight = (type: string, id: number, title = "stored title") => ({
   item: { id, title: { de: title, en: title } },
 });
 
+interface HomepageData {
+  homepage: { highlights: Highlight[] };
+}
+
 const keysOf = (h: Highlight[] | undefined) =>
   (h ?? []).map((x) => `${x.type}_${x.id}`);
 
@@ -44,7 +48,7 @@ describe("homepage highlights (anonymous)", () => {
       highlight("event", drafted.id),
     ]);
 
-    const before = await api.gql(HIGHLIGHTS);
+    const before = await api.gql<HomepageData>(HIGHLIGHTS);
     expect(keysOf(before.data?.homepage?.highlights)).toEqual([
       `event_${kept.id}`,
       `event_${drafted.id}`,
@@ -54,7 +58,7 @@ describe("homepage highlights (anonymous)", () => {
       where: { id: drafted.id },
       data: { status: PublishStatus.DRAFT },
     });
-    const res = await api.gql(HIGHLIGHTS);
+    const res = await api.gql<HomepageData>(HIGHLIGHTS);
     expect(res.errors).toBeUndefined();
     expect(keysOf(res.data?.homepage?.highlights)).toEqual([
       `event_${kept.id}`,
@@ -74,7 +78,7 @@ describe("homepage highlights (anonymous)", () => {
       highlight("event", ev.id),
     ]);
 
-    const res = await api.gql(HIGHLIGHTS);
+    const res = await api.gql<HomepageData>(HIGHLIGHTS);
     expect(res.errors).toBeUndefined();
     expect(keysOf(res.data?.homepage?.highlights)).toEqual([
       `location_${loc.id}`,
@@ -96,7 +100,7 @@ describe("homepage highlights (anonymous)", () => {
       highlight("location", loc.id),
     ]);
 
-    const res = await api.gql(HIGHLIGHTS);
+    const res = await api.gql<HomepageData>(HIGHLIGHTS);
     expect(res.errors).toBeUndefined();
     const hs: Highlight[] = res.data?.homepage?.highlights ?? [];
     expect(hs.map((h) => h.title.de)).toEqual([
@@ -113,7 +117,7 @@ describe("homepage highlights (anonymous)", () => {
       highlight("location", loc.id, "Alter Name"),
     ]);
 
-    const before = await api.gql(HIGHLIGHTS);
+    const before = await api.gql<HomepageData>(HIGHLIGHTS);
     expect(before.data?.homepage?.highlights?.[0]?.title).toEqual({
       de: "Alter Name",
       en: "Alter Name",
@@ -123,7 +127,7 @@ describe("homepage highlights (anonymous)", () => {
       where: { id: loc.id },
       data: { title_de: "Neuer Name", title_en: "New name" },
     });
-    const res = await api.gql(HIGHLIGHTS);
+    const res = await api.gql<HomepageData>(HIGHLIGHTS);
     expect(res.errors).toBeUndefined();
     expect(res.data?.homepage?.highlights?.[0]).toMatchObject({
       id: loc.id,

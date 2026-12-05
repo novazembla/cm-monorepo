@@ -22,6 +22,7 @@ import {
   settingsHandlers,
 } from "../../support/data";
 import { savedToasts, savedToastsAddedSince } from "../events/fixtures";
+import { asRecorded } from "../../support/sent";
 
 const NO_MAP = { mapStyleUrl: "" };
 const textbox = (name: string) =>
@@ -83,7 +84,8 @@ describe("admin smoke: Settings", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
 
     await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
-    const sent = r.apollo.lastCall("settingsUpdate")?.variables.data as {
+    const sent = asRecorded(r.apollo.lastCall("settingsUpdate"))?.variables
+      .data as {
       key: string;
       scope: string;
       value: unknown;
@@ -157,7 +159,8 @@ describe("admin smoke: DashBoard", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
 
     await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
-    const sent = r.apollo.lastCall("settingsUpdate")?.variables.data as {
+    const sent = asRecorded(r.apollo.lastCall("settingsUpdate"))?.variables
+      .data as {
       key: string;
       value: unknown;
     }[];

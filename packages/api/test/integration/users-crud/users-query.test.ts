@@ -9,6 +9,8 @@
  * Own file: the users used for the search are created through `userCreate`, which sends a
  * verification mail, so the first startTestApi of the file passes the Mailpit config.
  */
+import { expectData } from "../../support/graphql-result";
+import type { OneData, UsersData } from "./types";
 import { beforeAll, describe, expect, it } from "vitest";
 import { defineSystemAbility } from "@culturemap/core";
 import { startTestApi, type Session } from "../../support/api";
@@ -36,8 +38,10 @@ const createViaApi = async (admin: Session, o: Record<string, unknown>) => {
     { scope: "backend", data: createInput(o) },
     { as: admin }
   );
+  const resData =
+    expectData<OneData<"userCreate", { id: number; email: string }>>(res);
   expect(res.errors).toBeUndefined();
-  return res.data.userCreate as { id: number; email: string };
+  return resData.userCreate as { id: number; email: string };
 };
 
 describe("users (administrator list)", () => {
@@ -50,10 +54,11 @@ describe("users (administrator list)", () => {
     }
     const admin = await api.loginAs("administrator");
     const res = await api.gql(USERS_LIST, {}, { as: admin });
+    const resData = expectData<UsersData>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.users.totalCount).toBe(4);
+    expect(resData.users.totalCount).toBe(4);
     expect(
-      res.data.users.users.map((u: { email: string }) => u.email).sort()
+      resData.users.users.map((u: { email: string }) => u.email).sort()
     ).toEqual([
       "administrator@test.local",
       "contributor@test.local",
@@ -84,8 +89,9 @@ describe("users (administrator list)", () => {
       { orderBy: [{ id: "asc" }] },
       { as: admin }
     );
-    expect(all.data.users.totalCount).toBe(7);
-    const ids = all.data.users.users.map((u: { id: number }) => u.id);
+    const allData = expectData<UsersData>(all);
+    expect(allData.users.totalCount).toBe(7);
+    const ids = allData.users.users.map((u: { id: number }) => u.id);
     expect(ids).toEqual([...ids].sort((a: number, b: number) => a - b));
 
     const page1 = await api.gql(
@@ -93,24 +99,27 @@ describe("users (administrator list)", () => {
       { pageIndex: 0, pageSize: 3, orderBy: [{ id: "asc" }] },
       { as: admin }
     );
+    const page1Data = expectData<UsersData>(page1);
     const page2 = await api.gql(
       USERS_LIST,
       { pageIndex: 1, pageSize: 3, orderBy: [{ id: "asc" }] },
       { as: admin }
     );
+    const page2Data = expectData<UsersData>(page2);
     const page3 = await api.gql(
       USERS_LIST,
       { pageIndex: 2, pageSize: 3, orderBy: [{ id: "asc" }] },
       { as: admin }
     );
-    expect(page1.data.users.totalCount).toBe(7);
-    expect(page1.data.users.users.map((u: { id: number }) => u.id)).toEqual(
+    const page3Data = expectData<UsersData>(page3);
+    expect(page1Data.users.totalCount).toBe(7);
+    expect(page1Data.users.users.map((u: { id: number }) => u.id)).toEqual(
       ids.slice(0, 3)
     );
-    expect(page2.data.users.users.map((u: { id: number }) => u.id)).toEqual(
+    expect(page2Data.users.users.map((u: { id: number }) => u.id)).toEqual(
       ids.slice(3, 6)
     );
-    expect(page3.data.users.users.map((u: { id: number }) => u.id)).toEqual(
+    expect(page3Data.users.users.map((u: { id: number }) => u.id)).toEqual(
       ids.slice(6)
     );
 
@@ -122,10 +131,11 @@ describe("users (administrator list)", () => {
       },
       { as: admin }
     );
+    const byNameData = expectData<UsersData>(byName);
     expect(
-      byName.data.users.users.map((u: { firstName: string }) => u.firstName)
+      byNameData.users.users.map((u: { firstName: string }) => u.firstName)
     ).toEqual(["Cora", "Bert", "Anke"]);
-    expect(byName.data.users.totalCount).toBe(3);
+    expect(byNameData.users.totalCount).toBe(3);
   });
 
   it("a page beyond the end is empty but keeps the total (U-B3)", async () => {
@@ -136,8 +146,9 @@ describe("users (administrator list)", () => {
       { pageIndex: 5, pageSize: 10 },
       { as: admin }
     );
+    const resData = expectData<UsersData>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.users).toEqual({ totalCount: 4, users: [] });
+    expect(resData.users).toEqual({ totalCount: 4, users: [] });
   });
 
   it("where.fullText finds a user created through userCreate by first name, last name and e-mail (U-B3)", async () => {
@@ -154,13 +165,13 @@ describe("users (administrator list)", () => {
       email: "otto.brandt@example.test",
     });
     const search = async (word: string) =>
-      (
+      expectData<UsersData>(
         await api.gql(
           USERS_LIST,
           { where: { fullText: { contains: word, mode: "insensitive" } } },
           { as: admin }
         )
-      ).data.users.users.map((u: { id: number }) => u.id);
+      ).users.users.map((u: { id: number }) => u.id);
     expect(await search("hildegard")).toEqual([a.id]);
     expect(await search("QUANDT")).toEqual([a.id]);
     expect(await search("otto.brandt@")).toEqual([b.id]);
@@ -214,7 +225,9 @@ describe("users (administrator list)", () => {
         { where: { tokens: { some: { token: { startsWith: prefix } } } } },
         { as: admin }
       );
-      return res.errors?.length ? "rejected" : res.data.users.totalCount;
+      return res.errors?.length
+        ? "rejected"
+        : expectData<UsersData>(res).users.totalCount;
     };
     const matching = await count(stored.token.slice(0, 14));
     const other = await count("zzzzzzzzzzzzzz");
@@ -230,7 +243,9 @@ describe("users (administrator list)", () => {
         { where: { password: { startsWith: prefix } } },
         { as: admin }
       );
-      return res.errors?.length ? "rejected" : res.data.users.totalCount;
+      return res.errors?.length
+        ? "rejected"
+        : expectData<UsersData>(res).users.totalCount;
     };
     const matching = await count("$2");
     const other = await count("$zz");
@@ -278,12 +293,11 @@ describe("adminUsers (list of staff names)", () => {
         { roles: ["editor", "contributor"] },
         { as: s }
       );
+      const resData = expectData<{
+        adminUsers: { id: number; firstName: string; lastName: string }[];
+      }>(res);
       expect(res.errors).toBeUndefined();
-      const rows = res.data.adminUsers as {
-        id: number;
-        firstName: string;
-        lastName: string;
-      }[];
+      const rows = resData.adminUsers;
       for (const row of rows)
         expect(Object.keys(row).sort()).toEqual([
           "firstName",
@@ -314,8 +328,9 @@ describe("adminUsers (list of staff names)", () => {
       { roles: ["administrator", "editor", "contributor"] },
       { as: s }
     );
+    const resData = expectData<{ adminUsers: unknown[] }>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.adminUsers).toEqual([
+    expect(resData.adminUsers).toEqual([
       {
         id: s.user.id,
         firstName: expect.any(String),
@@ -355,7 +370,8 @@ describe("adminUsers (list of staff names)", () => {
       { roles: ["administrator", "editor", "contributor"] },
       { as: s }
     );
+    const resData = expectData<{ adminUsers: unknown[] }>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.adminUsers).toHaveLength(501 + 3);
+    expect(resData.adminUsers).toHaveLength(501 + 3);
   });
 });

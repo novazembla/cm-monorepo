@@ -11,6 +11,7 @@
  * Own file: the three operations send a verification mail, so the first startTestApi of the
  * file passes the Mailpit config.
  */
+import type { AuthTokensData, SignupData } from "../auth/types";
 import { beforeAll, describe, expect, it } from "vitest";
 import { apiModule, holdCall } from "../../support/interleave";
 import { startTestApi } from "../../support/api";
@@ -45,7 +46,7 @@ describe("e-mail addresses that differ only in case", () => {
   it("a signup with the upper-case variant of a taken address is refused as taken (U-B1)", async () => {
     const api = await startTestApi();
     await setPublicRegistration(true);
-    const res = await api.gql(USER_SIGNUP, {
+    const res = await api.gql<SignupData>(USER_SIGNUP, {
       scope: SCOPE,
       data: {
         firstName: "Zwei",
@@ -109,7 +110,7 @@ describe("e-mail addresses that differ only in case", () => {
   it("an address with % or _ in it is not taken because it matches the pattern of a stored address", async () => {
     const api = await startTestApi();
     await setPublicRegistration(true);
-    const res = await api.gql(USER_SIGNUP, {
+    const res = await api.gql<SignupData>(USER_SIGNUP, {
       scope: SCOPE,
       data: {
         firstName: "Muster",
@@ -133,7 +134,7 @@ describe("e-mail addresses that differ only in case", () => {
 
   it("a login with an address that only matches a stored address as a pattern is refused", async () => {
     const api = await startTestApi();
-    const res = await api.gql(AUTH_LOGIN, {
+    const res = await api.gql<AuthTokensData>(AUTH_LOGIN, {
       scope: SCOPE,
       email: "e_itor@test.local",
       password: "pw-editor",

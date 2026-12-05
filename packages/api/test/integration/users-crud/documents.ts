@@ -117,14 +117,17 @@ export const updateInput = (o: Record<string, unknown> = {}) => ({
 export const firstError = (res: GqlResult): string | undefined =>
   res.errors?.[0]?.message;
 
+const fieldOf = (res: GqlResult, field: string): unknown =>
+  (res.data as Record<string, unknown> | null | undefined)?.[field];
+
 /** True when the call was refused with "Access Denied" (FORBIDDEN) and gave no data. */
 export const isDenied = (res: GqlResult, field: string): boolean =>
   res.errors?.[0]?.message === "Access Denied" &&
-  (res.data?.[field] ?? null) === null;
+  (fieldOf(res, field) ?? null) === null;
 
 /** What an anonymous or role-less caller sees: not authorised (either text) and no data. */
 export const isRefused = (res: GqlResult, field: string): boolean =>
-  (res.errors?.length ?? 0) > 0 && (res.data?.[field] ?? null) === null;
+  (res.errors?.length ?? 0) > 0 && (fieldOf(res, field) ?? null) === null;
 
 /** A real access token for the user without logging in. */
 export async function accessFor(userId: number): Promise<{ token: string }> {

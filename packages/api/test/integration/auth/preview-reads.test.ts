@@ -28,14 +28,21 @@ interface Seeded {
   id: number;
   slug: string;
 }
+/** What the preview documents answer that these tests read. */
+interface PreviewData {
+  event?: { id: number } | null;
+  location?: { id: number } | null;
+  page?: { id: number } | null;
+  tour?: { id: number; tourStops: unknown[]; tourStopCount: number } | null;
+  homepage?: unknown;
+  frontendSettings?: unknown;
+}
 interface PreviewCase {
   field: Field | null;
   /** a record of the field type with the given status and owner (a tour comes with one stop at a location of the same status) */
   seed?: (status: number, ownerId: number) => Promise<Seeded>;
   /** extra assertions on the data of a preview read of a DRAFT record */
-  extra?: (data: {
-    tour: { tourStops: unknown[]; tourStopCount: number };
-  }) => void;
+  extra?: (data: PreviewData | null | undefined) => void;
 }
 
 const CASES: Record<string, PreviewCase> = {
@@ -70,8 +77,8 @@ const CASES: Record<string, PreviewCase> = {
       return { id: tour.id, slug: tour.slug.de };
     },
     extra: (data) => {
-      expect(data.tour.tourStops).toHaveLength(1);
-      expect(data.tour.tourStopCount).toBe(1);
+      expect(data?.tour?.tourStops).toHaveLength(1);
+      expect(data?.tour?.tourStopCount).toBe(1);
     },
   },
   homepageQuery: { field: null },
@@ -92,7 +99,11 @@ const previewToken = async (
 ): Promise<string> => {
   const api = await startTestApi();
   const user = getBaseline().users[role];
-  const res = await api.gql(AUTH_LOGIN, {
+  const res = await api.gql<{
+    authLogin?: {
+      tokens?: { preview?: { token?: string | null } | null } | null;
+    } | null;
+  }>(AUTH_LOGIN, {
     scope: "backend",
     email: user.email,
     password: user.password,
@@ -109,9 +120,13 @@ const read = async (
   d: FrontendDocument,
   variables: Record<string, unknown>,
   token?: string
-): Promise<GqlResult> => {
+): Promise<GqlResult<PreviewData>> => {
   const api = await startTestApi();
-  return api.gql(d.source, variables, token ? { token } : undefined);
+  return api.gql<PreviewData>(
+    d.source,
+    variables,
+    token ? { token } : undefined
+  );
 };
 
 describe("preview reads through the frontend's documents", () => {

@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
+import { expectData } from "../../support/graphql-result";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { FileStatus, ImageStatus } from "../../support/factories";
 
@@ -272,7 +273,9 @@ describe("imageUpdate and imageDelete", () => {
       where: { id: row.id },
     });
     expect(res.data).toEqual({ imageUpdate: imageAnswer(after) });
-    expect(res.data.imageUpdate.ownerId).toBe(editor.user.id);
+    expect(
+      expectData<{ imageUpdate: { ownerId: number } }>(res).imageUpdate.ownerId
+    ).toBe(editor.user.id);
   });
 
   it("imageDelete answers result true and marks the image DELETED", async () => {

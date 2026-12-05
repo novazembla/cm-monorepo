@@ -2,6 +2,7 @@
  * `locationCreate` with the Create.tsx payload (documents.ts › createPayload): stored fields,
  * owner and status rules per role, slug checks.
  */
+import type { LocationsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -51,7 +52,7 @@ describe("locationCreate", () => {
       contactInfo: { email1: "info@kulturhaus.test", phone1: "030 1" },
       socialMedia: { website: "https://kulturhaus.test" },
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationCreateMutationGQL,
       { data },
       { as: editor }
@@ -100,7 +101,7 @@ describe("locationCreate", () => {
     expect(idsOf(row?.terms)).toEqual([kunst, musik].sort((a, b) => a - b));
     expect(row?.primaryTerms.map((t) => t.id)).toEqual([kunst]);
 
-    const search = await api.gql(
+    const search = await api.gql<LocationsData>(
       LOCATIONS_IDS_QUERY,
       {
         where: {
@@ -121,7 +122,7 @@ describe("locationCreate", () => {
       title: { de: "Atelier", en: "Studio" },
       slug: { de: "atelier", en: "studio" },
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationCreateMutationGQL,
       { data },
       { as: contributor }
@@ -148,7 +149,7 @@ describe("locationCreate", () => {
         title: { de: "Verboten", en: "Forbidden" },
         slug: { de: "verboten", en: "forbidden" },
       });
-      const res = await api.gql(
+      const res = await api.gql<LocationsData>(
         locationCreateMutationGQL,
         { data },
         { as: session }
@@ -169,7 +170,7 @@ describe("locationCreate", () => {
       title: { de: "Galerie", en: "Gallery" },
       slug: { de: "galerie", en: "gallery" },
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationCreateMutationGQL,
       { data },
       { as: editor }
@@ -189,7 +190,7 @@ describe("locationCreate", () => {
       title: { de: "Gleich", en: "Same" },
       slug: { de: "gleich", en: "gleich" },
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationCreateMutationGQL,
       { data },
       { as: editor }
@@ -209,7 +210,7 @@ describe("locationCreate", () => {
       title: { de: "Andere", en: "Other" },
       slug: { de: "gallery", en: "other-gallery" },
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationCreateMutationGQL,
       { data },
       { as: editor }
@@ -229,7 +230,7 @@ describe("locationCreate", () => {
       ...(await formStateOf(own.id)),
       slug: { de: "atelier", en: "galerie" },
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       { id: own.id, data },
       { as: editor }
@@ -258,7 +259,7 @@ describe("locationCreate: Json inputs set to null", () => {
       contactInfo: null,
       socialMedia: null,
     };
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationCreateMutationGQL,
       { data },
       { as: editor }
@@ -290,7 +291,11 @@ describe("locationCreate: owner and status for contributors", () => {
       title: { de: "Geschenk", en: "Gift" },
       slug: { de: "geschenk", en: "gift" },
     });
-    await api.gql(locationCreateMutationGQL, { data }, { as: contributor });
+    await api.gql<LocationsData>(
+      locationCreateMutationGQL,
+      { data },
+      { as: contributor }
+    );
     expect(await testDb().location.count({ where: { ownerId: other } })).toBe(
       0
     );
@@ -306,7 +311,11 @@ describe("locationCreate: owner and status for contributors", () => {
       title: { de: "Sofort", en: "Instant" },
       slug: { de: "sofort", en: "instant" },
     });
-    await api.gql(locationCreateMutationGQL, { data }, { as: contributor });
+    await api.gql<LocationsData>(
+      locationCreateMutationGQL,
+      { data },
+      { as: contributor }
+    );
     expect(
       await testDb().location.count({ where: { status: PUBLISHED } })
     ).toBe(0);

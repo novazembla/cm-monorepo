@@ -7,6 +7,8 @@
  * Written against the Nexus schema and kept unchanged across the move to Pothos: the answers must
  * not change.
  */
+import type { ListData, OneData } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -122,10 +124,26 @@ describe("reading events", () => {
     });
 
     const res = await api.gql(EVENTS, { where: { id: ev.id } });
+    const resData =
+      expectData<
+        ListData<
+          "events",
+          {
+            dates: {
+              id: number;
+              date: string;
+              begin: string;
+              end: string;
+              createdAt: unknown;
+              updatedAt: unknown;
+            }[];
+          }
+        >
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.events.totalCount).toBe(1);
-    const [row] = res.data.events.events;
+    expect(resData.events.totalCount).toBe(1);
+    const [row] = resData.events.events;
     expect(row).toMatchObject({
       id: ev.id,
       title: { de: "Konzert", en: "Concert" },
@@ -187,8 +205,9 @@ describe("reading events", () => {
     expect(stored?.heroImageId).toEqual(expect.any(Number));
     expect(row.heroImage).toEqual({ id: stored?.heroImageId });
     const single = await api.gql(EVENT, { id: ev.id });
+    const singleData = expectData<OneData<"event">>(single);
     expect(single.errors).toBeUndefined();
-    expect(single.data.event.heroImage).toEqual({ id: stored?.heroImageId });
+    expect(singleData.event.heroImage).toEqual({ id: stored?.heroImageId });
     expect(typeof row.firstEventDate).toBe("string");
     expect(typeof row.lastEventDate).toBe("string");
     expect(typeof row.createdAt).toBe("string");
@@ -205,19 +224,22 @@ describe("reading events", () => {
     for (let i = 0; i < 3; i += 1) await f.event({});
 
     const all = await api.gql("query { events { totalCount events { id } } }");
+    const allData = expectData<ListData<"events">>(all);
     expect(all.errors).toBeUndefined();
-    expect(all.data.events.totalCount).toBe(3);
-    expect(all.data.events.events).toHaveLength(2);
+    expect(allData.events.totalCount).toBe(3);
+    expect(allData.events.events).toHaveLength(2);
 
     const second = await api.gql(EVENTS, {
       pageIndex: 1,
       pageSize: 2,
       orderBy: { id: "asc" },
     });
-    expect(second.data.events.events).toHaveLength(1);
+    const secondData = expectData<ListData<"events">>(second);
+    expect(secondData.events.events).toHaveLength(1);
 
     const none = await api.gql(EVENTS, { where: { id: 999999 } });
-    expect(none.data.events).toEqual({ totalCount: 0, events: [] });
+    const noneData = expectData<ListData<"events">>(none);
+    expect(noneData.events).toEqual({ totalCount: 0, events: [] });
   });
 
   it("event answers by id and by slug with every field", async () => {
@@ -225,15 +247,18 @@ describe("reading events", () => {
     const ev = await getFactories().event({ title: "Solo", dates: 1 });
 
     const byId = await api.gql(EVENT, { id: ev.id });
+    const byIdData =
+      expectData<OneData<"event", { slug: { de: string } }>>(byId);
     expect(byId.errors).toBeUndefined();
-    expect(byId.data.event).toMatchObject({
+    expect(byIdData.event).toMatchObject({
       id: ev.id,
       title: { de: "Solo", en: "Solo" },
       status: PublishStatus.PUBLISHED,
     });
-    const bySlug = await api.gql(EVENT, { slug: byId.data.event.slug.de });
+    const bySlug = await api.gql(EVENT, { slug: byIdData.event.slug.de });
+    const bySlugData = expectData<OneData<"event">>(bySlug);
     expect(bySlug.errors).toBeUndefined();
-    expect(bySlug.data.event).toEqual(byId.data.event);
+    expect(bySlugData.event).toEqual(byIdData.event);
   });
 
   it("the contact data in meta is kept for a contributor and left out for the public", async () => {
@@ -247,16 +272,18 @@ describe("reading events", () => {
     const anon = await api.gql("query ($id: Int) { event(id: $id) { meta } }", {
       id: ev.id,
     });
+    const anonData = expectData<OneData<"event">>(anon);
     const own = await api.gql(
       "query ($id: Int) { event(id: $id) { meta } }",
       { id: ev.id },
       { as: contributor }
     );
+    const ownData = expectData<OneData<"event">>(own);
 
     expect(anon.errors).toBeUndefined();
-    expect(anon.data.event.meta).toEqual({ keep: 1 });
+    expect(anonData.event.meta).toEqual({ keep: 1 });
     expect(own.errors).toBeUndefined();
-    expect(own.data.event.meta).toEqual({
+    expect(ownData.event.meta).toEqual({
       suggestionSubmitters: "A",
       suggestionComments: "c",
       keep: 1,
@@ -318,10 +345,11 @@ describe("reading locations", () => {
     const ev = await f.event({ locationIds: [loc.id] });
 
     const res = await api.gql(LOCATIONS, { where: { id: loc.id } });
+    const resData = expectData<ListData<"locations">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.locations.totalCount).toBe(1);
-    const [row] = res.data.locations.locations;
+    expect(resData.locations.totalCount).toBe(1);
+    const [row] = resData.locations.locations;
     expect(row).toMatchObject({
       id: loc.id,
       title: { de: "Galerie", en: "Galerie" },
@@ -340,12 +368,14 @@ describe("reading locations", () => {
     expect(row.images).toBeNull();
     expect(row.events).toBeNull();
     const single = await api.gql(LOCATION, { id: loc.id });
+    const singleData =
+      expectData<OneData<"location", { images: { id: number }[] }>>(single);
     expect(single.errors).toBeUndefined();
-    expect(single.data.location.heroImage).toEqual({ id: loc.heroImage?.id });
+    expect(singleData.location.heroImage).toEqual({ id: loc.heroImage?.id });
     expect(
-      single.data.location.images.map((i: { id: number }) => i.id).sort()
+      singleData.location.images.map((i: { id: number }) => i.id).sort()
     ).toEqual(loc.images.map((i) => i.id).sort());
-    expect(single.data.location.events).toEqual([
+    expect(singleData.location.events).toEqual([
       { id: ev.id, title: expect.any(Object) },
     ]);
     expect(Object.keys(row)).toEqual(
@@ -368,14 +398,16 @@ describe("reading locations", () => {
       "query ($id: Int) { location(id: $id) { meta } }",
       { id: loc.id }
     );
+    const anonData = expectData<OneData<"location">>(anon);
     const own = await api.gql(
       "query ($id: Int) { location(id: $id) { meta } }",
       { id: loc.id },
       { as: contributor }
     );
+    const ownData = expectData<OneData<"location">>(own);
 
-    expect(anon.data.location.meta).toBeNull();
-    expect(own.data.location.meta).toEqual({ secret: 1 });
+    expect(anonData.location.meta).toBeNull();
+    expect(ownData.location.meta).toEqual({ secret: 1 });
   });
 
   it("locations pages and uses the configured page size; locationIds lists the ids; location answers by id and slug", async () => {
@@ -388,22 +420,28 @@ describe("reading locations", () => {
     const page = await api.gql(
       "query { locations { totalCount locations { id } } }"
     );
-    expect(page.data.locations.totalCount).toBe(3);
-    expect(page.data.locations.locations).toHaveLength(2);
+    const pageData = expectData<ListData<"locations">>(page);
+    expect(pageData.locations.totalCount).toBe(3);
+    expect(pageData.locations.locations).toHaveLength(2);
 
     const ids = await api.gql(LOCATION_IDS, {});
+    const idsData = expectData<{ locationIds: { ids: number[] } }>(ids);
     expect(ids.errors).toBeUndefined();
     expect(
-      [...ids.data.locationIds.ids].sort((x: number, y: number) => x - y)
+      [...idsData.locationIds.ids].sort((x: number, y: number) => x - y)
     ).toEqual([a.id, b.id, c.id]);
     const none = await api.gql(LOCATION_IDS, { where: { id: 999999 } });
-    expect(none.data.locationIds).toEqual({ ids: [] });
+    const noneData = expectData<{ locationIds: { ids: number[] } }>(none);
+    expect(noneData.locationIds).toEqual({ ids: [] });
 
     const byId = await api.gql(LOCATION, { id: a.id });
+    const byIdData =
+      expectData<OneData<"location", { slug: { de: string } }>>(byId);
     const bySlug = await api.gql(LOCATION, {
-      slug: byId.data.location.slug.de,
+      slug: byIdData.location.slug.de,
     });
-    expect(bySlug.data.location).toEqual(byId.data.location);
+    const bySlugData = expectData<OneData<"location">>(bySlug);
+    expect(bySlugData.location).toEqual(byIdData.location);
   });
 
   it("anonymous and a logged-in caller without permissions may call the read fields, a refresh-only caller is told to refresh", async () => {
@@ -454,9 +492,10 @@ describe("an event on the morning of its last day (Europe/Berlin)", () => {
     freezeDate(berlin("2030-04-01 08:00"));
 
     const res = await api.gql(LOCATION, { id: loc.id });
+    const resData = expectData<OneData<"location">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.location.events).toEqual([
+    expect(resData.location.events).toEqual([
       { id: ev.id, title: expect.any(Object) },
     ]);
   });
@@ -476,9 +515,10 @@ describe("writing events and locations (editor)", () => {
     });
 
     const res = await api.gql(EVENT_CREATE, { data }, { as: editor });
+    const resData = expectData<OneData<"eventCreate", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.eventCreate).toMatchObject({
+    expect(resData.eventCreate).toMatchObject({
       title: { de: "Neu", en: "New" },
       slug: { de: "neu", en: "neu-en" },
       status: PublishStatus.DRAFT,
@@ -487,7 +527,7 @@ describe("writing events and locations (editor)", () => {
       organiser: "Ich",
     });
     const row = await testDb().event.findUnique({
-      where: { id: res.data.eventCreate.id },
+      where: { id: resData.eventCreate.id },
       include: { dates: true },
     });
     expect(row).toMatchObject({ title_de: "Neu", ownerId: editor.user.id });
@@ -510,8 +550,9 @@ describe("writing events and locations (editor)", () => {
       },
       { as: editor }
     );
+    const updData = expectData<OneData<"eventUpdate">>(upd);
     expect(upd.errors).toBeUndefined();
-    expect(upd.data.eventUpdate).toMatchObject({
+    expect(updData.eventUpdate).toMatchObject({
       id: ev.id,
       title: { de: "Geändert", en: "Changed" },
     });
@@ -520,8 +561,9 @@ describe("writing events and locations (editor)", () => {
     ).toBe("Geändert");
 
     const del = await api.gql(EVENT_DELETE, { id: ev.id }, { as: editor });
+    const delData = expectData<OneData<"eventDelete">>(del);
     expect(del.errors).toBeUndefined();
-    expect(del.data.eventDelete).toEqual({ result: true });
+    expect(delData.eventDelete).toEqual({ result: true });
     expect(
       await testDb().event.findUnique({ where: { id: ev.id } })
     ).toBeNull();
@@ -539,9 +581,10 @@ describe("writing events and locations (editor)", () => {
     });
 
     const res = await api.gql(LOCATION_CREATE, { data }, { as: editor });
+    const resData = expectData<OneData<"locationCreate", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.locationCreate).toMatchObject({
+    expect(resData.locationCreate).toMatchObject({
       title: { de: "Neu", en: "New" },
       slug: { de: "neu-ort", en: "new-place" },
       status: PublishStatus.DRAFT,
@@ -550,7 +593,7 @@ describe("writing events and locations (editor)", () => {
     });
     expect(
       await testDb().location.findUnique({
-        where: { id: res.data.locationCreate.id },
+        where: { id: resData.locationCreate.id },
       })
     ).toMatchObject({ title_de: "Neu", ownerId: editor.user.id });
   });
@@ -571,15 +614,17 @@ describe("writing events and locations (editor)", () => {
       },
       { as: editor }
     );
+    const updData = expectData<OneData<"locationUpdate">>(upd);
     expect(upd.errors).toBeUndefined();
-    expect(upd.data.locationUpdate).toMatchObject({
+    expect(updData.locationUpdate).toMatchObject({
       id: loc.id,
       title: { de: "Geändert", en: "Changed" },
     });
 
     const del = await api.gql(LOCATION_DELETE, { id: loc.id }, { as: editor });
+    const delData = expectData<OneData<"locationDelete">>(del);
     expect(del.errors).toBeUndefined();
-    expect(del.data.locationDelete).toEqual({ result: true });
+    expect(delData.locationDelete).toEqual({ result: true });
     expect(
       await testDb().location.findUnique({ where: { id: loc.id } })
     ).toBeNull();
@@ -613,9 +658,10 @@ describe("public suggestions", () => {
         dates: { create: [dateRow(berlin, "2030-07-01", "17:00", "19:00")] },
       },
     });
+    const resData = expectData<OneData<"eventSuggestion">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.eventSuggestion).toMatchObject({
+    expect(resData.eventSuggestion).toMatchObject({
       status: PublishStatus.SUGGESTION,
       ownerId: owner.id,
       title: { de: "Hofkonzert", en: "Courtyard concert" },

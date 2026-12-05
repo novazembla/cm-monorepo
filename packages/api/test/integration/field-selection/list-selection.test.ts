@@ -6,6 +6,8 @@
  * Not pinned here: `events` and `images` of a location item and the relations that only the single
  * reads load (see the report of the step).
  */
+import type { ListData } from "./types";
+import { expectData, expectFound } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
@@ -50,10 +52,12 @@ describe("tours: one relation of the items per query", () => {
       {},
       as
     );
+    const resData =
+      expectData<ListData<"tours", { id: number; heroImage: unknown }>>(res);
 
     expect(res.errors).toBeUndefined();
     const byId = Object.fromEntries(
-      res.data.tours.tours.map((t: { id: number; heroImage: unknown }) => [
+      resData.tours.tours.map((t: { id: number; heroImage: unknown }) => [
         t.id,
         t.heroImage,
       ])
@@ -71,11 +75,19 @@ describe("tours: one relation of the items per query", () => {
       {},
       as
     );
+    const resData =
+      expectData<
+        ListData<
+          "tours",
+          { id: number; tourStops: { id: number; location: unknown }[] }
+        >
+      >(res);
 
     expect(res.errors).toBeUndefined();
     for (const tour of tours) {
-      const item = res.data.tours.tours.find(
-        (t: { id: number }) => t.id === tour.id
+      const item = expectFound(
+        resData.tours.tours.find((t: { id: number }) => t.id === tour.id),
+        "item"
       );
       expect(sortedIds(item.tourStops)).toEqual(stops[tour.id]);
       for (const stop of item.tourStops)
@@ -92,10 +104,12 @@ describe("tours: one relation of the items per query", () => {
       {},
       as
     );
+    const resData =
+      expectData<ListData<"tours", { id: number; tourStopCount: number }>>(res);
 
     expect(res.errors).toBeUndefined();
     const counts = Object.fromEntries(
-      res.data.tours.tours.map((t: { id: number; tourStopCount: number }) => [
+      resData.tours.tours.map((t: { id: number; tourStopCount: number }) => [
         t.id,
         t.tourStopCount,
       ])
@@ -115,10 +129,15 @@ describe("events: one relation of the items per query", () => {
       {},
       as
     );
+    const resData =
+      expectData<ListData<"events", { id: number; terms: { id: number }[] }>>(
+        res
+      );
 
     expect(res.errors).toBeUndefined();
-    const item = res.data.events.events.find(
-      (e: { id: number }) => e.id === event.id
+    const item = expectFound(
+      resData.events.events.find((e: { id: number }) => e.id === event.id),
+      "item"
     );
     expect(sortedIds(item.terms)).toEqual(ids);
   });
@@ -132,9 +151,10 @@ describe("events: one relation of the items per query", () => {
       {},
       as
     );
+    const resData = expectData<ListData<"events">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.events.events).toEqual([
+    expect(resData.events.events).toEqual([
       { id: event.id, heroImage: { id: await eventHeroImageId(event.id) } },
     ]);
   });
@@ -148,11 +168,12 @@ describe("events: one relation of the items per query", () => {
       {},
       as
     );
+    const resData = expectData<ListData<"events", { dates: unknown[] }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.events.events).toHaveLength(1);
-    expect(res.data.events.events[0].id).toBe(event.id);
-    expect(res.data.events.events[0].dates).toHaveLength(3);
+    expect(resData.events.events).toHaveLength(1);
+    expect(resData.events.events[0].id).toBe(event.id);
+    expect(resData.events.events[0].dates).toHaveLength(3);
   });
 
   it("locations alone answers the locations", async () => {
@@ -166,9 +187,11 @@ describe("events: one relation of the items per query", () => {
       {},
       as
     );
+    const resData =
+      expectData<ListData<"events", { locations: { id: number }[] }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(sortedIds(res.data.events.events[0].locations)).toEqual(
+    expect(sortedIds(resData.events.events[0].locations)).toEqual(
       sortedIds(locations)
     );
   });
@@ -185,10 +208,17 @@ describe("locations: one relation of the items per query", () => {
       {},
       as
     );
+    const resData =
+      expectData<
+        ListData<"locations", { id: number; terms: { id: number }[] }>
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    const item = res.data.locations.locations.find(
-      (l: { id: number }) => l.id === location.id
+    const item = expectFound(
+      resData.locations.locations.find(
+        (l: { id: number }) => l.id === location.id
+      ),
+      "item"
     );
     expect(sortedIds(item.terms)).toEqual(ids);
   });
@@ -206,10 +236,17 @@ describe("locations: one relation of the items per query", () => {
       {},
       as
     );
+    const resData =
+      expectData<
+        ListData<"locations", { id: number; primaryTerms: { id: number }[] }>
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    const item = res.data.locations.locations.find(
-      (l: { id: number }) => l.id === location.id
+    const item = expectFound(
+      resData.locations.locations.find(
+        (l: { id: number }) => l.id === location.id
+      ),
+      "item"
     );
     expect(sortedIds(item.primaryTerms)).toEqual([ids[0]]);
   });
@@ -223,10 +260,14 @@ describe("locations: one relation of the items per query", () => {
       {},
       as
     );
+    const resData = expectData<ListData<"locations", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    const item = res.data.locations.locations.find(
-      (l: { id: number }) => l.id === location.id
+    const item = expectFound(
+      resData.locations.locations.find(
+        (l: { id: number }) => l.id === location.id
+      ),
+      "item"
     );
     expect(item.heroImage).toEqual({ id: location.heroImage?.id });
   });
@@ -242,9 +283,10 @@ describe("pages: one relation of the items per query", () => {
       { where: { id: page.id } },
       as
     );
+    const resData = expectData<ListData<"pages">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.pages.pages).toEqual([
+    expect(resData.pages.pages).toEqual([
       { id: page.id, heroImage: { id: page.heroImage?.id } },
     ]);
   });
@@ -267,9 +309,10 @@ describe("taxonomies: termCount and terms of the items", () => {
     const tax = await taxonomyWithTerms();
 
     const res = await api.gql(QUERY("termCount"), { where: { id: tax.id } });
+    const resData = expectData<ListData<"taxonomies">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomies.taxonomies).toEqual([
+    expect(resData.taxonomies.taxonomies).toEqual([
       { id: tax.id, termCount: 3 },
     ]);
   });
@@ -279,9 +322,13 @@ describe("taxonomies: termCount and terms of the items", () => {
     const tax = await taxonomyWithTerms();
 
     const res = await api.gql(QUERY("terms { id }"), { where: { id: tax.id } });
+    const resData =
+      expectData<
+        ListData<"taxonomies", { id: number; terms: { id: number }[] }>
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    const [item] = res.data.taxonomies.taxonomies;
+    const [item] = resData.taxonomies.taxonomies;
     expect(item.id).toBe(tax.id);
     expect(sortedIds(item.terms)).toEqual(sortedIds(tax.terms));
   });
@@ -291,9 +338,10 @@ describe("taxonomies: termCount and terms of the items", () => {
     const tax = await taxonomyWithTerms();
 
     const res = await api.gql(QUERY("name"), { where: { id: tax.id } });
+    const resData = expectData<ListData<"taxonomies">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomies.taxonomies).toEqual([
+    expect(resData.taxonomies.taxonomies).toEqual([
       { id: tax.id, name: { de: "Zielgruppe", en: "Audience" } },
     ]);
   });

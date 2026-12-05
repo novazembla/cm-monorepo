@@ -4,6 +4,8 @@
  * location is not found). "Not found" here means the same answer as for an id that does not
  * exist: no stop data and an error.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ToursData } from "../tours-api/types";
 import { describe, expect, it } from "vitest";
 import { startTestApi, type GqlResult, type Session } from "../../support/api";
 import { getBaseline, getFactories } from "../../support/db";
@@ -33,10 +35,13 @@ async function missingAnswer(
   api: Awaited<ReturnType<typeof startTestApi>>,
   as?: Session
 ) {
-  return api.gql(READ_STOP, { id: 999999 }, as ? { as } : {});
+  return api.gql<ToursData>(READ_STOP, { id: 999999 }, as ? { as } : {});
 }
 
-function expectNotFound(res: GqlResult, missing: GqlResult) {
+function expectNotFound(
+  res: GqlResult<ToursData>,
+  missing: GqlResult<ToursData>
+) {
   expect(res.data?.tourStopRead ?? null).toBeNull();
   expect(missing.data?.tourStopRead ?? null).toBeNull();
   expect(res.errors?.[0]?.message).toBe(missing.errors?.[0]?.message);
@@ -86,10 +91,14 @@ describe("tourStopRead: editor", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(READ_FULL, { id: stop.id }, { as: editor });
+    const res = await api.gql<ToursData>(
+      READ_FULL,
+      { id: stop.id },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
-    const read = res.data.tourStopRead;
+    const read = expectData<ToursData>(res).tourStopRead;
     expect(read).toMatchObject({
       id: stop.id,
       title: { de: "Halt", en: "Stop" },
@@ -117,10 +126,14 @@ describe("tourStopRead: contributor", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(READ_STOP, { id: stop.id }, { as: contributor });
+    const res = await api.gql<ToursData>(
+      READ_STOP,
+      { id: stop.id },
+      { as: contributor }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopRead.id).toBe(stop.id);
+    expect(expectData<ToursData>(res).tourStopRead.id).toBe(stop.id);
   });
 
   it("a contributor does not find a stop of another user's tour (T-S2)", async () => {
@@ -128,7 +141,11 @@ describe("tourStopRead: contributor", () => {
     const { stop } = await stopIn({ tourOwner: getBaseline().users.editor.id });
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(READ_STOP, { id: stop.id }, { as: contributor });
+    const res = await api.gql<ToursData>(
+      READ_STOP,
+      { id: stop.id },
+      { as: contributor }
+    );
 
     expectNotFound(res, await missingAnswer(api, contributor));
   });
@@ -141,10 +158,14 @@ describe("tourStopRead: contributor", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(READ_STOP, { id: stop.id }, { as: contributor });
+    const res = await api.gql<ToursData>(
+      READ_STOP,
+      { id: stop.id },
+      { as: contributor }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopRead.id).toBe(stop.id);
+    expect(expectData<ToursData>(res).tourStopRead.id).toBe(stop.id);
   });
 });
 
@@ -153,10 +174,10 @@ describe("tourStopRead: anonymous", () => {
     const api = await startTestApi();
     const { stop, loc } = await stopIn();
 
-    const res = await api.gql(READ_STOP, { id: stop.id });
+    const res = await api.gql<ToursData>(READ_STOP, { id: stop.id });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopRead).toMatchObject({
+    expect(expectData<ToursData>(res).tourStopRead).toMatchObject({
       id: stop.id,
       location: { id: loc.id },
     });
@@ -166,7 +187,7 @@ describe("tourStopRead: anonymous", () => {
     const api = await startTestApi();
     const { stop } = await stopIn({ tourStatus: PublishStatus.DRAFT });
 
-    const res = await api.gql(READ_STOP, { id: stop.id });
+    const res = await api.gql<ToursData>(READ_STOP, { id: stop.id });
 
     expectNotFound(res, await missingAnswer(api));
   });
@@ -175,7 +196,7 @@ describe("tourStopRead: anonymous", () => {
     const api = await startTestApi();
     const { stop } = await stopIn({ locationStatus: PublishStatus.DRAFT });
 
-    const res = await api.gql(READ_STOP, { id: stop.id });
+    const res = await api.gql<ToursData>(READ_STOP, { id: stop.id });
 
     expectNotFound(res, await missingAnswer(api));
   });
@@ -187,14 +208,14 @@ describe("tourStopRead: locationId", () => {
     const { stop, loc } = await stopIn();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       READ_LOCATION_ID,
       { id: stop.id },
       { as: editor }
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopRead.locationId).toBe(loc.id);
+    expect(expectData<ToursData>(res).tourStopRead.locationId).toBe(loc.id);
   });
 });
 
@@ -226,27 +247,27 @@ describe("tourStopRead: public numbering of the stop and of its tour", () => {
     const api = await startTestApi();
     const { stops } = await tourWithDraftMiddleStop();
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       "query ($id: Int!) { tourStopRead(id: $id) { id number } }",
       { id: stops[2] }
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopRead.number).toBe(2);
+    expect(expectData<ToursData>(res).tourStopRead.number).toBe(2);
   });
 
   it("an anonymous tourStopRead answers the tour with its public stops and their count, as tour does (T-S26)", async () => {
     const api = await startTestApi();
     const { stops } = await tourWithDraftMiddleStop();
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       "query ($id: Int!) { tourStopRead(id: $id) { tour { tourStopCount tourStops { id number } } } }",
       { id: stops[2] }
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopRead.tour.tourStopCount).toBe(2);
-    expect(res.data.tourStopRead.tour.tourStops).toEqual([
+    expect(expectData<ToursData>(res).tourStopRead.tour.tourStopCount).toBe(2);
+    expect(expectData<ToursData>(res).tourStopRead.tour.tourStops).toEqual([
       { id: stops[0], number: 1 },
       { id: stops[2], number: 2 },
     ]);

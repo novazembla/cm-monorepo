@@ -7,6 +7,8 @@
  */
 import type { GqlResult, TestApi } from "../../support/api";
 
+import type { AuthTokensData } from "./types";
+
 export const AUTH_LOGIN = /* GraphQL */ `
   mutation authLogin($scope: String!, $email: EmailAddress!, $password: String!) {
     authLogin(scope: $scope, email: $email, password: $password) {
@@ -71,8 +73,11 @@ export const PROFILE_READ = /* GraphQL */ `
 `;
 
 /** The access token of an authLogin result, or undefined when none was issued. */
-export const accessTokenOf = (res: GqlResult): string | undefined =>
-  res.data?.authLogin?.tokens?.access?.token ?? undefined;
+export const accessTokenOf = (
+  res: Pick<GqlResult, "data">
+): string | undefined =>
+  (res.data as AuthTokensData | null | undefined)?.authLogin?.tokens?.access
+    ?.token ?? undefined;
 
 /** "refreshToken=<jwt>" → "<jwt>" */
 export const jwtOfCookie = (cookie: string): string =>
@@ -83,7 +88,7 @@ export async function refreshWithCookie(
   api: TestApi,
   refreshCookie: string
 ): Promise<string | undefined> {
-  const res = await api.gql(
+  const res = await api.gql<AuthTokensData>(
     AUTH_REFRESH,
     { scope: "backend" },
     { cookie: refreshCookie }

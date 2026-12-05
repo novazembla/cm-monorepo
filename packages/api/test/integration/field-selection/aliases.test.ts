@@ -4,6 +4,8 @@
  * `totalCount` or on the list field must not change what is loaded.
  * The plain cases (an alias on a field that decides nothing) pin that aliases keep working.
  */
+import type { ListData } from "./types";
+import { expectData, expectFound } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
@@ -45,12 +47,16 @@ describe("an alias on a field that decides what is loaded", () => {
       {},
       as
     );
+    const resData =
+      expectData<ListData<"locations", { id: number; t: { id: number }[] }>>(
+        res
+      );
 
     expect(res.errors).toBeUndefined();
-    const item = res.data.locations.locations.find(
+    const item = resData.locations.locations.find(
       (l: { id: number }) => l.id === location.id
     );
-    expect(sortedIds(item.t)).toEqual(ids);
+    expect(sortedIds(expectFound(item, "location").t)).toEqual(ids);
   });
 
   it("an aliased totalCount answers the count", async () => {

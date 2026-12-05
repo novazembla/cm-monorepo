@@ -1,6 +1,7 @@
 /**
  * WP1 – `eventDelete` and hero-image cascade protection (test plan Appendix A, E32–E34; 02 §3.3, §5.8).
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -35,7 +36,7 @@ describe("eventDelete", () => {
     const editor = await api.loginAs("editor");
 
     // useDeleteByIdButton.tsx sends { id, scope: config.scope }; scope is not declared by the core document
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventDeleteMutationGQL,
       { id: ev.id, scope: "backend" },
       { as: editor }
@@ -73,7 +74,7 @@ describe("eventDelete", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventDeleteMutationGQL,
       { id: ev.id, scope: "backend" },
       { as: contributor }
@@ -102,7 +103,7 @@ describe("hero image cascade protection", () => {
     expect(heroImageId).toBeTruthy();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       IMAGE_DELETE_MUTATION,
       { id: heroImageId },
       { as: editor }
@@ -113,7 +114,11 @@ describe("hero image cascade protection", () => {
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(row).not.toBeNull();
     expect(row?.heroImageId).toBeNull();
-    const q = await api.gql(EVENT_HERO_QUERY, { id: ev.id }, { as: editor });
+    const q = await api.gql<EventsData>(
+      EVENT_HERO_QUERY,
+      { id: ev.id },
+      { as: editor }
+    );
     expect(q.errors).toBeUndefined();
     expect(q.data?.event).toEqual({ id: ev.id, heroImage: null });
   });

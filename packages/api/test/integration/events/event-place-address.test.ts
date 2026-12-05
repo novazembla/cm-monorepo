@@ -3,6 +3,8 @@
  * store it and a read answers it back (`eventUpdate` and the editor read are pinned by
  * event-update.test.ts E21 and event-read.test.ts E12). `eventSuggestion` no longer takes it.
  */
+import { expectData } from "../../support/graphql-result";
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -22,7 +24,7 @@ describe("event address", () => {
 
     const ids: number[] = [];
     for (const [i, address] of ["Parkweg 7, 10115 Berlin", ""].entries()) {
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventCreateMutationGQL,
         {
           data: createPayload({
@@ -35,19 +37,19 @@ describe("event address", () => {
         { as: editor }
       );
       expect(res.errors).toBeUndefined();
-      ids.push(res.data?.eventCreate.id);
+      ids.push(expectData<EventsData>(res).eventCreate.id);
     }
 
     for (const [i, address] of ["Parkweg 7, 10115 Berlin", ""].entries()) {
       const row = await testDb().event.findUnique({ where: { id: ids[i] } });
       expect(row?.address).toBe(address);
-      const read = await api.gql(
+      const read = await api.gql<EventsData>(
         EVENT_UPDATE_SCREEN_QUERY,
         { id: ids[i] },
         { as: editor }
       );
       expect(read.errors).toBeUndefined();
-      expect(read.data?.event.address).toBe(address);
+      expect(expectData<EventsData>(read).event.address).toBe(address);
     }
   });
 
@@ -59,7 +61,7 @@ describe("event address", () => {
     });
     const [konzert] = getBaseline().eventType.terms;
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: {
         title: { de: "Hofkonzert", en: "Courtyard concert" },
         slug: { de: "hofkonzert", en: "courtyard-concert" },

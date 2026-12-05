@@ -1,6 +1,8 @@
 /**
  * The public event documents read the venue's address and its terms (with `taxonomyId` and `iconKey`).
  */
+import { expectData, expectFound } from "../../support/graphql-result";
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
@@ -85,15 +87,17 @@ describe("event venues in the public view", () => {
     const api = await startTestApi();
     const { tax, wheelchair, lift, venue, ev } = await setup();
 
-    const res = await api.gql(EVENT_VENUES_QUERY, { slug: "mit-ort" });
+    const res = await api.gql<EventsData>(EVENT_VENUES_QUERY, {
+      slug: "mit-ort",
+    });
     expect(res.errors).toBeUndefined();
     expect(res.data?.event?.id).toBe(ev.id);
-    const locations = res.data?.event?.locations;
+    const locations = expectData<EventsData>(res).event.locations;
     expect(locations).toHaveLength(1);
-    expect(locations[0].id).toBe(venue.id);
-    expect(locations[0].address).toMatchObject(ADDRESS);
+    expect(locations[0]?.id).toBe(venue.id);
+    expect(locations[0]?.address).toMatchObject(ADDRESS);
     expect(
-      [...locations[0].terms].sort(
+      [...(locations[0]?.terms ?? [])].sort(
         (a: { id: number }, b: { id: number }) => a.id - b.id
       )
     ).toEqual([
@@ -106,13 +110,15 @@ describe("event venues in the public view", () => {
     const api = await startTestApi();
     const { venue, ev } = await setup();
 
-    const res = await api.gql(EVENTS_VENUE_ADDRESS_QUERY);
+    const res = await api.gql<EventsData>(EVENTS_VENUE_ADDRESS_QUERY);
     expect(res.errors).toBeUndefined();
-    const item = res.data?.events?.events.find(
-      (e: { id: number }) => e.id === ev.id
+    const item = expectFound(
+      expectData<EventsData>(res).events.events.find(
+        (e: { id: number }) => e.id === ev.id
+      )
     );
-    expect(item?.locations).toHaveLength(1);
-    expect(item.locations[0].id).toBe(venue.id);
-    expect(item.locations[0].address).toMatchObject(ADDRESS);
+    expect(item.locations).toHaveLength(1);
+    expect(item.locations[0]?.id).toBe(venue.id);
+    expect(item.locations[0]?.address).toMatchObject(ADDRESS);
   });
 });

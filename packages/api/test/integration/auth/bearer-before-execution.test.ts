@@ -90,8 +90,13 @@ describe("a Bearer token that is not accepted is refused before execution", () =
     const api = await startTestApi();
     const s = await api.loginAs("editor");
     expect(
-      (await api.gql(AUTH_LOGOUT, { userId: s.user.id }, { as: s })).data
-        ?.authLogout?.result
+      (
+        await api.gql<{ authLogout?: { result?: boolean } | null }>(
+          AUTH_LOGOUT,
+          { userId: s.user.id },
+          { as: s }
+        )
+      ).data?.authLogout?.result
     ).toBe(true);
 
     const res = await api.gql(EVENTS, {}, { token: s.accessToken });
@@ -180,11 +185,11 @@ describe("authRefresh ignores the Bearer token", () => {
       const editor = getBaseline().users.editor;
       const cookie = `refreshToken=${await makeToken({ userId: editor.id, type: "refresh", row: true })}`;
 
-      const res = await api.gql(
-        AUTH_REFRESH,
-        { scope: "backend" },
-        { token: await make(), cookie }
-      );
+      const res = await api.gql<{
+        authRefresh?: {
+          tokens?: { access?: { token?: string | null } | null } | null;
+        } | null;
+      }>(AUTH_REFRESH, { scope: "backend" }, { token: await make(), cookie });
 
       expect(res.errors).toBeUndefined();
       expect(res.data?.authRefresh?.tokens?.access?.token).toBeTruthy();
@@ -214,8 +219,16 @@ describe("an expired preview token on the preview reads", () => {
     });
     const query = "query ($id: Int!) { event(id: $id) { id } }";
 
-    const pub = await api.gql(query, { id: published.id }, { token });
-    const hidden = await api.gql(query, { id: draft.id }, { token });
+    const pub = await api.gql<{ event?: { id: number } | null }>(
+      query,
+      { id: published.id },
+      { token }
+    );
+    const hidden = await api.gql<{ event?: { id: number } | null }>(
+      query,
+      { id: draft.id },
+      { token }
+    );
 
     expect(pub.errors).toBeUndefined();
     expect(pub.data?.event?.id).toBe(published.id);

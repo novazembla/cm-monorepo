@@ -107,9 +107,7 @@ const BERLIN = resolve(FIXTURES, "berlin-de");
 const readJson = (f: string) =>
   JSON.parse(readFileSync(resolve(BERLIN, f), "utf8"));
 
-// biome-ignore lint/suspicious/noExplicitAny: recorded JSON; each test types the part it reads
-export const loadBerlinBase = (): any => readJson("base.json");
-// biome-ignore lint/suspicious/noExplicitAny: recorded JSON; each test types the part it reads
-export const loadBerlinMeta = (): any => readJson("base.meta.json");
+export const loadBerlinBase = (): unknown => readJson("base.json");
+export const loadBerlinMeta = (): unknown => readJson("base.meta.json");
 export const loadBerlinIndex = (): Record<string, number | number[]> =>
   readJson("index.json");

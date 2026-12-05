@@ -22,7 +22,9 @@ const errorsOf = (results: LintResult[]) =>
 
 describe("npm run lint", () => {
   it("still lints packages/api (source and tests), packages/core (source and tests), apps/api, apps/backend/, scripts/ and e2e/", () => {
-    const scripts = readRepoJson("package.json").scripts;
+    const scripts = readRepoJson<{ scripts: Record<string, string> }>(
+      "package.json"
+    ).scripts;
     expect(scripts.lint).toBe(
       "npm run format:check && npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint && npm run scripts:lint && npm run e2e:lint"
     );

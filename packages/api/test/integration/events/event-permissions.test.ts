@@ -10,6 +10,7 @@
  * pin what must keep working next to them (own owner, DRAFT, unchanged isImported, editors).
  * Tests assert the end state only ("rejected, or stored safely" are both fine).
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -35,7 +36,11 @@ describe("contributor: owner (Q18)", () => {
       dates: [dateRow(berlin, "2030-06-01")],
     });
 
-    await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    await api.gql<EventsData>(
+      eventCreateMutationGQL,
+      { data },
+      { as: contributor }
+    );
     expect(
       await testDb().event.count({ where: { ownerId: base.users.editor.id } })
     ).toBe(0);
@@ -50,7 +55,7 @@ describe("contributor: owner (Q18)", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    await api.gql(
+    await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -83,7 +88,7 @@ describe("contributor: owner (Q18)", () => {
       }),
       owner: { update: { role: "administrator" } },
     };
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: contributor }
@@ -124,7 +129,7 @@ describe("contributor: owner (Q18)", () => {
         },
       },
     };
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       { data },
       { as: contributor }
@@ -149,7 +154,11 @@ describe("contributor: status (Q18, Q22)", () => {
       status: PublishStatus.PUBLISHED,
     });
 
-    await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    await api.gql<EventsData>(
+      eventCreateMutationGQL,
+      { data },
+      { as: contributor }
+    );
     expect(
       await testDb().event.count({ where: { status: PublishStatus.PUBLISHED } })
     ).toBe(0);
@@ -164,7 +173,7 @@ describe("contributor: status (Q18, Q22)", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    await api.gql(
+    await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -195,7 +204,7 @@ describe("contributor: status (Q18, Q22)", () => {
       });
       const contributor = await api.loginAs("contributor");
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventUpdateMutationGQL,
         {
           id: ev.id,
@@ -224,7 +233,7 @@ describe("contributor: status (Q18, Q22)", () => {
     });
 
     const editor = await api.loginAs("editor");
-    const published = await api.gql(
+    const published = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -240,7 +249,7 @@ describe("contributor: status (Q18, Q22)", () => {
     const contributor = await api.loginAs("contributor");
     const form = await formStateOf(ev.id);
     expect(form.status).toBe(PublishStatus.PUBLISHED);
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -270,7 +279,7 @@ describe("editor path (guards the EV-5/EV-6 fixes)", () => {
       status: PublishStatus.PUBLISHED,
       ownerId: base.users.administrator.id,
     });
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -297,7 +306,11 @@ describe("contributor: isImported (Q21)", () => {
       isImported: true,
     });
 
-    await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    await api.gql<EventsData>(
+      eventCreateMutationGQL,
+      { data },
+      { as: contributor }
+    );
     expect(await testDb().event.count({ where: { isImported: true } })).toBe(0);
   });
 
@@ -311,7 +324,7 @@ describe("contributor: isImported (Q21)", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    await api.gql(
+    await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -343,7 +356,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
       ...(await formStateOf(ev.id)),
       title: { de: "Eigen geändert", en: "Own changed" },
     });
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: contributor }
@@ -365,7 +378,11 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
       status: PublishStatus.PUBLISHED,
     });
 
-    const res = await api.gql(eventCreateMutationGQL, { data }, { as: editor });
+    const res = await api.gql<EventsData>(
+      eventCreateMutationGQL,
+      { data },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data?.eventCreate).toMatchObject({
@@ -384,7 +401,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
       status: PublishStatus.DRAFT,
     });
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       { data },
       { as: contributor }
@@ -413,7 +430,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -440,7 +457,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
       slugDe: "fremd-forbidden",
     });
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       { data },
       { as: contributor }
@@ -468,7 +485,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
       }),
       owner: { update: { role: "administrator" } },
     };
-    const updateRes = await api.gql(
+    const updateRes = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data: update },
       { as: editor }
@@ -502,7 +519,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
         },
       },
     };
-    const createRes = await api.gql(
+    const createRes = await api.gql<EventsData>(
       eventCreateMutationGQL,
       { data: create },
       { as: editor }
@@ -529,7 +546,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
         update: { role: "administrator" },
       },
     };
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -561,7 +578,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
       title: { de: "Importiert geändert", en: "Imported changed" },
     });
     expect(data.isImported).toBe(true);
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: contributor }
@@ -585,7 +602,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
       isImported: null,
     };
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       { data },
       { as: contributor }
@@ -611,7 +628,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -639,7 +656,7 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -702,7 +719,7 @@ describe("contributor: own place", () => {
       placeTerms: [{ id: placeTermId }],
     };
 
-    const created = await api.gql(
+    const created = await api.gql<EventsData>(
       eventCreateMutationGQL,
       {
         data: {
@@ -718,7 +735,7 @@ describe("contributor: own place", () => {
       { as: contributor }
     );
     expect(created.errors).toBeUndefined();
-    const createdRead = await api.gql(
+    const createdRead = await api.gql<EventsData>(
       READ,
       { id: created.data?.eventCreate.id },
       { as: contributor }
@@ -730,7 +747,7 @@ describe("contributor: own place", () => {
       ownerId: base.users.contributor.id,
       status: PublishStatus.DRAFT,
     });
-    const updated = await api.gql(
+    const updated = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: own.id,
@@ -743,7 +760,7 @@ describe("contributor: own place", () => {
       { as: contributor }
     );
     expect(updated.errors).toBeUndefined();
-    const updatedRead = await api.gql(
+    const updatedRead = await api.gql<EventsData>(
       READ,
       { id: own.id },
       { as: contributor }

@@ -22,7 +22,7 @@ async function callAs(who: Who) {
   const api = await startTestApi();
   const session = who === "anonymous" ? undefined : await api.loginAs(who);
   const run = (doc: string, variables?: Record<string, unknown>) =>
-    api.gql(doc, variables, session ? { as: session } : undefined);
+    api.gql<Answer>(doc, variables, session ? { as: session } : undefined);
   return { api, run };
 }
 
@@ -33,13 +33,19 @@ const nameOf = (role: "contributor" | "editor") => {
 
 type Answer = {
   events?: { events?: unknown };
-  event?: unknown;
+  event?: { locations?: unknown } | null;
   locations?: { locations?: unknown };
-  location?: unknown;
+  location?: { events?: unknown } | null;
   tours?: { tours?: unknown };
-  tour?: unknown;
+  tour?: { tourStops?: unknown } | null;
   pages?: { pages?: unknown };
   page?: unknown;
+  tourStopRead?: unknown;
+  pageCreate?: { owner?: unknown } | null;
+  eventSuggestion?: { id?: unknown; owner?: unknown } | null;
+  eventUpdate?: { owner?: unknown } | null;
+  locationUpdate?: { owner?: unknown } | null;
+  __type?: { fields: { name: string }[] } | null;
 };
 
 /** One published record per model, with the document that lists and the one that reads it alone. */
@@ -48,17 +54,17 @@ const MODELS = [
     name: "Event",
     seed: (ownerId: number) => getFactories().event({ ownerId }),
     list: `query { events { events { id ${OWNER} } } }`,
-    pick: (data: Answer | undefined) => data?.events?.events,
+    pick: (data: Answer | null | undefined) => data?.events?.events,
     single: `query ($id: Int!) { event(id: $id) { id ${OWNER} } }`,
-    one: (data: Answer | undefined) => data?.event,
+    one: (data: Answer | null | undefined) => data?.event,
   },
   {
     name: "Location",
     seed: (ownerId: number) => getFactories().location({ ownerId }),
     list: `query { locations { locations { id ${OWNER} } } }`,
-    pick: (data: Answer | undefined) => data?.locations?.locations,
+    pick: (data: Answer | null | undefined) => data?.locations?.locations,
     single: `query ($id: Int!) { location(id: $id) { id ${OWNER} } }`,
-    one: (data: Answer | undefined) => data?.location,
+    one: (data: Answer | null | undefined) => data?.location,
   },
   {
     name: "Tour",
@@ -70,17 +76,17 @@ const MODELS = [
       return tour;
     },
     list: `query { tours { tours { id ${OWNER} } } }`,
-    pick: (data: Answer | undefined) => data?.tours?.tours,
+    pick: (data: Answer | null | undefined) => data?.tours?.tours,
     single: `query ($id: Int!) { tour(id: $id) { id ${OWNER} } }`,
-    one: (data: Answer | undefined) => data?.tour,
+    one: (data: Answer | null | undefined) => data?.tour,
   },
   {
     name: "Page",
     seed: (ownerId: number) => getFactories().page({ ownerId }),
     list: `query { pages { pages { id ${OWNER} } } }`,
-    pick: (data: Answer | undefined) => data?.pages?.pages,
+    pick: (data: Answer | null | undefined) => data?.pages?.pages,
     single: `query ($id: Int!) { page(id: $id) { id ${OWNER} } }`,
-    one: (data: Answer | undefined) => data?.page,
+    one: (data: Answer | null | undefined) => data?.page,
   },
 ] as const;
 
@@ -305,7 +311,7 @@ describe("owner for a preview token", () => {
       type: "preview",
     });
 
-    const res = await api.gql(
+    const res = await api.gql<Answer>(
       `query ($id: Int!) { event(id: $id) { id ${OWNER} } }`,
       { id: event.id },
       { token }

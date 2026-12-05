@@ -12,6 +12,9 @@
  * Own file: an e-mail change sends a verification mail, so the first startTestApi of the file
  * passes the Mailpit config.
  */
+import type { OneData, UsersData } from "./types";
+import type { ProfileReadData } from "../auth/types";
+import { expectData } from "../../support/graphql-result";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -67,8 +70,9 @@ describe("userProfileUpdate", () => {
       },
       own
     );
+    const resData = expectData<OneData<"userProfileUpdate">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.userProfileUpdate).toMatchObject({
+    expect(resData.userProfileUpdate).toMatchObject({
       id: u.id,
       firstName: "Neuvorname",
       lastName: "Neunachname",
@@ -80,13 +84,13 @@ describe("userProfileUpdate", () => {
 
     const admin = await api.loginAs("administrator");
     const find = async (word: string) =>
-      (
+      expectData<UsersData>(
         await api.gql(
           USERS_LIST,
           { where: { fullText: { contains: word, mode: "insensitive" } } },
           { as: admin }
         )
-      ).data.users.users.map((x: { id: number }) => x.id);
+      ).users.users.map((x: { id: number }) => x.id);
     expect(await find("Neunachname")).toEqual([u.id]);
     expect(await find("Neuvorname")).toEqual([u.id]);
     expect(await find(u.email)).toEqual([u.id]);
@@ -106,8 +110,9 @@ describe("userProfileUpdate", () => {
       },
       await accessFor(u.id)
     );
+    const resData = expectData<OneData<"userProfileUpdate">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.userProfileUpdate).toMatchObject({
+    expect(resData.userProfileUpdate).toMatchObject({
       email: next,
       emailVerified: false,
     });
@@ -144,8 +149,9 @@ describe("userProfileUpdate", () => {
       },
       await accessFor(u.id)
     );
+    const resData = expectData<OneData<"userProfileUpdate">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.userProfileUpdate.emailVerified).toBe(true);
+    expect(resData.userProfileUpdate.emailVerified).toBe(true);
     expect(
       await testDb().user.findUnique({ where: { id: u.id } })
     ).toMatchObject({ emailVerified: true });
@@ -289,8 +295,9 @@ describe("userProfilePasswordUpdate", () => {
       { scope: SCOPE, id: u.id, password: "new-password-456" },
       await accessFor(u.id)
     );
+    const resData = expectData<OneData<"userProfilePasswordUpdate">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.userProfilePasswordUpdate).toEqual({ id: u.id });
+    expect(resData.userProfilePasswordUpdate).toEqual({ id: u.id });
     const cookie = res.setCookie.find((c) => c.startsWith("refreshToken="));
     expect(cookie).toBeDefined();
     expect(cookie).toMatch(/refreshToken=;|Expires=Thu, 01 Jan 1970/);
@@ -364,7 +371,11 @@ describe("userProfilePasswordUpdate", () => {
     const changing = await accessFor(u.id);
     const other = await accessFor(u.id);
     const read = (token: string) =>
-      api.gql(USER_PROFILE_READ, { scope: SCOPE, id: u.id }, { token });
+      api.gql<ProfileReadData>(
+        USER_PROFILE_READ,
+        { scope: SCOPE, id: u.id },
+        { token }
+      );
     expect((await read(other.token)).data?.userProfileRead?.id).toBe(u.id); // premise: the token works before the change
 
     const change = await api.gql(

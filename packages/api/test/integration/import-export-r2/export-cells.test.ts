@@ -198,7 +198,7 @@ const TEXT_ROWS: TextRow[] = [
         de: "Kultur<br>in<br>Berlin",
         en: "Culture<br/>in<br/>Berlin",
       });
-      const res = await api.gql(HOMEPAGE);
+      const res = await api.gql<{ homepage: unknown }>(HOMEPAGE);
       if (res.errors) throw new Error(JSON.stringify(res.errors));
       return res.data?.homepage;
     },

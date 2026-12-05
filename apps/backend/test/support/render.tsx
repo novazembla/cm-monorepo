@@ -54,7 +54,8 @@ import { config as appConfig, type AppConfig } from "~/config";
 import { system } from "~/theme/system";
 import { Toaster } from "~/components/chakra/toaster";
 
-import { createTestApollo, type GqlHandlers, type TestApollo } from "./apollo";
+import { createTestApollo, type GqlHandlers } from "./apollo";
+import { type SentApollo, sentApollo } from "./sent";
 import { appUser, defaultModules, type Role } from "./data";
 
 export interface RenderOptions {
@@ -90,7 +91,7 @@ export interface RenderOptions {
 }
 
 export interface RenderWithProvidersResult extends RenderResult {
-  apollo: TestApollo;
+  apollo: SentApollo;
   store: ReturnType<typeof createTestStore>;
   history: TestHistory;
 }
@@ -262,7 +263,7 @@ export function renderRoutes(
   );
 
   return Object.assign(result, {
-    apollo,
+    apollo: sentApollo(apollo),
     store,
     history,
   }) as RenderWithProvidersResult;

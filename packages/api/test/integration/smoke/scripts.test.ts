@@ -3,6 +3,7 @@
  * build on: runScript, fixture server + base.json, frozen clock, readXlsx,
  * sandbox public/.
  */
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -68,7 +69,7 @@ describe("WP0 smoke: scripts", () => {
   });
 
   it("import.berlin.de.calendar run() imports base.json from the local fixture server (A2)", async () => {
-    const meta = loadBerlinMeta();
+    const meta = loadBerlinMeta() as { recordedAt: string };
     freezeDate(berlin(`${toBerlinDay(new Date(meta.recordedAt))} 08:00`));
     await getFactories().user({ role: "editor", ownsEventImports: true });
     const feed = await startFixtureServer({ body: loadBerlinBase() });
@@ -110,8 +111,11 @@ describe("WP0 smoke: scripts", () => {
       { as: editor }
     );
     expect(created.errors).toBeUndefined();
-    const id = created.data.dataExportCreate.id;
-    expect(created.data.dataExportCreate.status).toBe(DataExportStatus.PROCESS);
+    const { dataExportCreate } = expectData<{
+      dataExportCreate: { id: number; status: number };
+    }>(created);
+    const id = dataExportCreate.id;
+    expect(dataExportCreate.status).toBe(DataExportStatus.PROCESS);
 
     await runScript("processEventDataExportFile", [`--exportId=${id}`]);
 
@@ -121,10 +125,14 @@ describe("WP0 smoke: scripts", () => {
       { as: editor }
     );
     expect(read.errors).toBeUndefined();
-    expect(read.data.dataExportRead.status).toBe(DataExportStatus.PROCESSED);
-    expect(read.data.dataExportRead.file.meta.originalFileName).toMatch(
-      /\.xlsx$/
-    );
+    const { dataExportRead } = expectData<{
+      dataExportRead: {
+        status: number;
+        file: { meta: { originalFileName: string } };
+      };
+    }>(read);
+    expect(dataExportRead.status).toBe(DataExportStatus.PROCESSED);
+    expect(dataExportRead.file.meta.originalFileName).toMatch(/\.xlsx$/);
   });
 
   it("runScript can be called many times in one file (fresh module state each time)", async () => {

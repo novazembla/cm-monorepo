@@ -10,6 +10,7 @@
  * public suggestion can only connect existing terms by id and set the alt text, credits and
  * crop position of its own suggestion image; no user is created or changed.
  */
+import type { LocationsData } from "./types";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApi, type TestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
@@ -80,7 +81,9 @@ describe("suggestion", () => {
     });
     const sent = here.requests.length;
 
-    const res = await api.gql(LOCATION_SUGGESTION, { data: suggestion() });
+    const res = await api.gql<LocationsData>(LOCATION_SUGGESTION, {
+      data: suggestion(),
+    });
     expect(res.errors).toBeUndefined();
     expect(res.data?.suggestion).toMatchObject({
       status: PublishStatus.SUGGESTION,
@@ -115,7 +118,9 @@ describe("suggestion", () => {
   });
 
   it("without a suggestions owner the suggestion returns an error and writes nothing (L-A41)", async () => {
-    const res = await api.gql(LOCATION_SUGGESTION, { data: suggestion() });
+    const res = await api.gql<LocationsData>(LOCATION_SUGGESTION, {
+      data: suggestion(),
+    });
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
     expect(res.data ?? null).toBeNull();
     expect(await testDb().location.count()).toBe(0);
@@ -128,7 +133,9 @@ describe("suggestion", () => {
     });
     here.respondWith({ body: hereItems([]) });
 
-    const res = await api.gql(LOCATION_SUGGESTION, { data: suggestion() });
+    const res = await api.gql<LocationsData>(LOCATION_SUGGESTION, {
+      data: suggestion(),
+    });
     expect(res.errors).toBeUndefined();
     const row = await testDb().location.findUnique({
       where: { id: res.data?.suggestion?.id },
@@ -152,7 +159,7 @@ describe("suggestion", () => {
       phone1: "030 1234567",
     };
 
-    const res = await api.gql(LOCATION_SUGGESTION, {
+    const res = await api.gql<LocationsData>(LOCATION_SUGGESTION, {
       data: suggestion({ contactInfo }),
     });
     expect(res.errors).toBeUndefined();
@@ -166,7 +173,7 @@ describe("suggestion", () => {
     });
 
     const editor = await api.loginAs("editor");
-    const read = await api.gql(
+    const read = await api.gql<LocationsData>(
       `query location($id: Int!) { location(id: $id) { id contactInfo } }`,
       { id },
       { as: editor }
@@ -181,7 +188,7 @@ describe("suggestion", () => {
       ownsSubmittedSuggestions: true,
     });
 
-    const res = await api.gql(LOCATION_SUGGESTION, {
+    const res = await api.gql<LocationsData>(LOCATION_SUGGESTION, {
       data: suggestion({
         contactInfo: {
           email2: "",
@@ -217,7 +224,7 @@ describe("suggestion nested writes to users", () => {
     const email = "suggested-admin@test.local";
     const usersBefore = await testDb().user.count();
 
-    await api.gql(LOCATION_SUGGESTION, {
+    await api.gql<LocationsData>(LOCATION_SUGGESTION, {
       data: suggestion({
         terms: {
           create: [
@@ -270,7 +277,7 @@ describe("suggestion nested writes to users", () => {
     const { id: imageId } = image;
     const before = await testDb().user.findUnique({ where: { id: owner.id } });
 
-    await api.gql(LOCATION_SUGGESTION, {
+    await api.gql<LocationsData>(LOCATION_SUGGESTION, {
       data: suggestion({
         heroImage: {
           connect: { id: imageId, claimKey: await suggestionClaimKey(image) },
@@ -314,7 +321,7 @@ describe("suggestion nested writes through the other relations of the hero image
     });
     const before = await testDb().user.findUnique({ where: { id: staff.id } });
 
-    const res = await api.gql(LOCATION_SUGGESTION, {
+    const res = await api.gql<LocationsData>(LOCATION_SUGGESTION, {
       data: suggestion({
         heroImage: {
           connect: { id: imageId, claimKey: await suggestionClaimKey(image) },
@@ -354,7 +361,9 @@ describe("geocode", () => {
     const sent = nominatim.requests.length;
     const hereSent = here.requests.length;
 
-    const res = await api.gql(GEOCODE_QUERY, { q: "Alexanderplatz" });
+    const res = await api.gql<LocationsData>(GEOCODE_QUERY, {
+      q: "Alexanderplatz",
+    });
     expect(res.errors).toBeUndefined();
     expect(res.data?.geocode?.count).toBe(2);
     expect(res.data?.geocode?.geojson).toMatchObject({

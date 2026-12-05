@@ -6,6 +6,8 @@
  * against the Nexus schema and kept unchanged across the move to Pothos: the answers must not
  * change.
  */
+import type { ListData, OneData } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -123,15 +125,18 @@ describe("reading pages", () => {
       pageIndex: 1,
       pageSize: 1,
     });
+    const pagedData = expectData<ListData<"pages", { id: number }>>(paged);
     expect(paged.errors).toBeUndefined();
-    expect(paged.data.pages.totalCount).toBe(3);
-    expect(paged.data.pages.pages.map((p: { id: number }) => p.id)).toEqual([
+    expect(pagedData.pages.totalCount).toBe(3);
+    expect(pagedData.pages.pages.map((p: { id: number }) => p.id)).toEqual([
       b.id,
     ]);
 
     const filtered = await api.gql(PAGES, { where: { title_de: "Ccc" } });
+    const filteredData =
+      expectData<ListData<"pages", { id: number }>>(filtered);
     expect(filtered.errors).toBeUndefined();
-    expect(filtered.data.pages.pages.map((p: { id: number }) => p.id)).toEqual([
+    expect(filteredData.pages.pages.map((p: { id: number }) => p.id)).toEqual([
       c.id,
     ]);
   });
@@ -288,12 +293,13 @@ describe("writing pages", () => {
       },
       { as: editor }
     );
+    const resData = expectData<OneData<"pageUpdate">>(res);
 
     expect(res.errors).toBeUndefined();
     const row = await testDb().page.findUniqueOrThrow({
       where: { id: page.id },
     });
-    expect(res.data.pageUpdate).toMatchObject({
+    expect(resData.pageUpdate).toMatchObject({
       id: page.id,
       title: { de: "Titel geaendert", en: "Title geaendert" },
       slug: { de: "geaendert", en: "geaendert-en" },

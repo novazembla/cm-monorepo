@@ -10,9 +10,14 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApi } from "../../../support/api";
 import { getFactories, testDb } from "../../../support/db";
+import { expectData } from "../../../support/graphql-result";
 import { PublishStatus } from "../../../support/factories";
 import { startMailCapture, type MailCapture } from "../../../support/mail";
 import { berlin } from "../../../support/time";
+
+interface SuggestionData {
+  eventSuggestion: { id: number };
+}
 
 const EVENT_SUGGESTION = /* GraphQL */ `
   mutation eventSuggestion($data: EventSuggestionInput!) {
@@ -66,7 +71,9 @@ describe("eventSuggestion notification mail and the contactEmail setting", () =>
       await testDb().setting.findFirst({ where: { key: "contactEmail" } })
     ).toBeNull();
 
-    const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
+    const res = await api.gql<SuggestionData>(EVENT_SUGGESTION, {
+      data: suggestion(),
+    });
 
     expect(res.errors).toBeUndefined();
     const id = res.data?.eventSuggestion?.id;
@@ -87,11 +94,15 @@ describe("eventSuggestion notification mail and the contactEmail setting", () =>
       },
     });
 
-    const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
+    const res = await api.gql<SuggestionData>(EVENT_SUGGESTION, {
+      data: suggestion(),
+    });
 
     expect(res.errors).toBeUndefined();
     const [msg] = await mail.waitFor(CONTACT);
-    expect(msg.text).toContain(`/events/update/${res.data.eventSuggestion.id}`);
+    expect(msg.text).toContain(
+      `/events/update/${expectData<SuggestionData>(res).eventSuggestion.id}`
+    );
   });
 
   it("with several comma-separated addresses in contactEmail, one notification mail goes to all of them", async () => {
@@ -104,7 +115,9 @@ describe("eventSuggestion notification mail and the contactEmail setting", () =>
       },
     });
 
-    const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
+    const res = await api.gql<SuggestionData>(EVENT_SUGGESTION, {
+      data: suggestion(),
+    });
 
     expect(res.errors).toBeUndefined();
     const [msg] = await mail.waitFor("second@test.local");

@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
+import { expectData } from "../../support/graphql-result";
 import { PublishStatus } from "../../support/factories";
 
 const HOMEPAGE = "query { homepage { highlights } }";
@@ -40,9 +41,9 @@ async function highlightOf(id: number) {
   const api = await startTestApi();
   const res = await api.gql(HOMEPAGE);
   expect(res.errors).toBeUndefined();
-  return (res.data.homepage.highlights as Highlight[]).find(
-    (h) => h.type === "event" && h.id === id
-  );
+  return expectData<{ homepage: { highlights: Highlight[] } }>(
+    res
+  ).homepage.highlights.find((h) => h.type === "event" && h.id === id);
 }
 
 describe("homepage event highlights: location visibility", () => {
@@ -62,7 +63,9 @@ describe("homepage event highlights: location visibility", () => {
     const api = await startTestApi();
     const pub = await api.gql(PUBLIC_EVENT, { id: ev.id });
     expect(pub.errors).toBeUndefined();
-    expect(pub.data.event.locations).toEqual([]);
+    expect(
+      expectData<{ event: { locations: unknown[] } }>(pub).event.locations
+    ).toEqual([]);
 
     const highlight = await highlightOf(ev.id);
 

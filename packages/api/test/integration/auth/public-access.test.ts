@@ -149,7 +149,9 @@ describe("public queries for logged-in callers", () => {
     const c = PUBLIC_QUERIES[0];
     const anon = await view(c, ids);
     expect(anon.errors).toBe(false);
-    const expired = await api.gql(c.doc, c.vars(ids), { as: user });
+    const expired = await api.gql<{ events?: unknown }>(c.doc, c.vars(ids), {
+      as: user,
+    });
     expect(expired.errors?.[0]?.extensions?.code).toBe("UNAUTHENTICATED");
     expect(expired.errors?.[0]?.message).toBe(
       "Authentication failed (maybe refresh)"

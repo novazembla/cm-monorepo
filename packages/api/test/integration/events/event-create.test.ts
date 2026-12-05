@@ -3,6 +3,7 @@
  * Payloads in the Create.tsx shape (documents.ts#createPayload).
  * Permission cases of Q18/Q21 (E20, E41, E45, E47) are in event-permissions.test.ts.
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -34,7 +35,7 @@ describe("eventCreate", () => {
       locationId: loc,
       socialMedia: { website: "https://example.org" },
     });
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       { data },
       { as: contributor }
@@ -86,7 +87,11 @@ describe("eventCreate", () => {
       }),
       isImported: null,
     };
-    const res = await api.gql(eventCreateMutationGQL, { data }, { as: editor });
+    const res = await api.gql<EventsData>(
+      eventCreateMutationGQL,
+      { data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     const id = res.data?.eventCreate?.id;
     expect(id).toBeTypeOf("number");
@@ -104,7 +109,7 @@ describe("eventCreate", () => {
     const contributor = await api.loginAs("contributor");
 
     // Create.tsx derives slug.en = slug.de + "-en", so typing "jazz" collides in both languages
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       {
         data: createPayload({
@@ -121,7 +126,7 @@ describe("eventCreate", () => {
     expect(await testDb().event.count()).toBe(1);
 
     // only the EN slug collides -> the SPA marks only slug_en
-    const enOnly = await api.gql(
+    const enOnly = await api.gql<EventsData>(
       eventCreateMutationGQL,
       {
         data: {
@@ -148,7 +153,7 @@ describe("eventCreate", () => {
       slug: { de: "gleich", en: "gleich" },
     };
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       { data },
       { as: contributor }
@@ -169,7 +174,7 @@ describe("eventCreate", () => {
         slugDe: "verboten",
       });
 
-      const res = await api.gql(
+      const res = await api.gql<EventsData>(
         eventCreateMutationGQL,
         { data },
         { as: session }

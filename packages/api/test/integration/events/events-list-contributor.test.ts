@@ -3,6 +3,7 @@
  * the contributor owns, in every status. Another user's published record is not in the list.
  * The query is the one the admin app sends (`EVENTS_INDEX_QUERY`, `LOCATIONS_INDEX_QUERY`).
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories } from "../../support/db";
@@ -31,7 +32,7 @@ describe("a contributor's admin list", () => {
     await f.event({ ownerId: other, status: PUBLISHED });
 
     const contributor = await api.loginAs("contributor");
-    const res = await api.gql(EVENTS_INDEX_QUERY, VARIABLES, {
+    const res = await api.gql<EventsData>(EVENTS_INDEX_QUERY, VARIABLES, {
       as: contributor,
     });
 
@@ -59,7 +60,7 @@ describe("a contributor's admin list", () => {
     await f.location({ ownerId: other, status: PUBLISHED });
 
     const contributor = await api.loginAs("contributor");
-    const res = await api.gql(LOCATIONS_INDEX_QUERY, VARIABLES, {
+    const res = await api.gql<EventsData>(LOCATIONS_INDEX_QUERY, VARIABLES, {
       as: contributor,
     });
 

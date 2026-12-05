@@ -5,6 +5,7 @@
  * Permission cases of Q18/Q21/Q22 are in event-permissions.test.ts (an owner's save of a PUBLISHED event
  * sends it back to review: E48; an editor keeps it PUBLISHED).
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -45,7 +46,7 @@ describe("eventUpdate: fields and relations", () => {
       socialMedia: { instagram: "@x" },
       status: PublishStatus.PUBLISHED,
     });
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -94,7 +95,7 @@ describe("eventUpdate: fields and relations", () => {
     const changed = dateRow(berlin, "2030-05-12", "20:00", "23:00", change.id);
     const added = dateRow(berlin, "2030-05-20", "11:00", "13:00");
     const data = updatePayload({ ...form, dates: [keep, changed, added] });
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -135,7 +136,7 @@ describe("eventUpdate: fields and relations", () => {
     const editor = await api.loginAs("editor");
     const { dates: _omit, ...data } = updatePayload(await formStateOf(ev.id));
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -163,7 +164,7 @@ describe("eventUpdate: fields and relations", () => {
         )?.locations
       );
 
-    const replaced = await api.gql(
+    const replaced = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -174,7 +175,7 @@ describe("eventUpdate: fields and relations", () => {
     expect(replaced.errors).toBeUndefined();
     expect(await locs()).toEqual([l2]);
 
-    const cleared = await api.gql(
+    const cleared = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -197,7 +198,7 @@ describe("eventUpdate: fields and relations", () => {
     const ev = await getFactories().event({ termIds: [konzert, theater] });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -232,7 +233,7 @@ describe("eventUpdate: fields and relations", () => {
         credits: { de: "A", en: "A" },
       },
     });
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -266,7 +267,7 @@ describe("eventUpdate: fields and relations", () => {
         credits: { de: "C", en: "C" },
       },
     });
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -291,7 +292,7 @@ describe("eventUpdate: known defects", () => {
     expect(before?.firstEventDate).not.toBeNull();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -320,7 +321,7 @@ describe("eventUpdate: known defects", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: ev.id,
@@ -348,14 +349,14 @@ describe("eventUpdate: known defects", () => {
       fullText: { contains: "zauberflötenabend", mode: "insensitive" },
     };
 
-    const before = await api.gql(SEARCH, { where }, { as: editor });
+    const before = await api.gql<EventsData>(SEARCH, { where }, { as: editor });
     expect(idsOf(before.data?.events?.events)).toEqual([ev.id]);
 
     const { metaDesc: _omit, ...data } = updatePayload({
       ...(await formStateOf(ev.id)),
       title: { de: "Oper im Hof", en: "Opera" },
     });
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -366,7 +367,7 @@ describe("eventUpdate: known defects", () => {
       (await testDb().event.findUnique({ where: { id: ev.id } }))?.metaDesc_de
     ).toBe("Zauberflötenabend im Hof");
     // … so the keyword search must still find the event
-    const after = await api.gql(SEARCH, { where }, { as: editor });
+    const after = await api.gql<EventsData>(SEARCH, { where }, { as: editor });
     expect(idsOf(after.data?.events?.events)).toEqual([ev.id]);
   });
 
@@ -382,7 +383,7 @@ describe("eventUpdate: known defects", () => {
       }),
       isImported: null,
     };
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -411,7 +412,7 @@ describe("eventUpdate: access and errors", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const ok = await api.gql(
+    const ok = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: own.id,
@@ -430,7 +431,7 @@ describe("eventUpdate: access and errors", () => {
     const before = await testDb().event.findUnique({
       where: { id: foreign.id },
     });
-    const denied = await api.gql(
+    const denied = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: foreign.id,
@@ -461,7 +462,7 @@ describe("eventUpdate: access and errors", () => {
       slug: { de: "unbekannt", en: "unknown" },
     });
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: 9999, data },
       { as: editor }

@@ -12,6 +12,9 @@
  * Own file: creating a user and changing an address send a verification mail, so the first
  * startTestApi of the file passes the Mailpit config.
  */
+import type { OneData } from "./types";
+import type { ProfileReadData } from "../auth/types";
+import { expectData } from "../../support/graphql-result";
 import bcrypt from "bcrypt";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
@@ -71,8 +74,9 @@ describe("userCreate", () => {
         },
         { as: admin }
       );
+      const resData = expectData<OneData<"userCreate">>(res);
       expect(res.errors).toBeUndefined();
-      expect(res.data.userCreate).toMatchObject({
+      expect(resData.userCreate).toMatchObject({
         email,
         role,
         emailVerified: false,
@@ -282,8 +286,9 @@ describe("userUpdate", () => {
       },
       { as: admin }
     );
+    const resData = expectData<OneData<"userUpdate">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.userUpdate).toEqual({ result: true });
+    expect(resData.userUpdate).toEqual({ result: true });
     const row = await testDb().user.findUnique({ where: { id: target.id } });
     expect(row).toMatchObject({
       firstName: "Nachname",
@@ -357,7 +362,11 @@ describe("userUpdate", () => {
     const target = await getFactories().user({ role: "contributor" });
     const token = (await accessFor(target.id)).token;
     const read = () =>
-      api.gql(USER_PROFILE_READ, { scope: SCOPE, id: target.id }, { token });
+      api.gql<ProfileReadData>(
+        USER_PROFILE_READ,
+        { scope: SCOPE, id: target.id },
+        { token }
+      );
     expect((await read()).data?.userProfileRead?.id).toBe(target.id); // premise: the token works before the ban
 
     const ban = await api.gql(

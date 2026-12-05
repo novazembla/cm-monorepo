@@ -3,6 +3,7 @@
  * Index list sends it: who may change or remove which tour, the hero image and path an editor
  * saves, the refusal for tours that still have stops, unknown ids, and the translated columns.
  */
+import type { ToursData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -61,7 +62,7 @@ describe("tourUpdate", () => {
         credits: { de: "A", en: "A" },
       },
     });
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       TOUR_UPDATE,
       { id: tour.id, data },
       { as: editor }
@@ -113,7 +114,7 @@ describe("tourUpdate", () => {
         title: { de: "Eigene neu", en: "Own new" },
         status,
       });
-      const res = await api.gql(
+      const res = await api.gql<ToursData>(
         TOUR_UPDATE,
         { id: own.id, data },
         { as: contributor }
@@ -145,7 +146,7 @@ describe("tourUpdate", () => {
       ...(await formStateOf(foreign.id)),
       title: { de: "Gekapert", en: "Hijacked" },
     });
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       TOUR_UPDATE,
       { id: foreign.id, data },
       { as: contributor }
@@ -171,7 +172,7 @@ describe("tourUpdate", () => {
       title: { de: "Rundgang", en: "" },
       teaser: { de: "Kurz", en: "" },
     };
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       TOUR_UPDATE,
       { id: tour.id, data },
       { as: editor }
@@ -212,7 +213,7 @@ describe("tourUpdate", () => {
         }
       }
     `;
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       doc,
       {
         id: tour.id,
@@ -242,7 +243,11 @@ describe("tourDelete", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(TOUR_DELETE, { id: tour.id }, { as: editor });
+    const res = await api.gql<ToursData>(
+      TOUR_DELETE,
+      { id: tour.id },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.tourDelete).toEqual({ result: true });
     expect(
@@ -264,7 +269,7 @@ describe("tourDelete", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const denied = await api.gql(
+    const denied = await api.gql<ToursData>(
       TOUR_DELETE,
       { id: foreign.id },
       { as: contributor }
@@ -275,7 +280,11 @@ describe("tourDelete", () => {
       await testDb().tour.findUnique({ where: { id: foreign.id } })
     ).not.toBeNull();
 
-    const ok = await api.gql(TOUR_DELETE, { id: own.id }, { as: contributor });
+    const ok = await api.gql<ToursData>(
+      TOUR_DELETE,
+      { id: own.id },
+      { as: contributor }
+    );
     expect(ok.errors).toBeUndefined();
     expect(ok.data?.tourDelete).toEqual({ result: true });
     expect(
@@ -292,7 +301,11 @@ describe("tourDelete", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(TOUR_DELETE, { id: tour.id }, { as: editor });
+    const res = await api.gql<ToursData>(
+      TOUR_DELETE,
+      { id: tour.id },
+      { as: editor }
+    );
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
     expect(res.data ?? null).toBeNull();
     const after = await testDb().tour.findUnique({
@@ -308,7 +321,11 @@ describe("tourDelete", () => {
     const { tour } = await tourWithTwoStops();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(TOUR_DELETE, { id: tour.id }, { as: editor });
+    const res = await api.gql<ToursData>(
+      TOUR_DELETE,
+      { id: tour.id },
+      { as: editor }
+    );
     const message = res.errors?.[0]?.message ?? "";
     expect(message).toContain("still has 2 stops");
     expect(message).not.toContain("terms");
@@ -321,11 +338,15 @@ describe("tourDelete", () => {
     const editor = await api.loginAs("editor");
     const unknown = tour.id + 1000;
 
-    const del = await api.gql(TOUR_DELETE, { id: unknown }, { as: editor });
+    const del = await api.gql<ToursData>(
+      TOUR_DELETE,
+      { id: unknown },
+      { as: editor }
+    );
     expect(del.errors?.length ?? 0).toBeGreaterThan(0);
     expect(del.data ?? null).toBeNull();
 
-    const upd = await api.gql(
+    const upd = await api.gql<ToursData>(
       TOUR_UPDATE,
       {
         id: unknown,

@@ -25,6 +25,7 @@ import {
   savedToastsAddedSince,
   textbox,
 } from "./helpers";
+import { present } from "../../support/narrow";
 
 const renderUpdate = (pageData: Record<string, unknown> = pageFixture()) => {
   const fetchSpy = mockWindowFetch();
@@ -74,7 +75,7 @@ describe("Pages Update: save payload", () => {
     await button("Update").click();
 
     await expect.poll(() => r.apollo.callsOf("pageUpdate").length).toBe(1);
-    const { id, data } = lastUpdate(r) ?? {};
+    const { id, data } = present(lastUpdate(r), "the pageUpdate call");
     expect(id).toBe(8);
     expect(Object.keys(data).sort()).toEqual([
       "content",

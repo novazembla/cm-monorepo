@@ -28,6 +28,7 @@ import {
   updateQueryResult,
   updateRoute,
 } from "./fixtures";
+import { present } from "../../support/narrow";
 
 const NO_MAP = { mapStyleUrl: "" };
 const SWITCH = "Own place on the map (event location)";
@@ -331,7 +332,7 @@ describe("Events form: the switch for an own place", () => {
 
     await updateButton().click();
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).hasOwnPlace).toBe(false);
+    expect(lastUpdateData(r)?.hasOwnPlace).toBe(false);
   });
 
   it("blank text does not fill a required address field", async () => {
@@ -452,9 +453,9 @@ describe("Events form: switching the own place off keeps what is stored", () => 
     await expect.element(latitude()).toHaveValue("52.60000000");
     await updateButton().click();
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).lat).toBeCloseTo(52.6, 6);
-    expect(lastUpdateData(r).lng).toBeCloseTo(13.405, 6);
-    expect(lastUpdateData(r).hasOwnPlace).toBe(true);
+    expect(lastUpdateData(r)?.lat).toBeCloseTo(52.6, 6);
+    expect(lastUpdateData(r)?.lng).toBeCloseTo(13.405, 6);
+    expect(lastUpdateData(r)?.hasOwnPlace).toBe(true);
   });
 });
 
@@ -511,10 +512,10 @@ describe("Events form: the place terms", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).placeTerms).toEqual({
+    expect(lastUpdateData(r)?.placeTerms).toEqual({
       set: [{ id: 1002 }, { id: 1201 }, { id: 1101 }],
     });
-    expect(lastUpdateData(r).terms).toEqual({ set: [{ id: 1 }] });
+    expect(lastUpdateData(r)?.terms).toEqual({ set: [{ id: 1 }] });
   });
 
   it("a stored term of a taxonomy that is not mapped (any more) stays in set", async () => {
@@ -529,10 +530,10 @@ describe("Events form: the place terms", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).placeTerms.set).toEqual(
+    expect(lastUpdateData(r)?.placeTerms.set).toEqual(
       expect.arrayContaining([{ id: 1002 }, { id: 1401 }, { id: 1001 }])
     );
-    expect(lastUpdateData(r).placeTerms.set).toHaveLength(3);
+    expect(lastUpdateData(r)?.placeTerms.set).toHaveLength(3);
   });
 
   it("without a mapped place taxonomy the section says so and offers no groups", async () => {
@@ -571,7 +572,7 @@ describe("Events form: the place terms", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).placeTerms.set).toEqual(
+    expect(lastUpdateData(r)?.placeTerms.set).toEqual(
       expect.arrayContaining([{ id: 1002 }, { id: 1101 }])
     );
   });
@@ -654,7 +655,7 @@ describe("Events form: the full address", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).fullAddress).toEqual({});
+    expect(lastUpdateData(r)?.fullAddress).toEqual({});
   });
 
   it("a changed field is sent with the other stored fields", async () => {
@@ -665,7 +666,7 @@ describe("Events form: the full address", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).fullAddress).toEqual({
+    expect(lastUpdateData(r)?.fullAddress).toEqual({
       ...STORED_PLACE.fullAddress,
       city: "Potsdam",
     });
@@ -726,7 +727,10 @@ describe("Events form: creating an event with an own place", () => {
     await saveDraft().click();
 
     await expect.poll(() => r.apollo.callsOf("eventCreate").length).toBe(1);
-    const data = r.apollo.lastCall("eventCreate")?.variables.data;
+    const data = present(
+      r.apollo.lastCall("eventCreate"),
+      "the eventCreate call"
+    ).variables.data;
     expect(data).toMatchObject({
       hasOwnPlace: true,
       fullAddress: {
@@ -837,7 +841,7 @@ describe("Events form: the directions editor", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).directions).toBe(
+    expect(lastUpdateData(r)?.directions).toBe(
       "<p>Take the U2 to Rosenthaler Platz</p><p><strong>Bring a ticket</strong></p>"
     );
   });
@@ -853,7 +857,7 @@ describe("Events form: the directions editor", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).directions).toBeNull();
+    expect(lastUpdateData(r)?.directions).toBeNull();
   });
 
   it("loads stored plain text as one paragraph and keeps its line breaks", async () => {
@@ -939,7 +943,7 @@ describe("Events form: the fixed place term", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).placeTerms.set).toEqual([
+    expect(lastUpdateData(r)?.placeTerms.set).toEqual([
       { id: 1002 },
       { id: 1101 },
     ]);

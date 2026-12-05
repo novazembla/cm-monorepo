@@ -23,7 +23,7 @@ describe("a contributor and another user's image", () => {
     );
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<{ imageUpdate: unknown }>(
       IMAGE_UPDATE,
       {
         id,
@@ -84,7 +84,7 @@ describe("a contributor and their own image (correct today)", () => {
       "before"
     );
 
-    const res = await api.gql(
+    const res = await api.gql<{ imageUpdate: unknown }>(
       IMAGE_UPDATE,
       { id, data: { ownerId: contributor.user.id, meta: before.meta } },
       { as: contributor }
@@ -99,7 +99,11 @@ describe("a contributor and their own image (correct today)", () => {
     const contributor = await api.loginAs("contributor");
     const { id } = await getFactories().image({ ownerId: contributor.user.id });
 
-    const res = await api.gql(IMAGE_DELETE, { id }, { as: contributor });
+    const res = await api.gql<{ imageDelete: unknown }>(
+      IMAGE_DELETE,
+      { id },
+      { as: contributor }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data?.imageDelete).toEqual({ result: true });

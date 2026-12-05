@@ -12,6 +12,9 @@ import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { PublishStatus } from "../../support/factories";
 
+/** The answer of a list query: the root field by name, of which the tests read the count. */
+type Counts = Record<string, { totalCount?: number } | null | undefined>;
+
 type ListName = "events" | "locations" | "tours" | "pages" | "images";
 
 const listQuery = (name: ListName) => /* GraphQL */ `
@@ -21,7 +24,7 @@ const listQuery = (name: ListName) => /* GraphQL */ `
 /** What an anonymous caller can observe: rejected, or a count. */
 const observe = async (name: ListName, where: unknown) => {
   const api = await startTestApi();
-  const res = await api.gql(listQuery(name), { where });
+  const res = await api.gql<Counts>(listQuery(name), { where });
   return res.errors?.length
     ? "rejected"
     : (res.data?.[name]?.totalCount ?? null);
@@ -110,7 +113,7 @@ describe("anonymous raw where filters", () => {
     const q =
       "query ($where: JSON) { taxonomies(where: $where) { totalCount } }";
     const seen = async (email: string) => {
-      const res = await api.gql(q, { where: byOwner(email) });
+      const res = await api.gql<Counts>(q, { where: byOwner(email) });
       return res.errors?.length
         ? "rejected"
         : (res.data?.taxonomies?.totalCount ?? null);
@@ -130,7 +133,7 @@ describe("anonymous raw where filters", () => {
     const q =
       "query ($taxonomyId: Int!, $where: JSON) { terms(taxonomyId: $taxonomyId, where: $where) { totalCount } }";
     const seen = async (email: string) => {
-      const res = await api.gql(q, {
+      const res = await api.gql<Counts>(q, {
         taxonomyId: base.eventType.taxonomyId,
         where: { events: { some: { owner: { email } } } },
       });
@@ -146,7 +149,7 @@ describe("anonymous raw where filters", () => {
   it("anonymous users list is refused whatever the filter", async () => {
     const api = await startTestApi();
     const q = "query ($where: JSON) { users(where: $where) { totalCount } }";
-    const res = await api.gql(q, {
+    const res = await api.gql<Counts>(q, {
       where: { email: getBaseline().users.editor.email },
     });
     expect(res.errors?.length).toBeGreaterThan(0);
@@ -196,7 +199,7 @@ const ask = async (
   if (LISTS.includes(name as ListName))
     await seedPublished(name as ListName, getBaseline().users.editor.id);
   const taxonomyId = getBaseline().eventType.taxonomyId;
-  const res = await api.gql(
+  const res = await api.gql<Counts>(
     listDoc(name),
     { taxonomyId, ...vars },
     session ? { as: session } : undefined

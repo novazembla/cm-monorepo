@@ -7,6 +7,12 @@
  * whose id matches). Assertions check the outcome (protected data returned or not), never an
  * error text, because the shape of a fix is open.
  */
+import type {
+  AuthTokensData,
+  ProfileReadData,
+  ResultData,
+  UsersEmailsData,
+} from "./types";
 import { request } from "node:http";
 import { describe, expect, it } from "vitest";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -25,7 +31,7 @@ import {
 const loginRaw = async (role: "administrator" | "editor") => {
   const api = await startTestApi();
   const u = getBaseline().users[role];
-  const res = await api.gql(AUTH_LOGIN, {
+  const res = await api.gql<AuthTokensData>(AUTH_LOGIN, {
     scope: "backend",
     email: u.email,
     password: u.password,
@@ -38,23 +44,31 @@ describe("token types", () => {
     const { api, res } = await loginRaw("administrator");
     const access = accessTokenOf(res);
     expect(access).toBeTruthy();
-    const users = await api.gql(USERS_EMAILS, {}, { token: access });
+    const users = await api.gql<UsersEmailsData>(
+      USERS_EMAILS,
+      {},
+      { token: access }
+    );
     expect(users.errors).toBeUndefined();
     expect(users.data?.users?.users?.length).toBeGreaterThan(0);
   });
 
   it("a preview token used as Bearer access token does not read the user list", async () => {
     const { api, res } = await loginRaw("administrator");
-    const preview = res.data?.authLogin?.tokens?.preview?.token;
+    const preview = res.data?.authLogin?.tokens?.preview?.token ?? undefined;
     expect(preview).toBeTruthy();
-    const users = await api.gql(USERS_EMAILS, {}, { token: preview });
+    const users = await api.gql<UsersEmailsData>(
+      USERS_EMAILS,
+      {},
+      { token: preview }
+    );
     expect(users.data?.users?.users ?? null).toBeNull();
   });
 
   it("a refresh token used as Bearer access token cannot call authLogout", async () => {
     const api = await startTestApi();
     const s = await api.loginAs("editor");
-    const res = await api.gql(
+    const res = await api.gql<ResultData<"authLogout">>(
       AUTH_LOGOUT,
       { userId: s.user.id },
       { token: jwtOfCookie(s.refreshCookie) }
@@ -64,7 +78,7 @@ describe("token types", () => {
 
   it("without any token authLogout is refused", async () => {
     const api = await startTestApi();
-    const res = await api.gql(AUTH_LOGOUT, {
+    const res = await api.gql<ResultData<"authLogout">>(AUTH_LOGOUT, {
       userId: getBaseline().users.editor.id,
     });
     expect(res.data?.authLogout?.result ?? null).not.toBe(true);
@@ -77,7 +91,7 @@ describe("other token types as Bearer access token", () => {
     const admin = getBaseline().users.administrator;
     for (const type of ["resetPassword", "verifyEmail"] as const) {
       const token = await makeToken({ userId: admin.id, type, row: true });
-      const users = await api.gql(USERS_EMAILS, {}, { token });
+      const users = await api.gql<UsersEmailsData>(USERS_EMAILS, {}, { token });
       expect(users.data?.users?.users ?? null).toBeNull();
     }
   });
@@ -91,7 +105,7 @@ describe("other token types as Bearer access token", () => {
     });
     const preview = await makeToken({ userId: editor.id, type: "preview" });
 
-    const update = await api.gql(
+    const update = await api.gql<{ eventUpdate?: { id: number } | null }>(
       `mutation ($id: Int!, $data: EventUpsertInput!) { eventUpdate(id: $id, data: $data) { id } }`,
       {
         id: event.id,
@@ -113,7 +127,11 @@ describe("other token types as Bearer access token", () => {
       (await testDb().event.findUnique({ where: { id: event.id } }))?.title_de
     ).not.toBe("changed");
 
-    const users = await api.gql(USERS_EMAILS, {}, { token: preview });
+    const users = await api.gql<UsersEmailsData>(
+      USERS_EMAILS,
+      {},
+      { token: preview }
+    );
     expect(users.data?.users?.users ?? null).toBeNull();
   });
 
@@ -162,7 +180,7 @@ describe("other token types as Bearer access token", () => {
     });
     const preview = await makeToken({ userId: editor.id, type: "preview" });
 
-    const res = await api.gql(
+    const res = await api.gql<{ event?: { id: number } | null }>(
       `query ($id: Int!) { event(id: $id) { id } }`,
       { id: event.id },
       { token: preview }
@@ -207,14 +225,22 @@ describe("access token after the session ended", () => {
     const api = await startTestApi();
     const s = await api.loginAs("editor");
     const vars = { scope: "backend", id: s.user.id };
-    const before = await api.gql(PROFILE_READ, vars, { token: s.accessToken });
+    const before = await api.gql<ProfileReadData>(PROFILE_READ, vars, {
+      token: s.accessToken,
+    });
     expect(before.data?.userProfileRead?.id).toBe(s.user.id);
 
-    const out = await api.gql(AUTH_LOGOUT, { userId: s.user.id }, { as: s });
+    const out = await api.gql<ResultData<"authLogout">>(
+      AUTH_LOGOUT,
+      { userId: s.user.id },
+      { as: s }
+    );
     expect(out.data?.authLogout?.result).toBe(true);
 
     // only the old access token, no refresh cookie
-    const after = await api.gql(PROFILE_READ, vars, { token: s.accessToken });
+    const after = await api.gql<ProfileReadData>(PROFILE_READ, vars, {
+      token: s.accessToken,
+    });
     expect(after.data?.userProfileRead ?? null).toBeNull();
   });
 
@@ -222,20 +248,26 @@ describe("access token after the session ended", () => {
     const api = await startTestApi();
     const s = await api.loginAs("editor");
     const vars = { scope: "backend", id: s.user.id };
-    const out = await api.gql(
+    const out = await api.gql<ResultData<"authLogout">>(
       AUTH_LOGOUT,
       { userId: s.user.id },
       { token: s.accessToken }
     );
     expect(out.data?.authLogout?.result).toBe(true);
-    const after = await api.gql(PROFILE_READ, vars, { token: s.accessToken });
+    const after = await api.gql<ProfileReadData>(PROFILE_READ, vars, {
+      token: s.accessToken,
+    });
     expect(after.data?.userProfileRead ?? null).toBeNull();
   });
 
   it("the access token of a user who has since been banned is rejected", async () => {
     const api = await startTestApi();
     const s = await api.loginAs("administrator");
-    const before = await api.gql(USERS_EMAILS, {}, { token: s.accessToken });
+    const before = await api.gql<UsersEmailsData>(
+      USERS_EMAILS,
+      {},
+      { token: s.accessToken }
+    );
     expect(before.data?.users?.users?.length).toBeGreaterThan(0);
 
     await testDb().user.update({
@@ -243,7 +275,11 @@ describe("access token after the session ended", () => {
       data: { userBanned: true },
     });
 
-    const after = await api.gql(USERS_EMAILS, {}, { token: s.accessToken });
+    const after = await api.gql<UsersEmailsData>(
+      USERS_EMAILS,
+      {},
+      { token: s.accessToken }
+    );
     expect(after.data?.users?.users ?? null).toBeNull();
   });
 
@@ -254,7 +290,7 @@ describe("access token after the session ended", () => {
       where: { id: editor.id },
       data: { userBanned: true },
     });
-    const res = await api.gql(AUTH_LOGIN, {
+    const res = await api.gql<AuthTokensData>(AUTH_LOGIN, {
       scope: "backend",
       email: editor.email,
       password: editor.password,

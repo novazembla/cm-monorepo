@@ -3,6 +3,7 @@
  * selections, `tourStopCount` and the stops a list item carries.
  * The list includes stops without `orderBy`, so stops of `tours` are compared as sets.
  */
+import type { ToursData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories } from "../../support/db";
@@ -65,7 +66,7 @@ describe("tours: visibility per role", () => {
     const published = [await f.tour(), await f.tour()];
     for (const status of [DRAFT, FORREVIEW, TRASHED]) await f.tour({ status });
 
-    const res = await api.gql(TOURS_QUERY, {});
+    const res = await api.gql<ToursData>(TOURS_QUERY, {});
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.tours?.tours)).toEqual(idsOf(published));
     expect(res.data?.tours?.totalCount).toBe(2);
@@ -89,13 +90,17 @@ describe("tours: visibility per role", () => {
     ];
 
     const contributor = await api.loginAs("contributor");
-    const c = await api.gql(TOURS_IDS_QUERY, {}, { as: contributor });
+    const c = await api.gql<ToursData>(
+      TOURS_IDS_QUERY,
+      {},
+      { as: contributor }
+    );
     expect(c.errors).toBeUndefined();
     expect(idsOf(c.data?.tours?.tours)).toEqual(idsOf(own));
     expect(c.data?.tours?.totalCount).toBe(4);
 
     const editor = await api.loginAs("editor");
-    const e = await api.gql(TOURS_IDS_QUERY, {}, { as: editor });
+    const e = await api.gql<ToursData>(TOURS_IDS_QUERY, {}, { as: editor });
     expect(e.errors).toBeUndefined();
     expect(idsOf(e.data?.tours?.tours)).toEqual(idsOf([...own, ...foreign]));
     expect(e.data?.tours?.totalCount).toBe(6);
@@ -112,13 +117,15 @@ describe("tours: visibility per role", () => {
       status: DRAFT,
     });
 
-    const anon = await api.gql(TOURS_IDS_QUERY, { where: { status: DRAFT } });
+    const anon = await api.gql<ToursData>(TOURS_IDS_QUERY, {
+      where: { status: DRAFT },
+    });
     expect(anon.errors).toBeUndefined();
     expect(idsOf(anon.data?.tours?.tours)).toEqual([pub.id]);
     expect(anon.data?.tours?.totalCount).toBe(1);
 
     const contributor = await api.loginAs("contributor");
-    const c = await api.gql(
+    const c = await api.gql<ToursData>(
       TOURS_IDS_QUERY,
       { where: { owner: { id: base.users.editor.id } } },
       { as: contributor }
@@ -154,7 +161,7 @@ describe("tours: paging, ordering and partial selections", () => {
       tours[3],
     ].map((t) => t.id);
 
-    const page1 = await api.gql(TOURS_IDS_QUERY, {
+    const page1 = await api.gql<ToursData>(TOURS_IDS_QUERY, {
       orderBy: { orderNumber: "asc" },
       pageIndex: 1,
       pageSize: 2,
@@ -165,7 +172,7 @@ describe("tours: paging, ordering and partial selections", () => {
     );
     expect(page1.data?.tours?.totalCount).toBe(5);
 
-    const last = await api.gql(TOURS_IDS_QUERY, {
+    const last = await api.gql<ToursData>(TOURS_IDS_QUERY, {
       orderBy: { orderNumber: "asc" },
       pageIndex: 2,
       pageSize: 2,
@@ -175,7 +182,7 @@ describe("tours: paging, ordering and partial selections", () => {
     );
     expect(last.data?.tours?.totalCount).toBe(5);
 
-    const updated = await api.gql(TOURS_IDS_QUERY, {
+    const updated = await api.gql<ToursData>(TOURS_IDS_QUERY, {
       orderBy: { updatedAt: "desc" },
       pageIndex: 1,
       pageSize: 3,
@@ -193,19 +200,25 @@ describe("tours: paging, ordering and partial selections", () => {
     const a = await f.tour();
     const b = await f.tour();
 
-    const countOnly = await api.gql("query { tours { totalCount } }");
+    const countOnly = await api.gql<ToursData>(
+      "query { tours { totalCount } }"
+    );
     expect(countOnly.errors).toBeUndefined();
     expect(countOnly.data?.tours).toEqual({ totalCount: 2 });
 
-    const listOnly = await api.gql("query { tours { tours { id } } }");
+    const listOnly = await api.gql<ToursData>(
+      "query { tours { tours { id } } }"
+    );
     expect(listOnly.errors).toBeUndefined();
     expect(idsOf(listOnly.data?.tours?.tours)).toEqual(idsOf([a, b]));
 
-    const none = await api.gql(TOURS_IDS_QUERY, { where: { id: -1 } });
+    const none = await api.gql<ToursData>(TOURS_IDS_QUERY, {
+      where: { id: -1 },
+    });
     expect(none.errors).toBeUndefined();
     expect(none.data?.tours).toEqual({ totalCount: 0, tours: [] });
 
-    const noneListOnly = await api.gql(
+    const noneListOnly = await api.gql<ToursData>(
       "query ($where: JSON) { tours(where: $where) { tours { id } } }",
       { where: { id: -1 } }
     );
@@ -231,7 +244,7 @@ describe("tours: tourStopCount and stops", () => {
     const empty = await f.tour({ status: DRAFT });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(TOURS_QUERY, {}, { as: editor });
+    const res = await api.gql<ToursData>(TOURS_QUERY, {}, { as: editor });
     expect(res.errors).toBeUndefined();
     expect(countsById(res.data?.tours?.tours)).toEqual({
       [three.id]: 3,
@@ -243,7 +256,7 @@ describe("tours: tourStopCount and stops", () => {
     const api = await startTestApi();
     const { tour } = await tourWithMixedStops({ de: "rundgang", en: "walk" });
 
-    const res = await api.gql(TOURS_STOP_COUNT_ONLY, {});
+    const res = await api.gql<ToursData>(TOURS_STOP_COUNT_ONLY, {});
     expect(res.errors).toBeUndefined();
     expect(countsById(res.data?.tours?.tours)).toEqual({ [tour.id]: 2 });
   });
@@ -255,7 +268,7 @@ describe("tours: tourStopCount and stops", () => {
       en: "walk",
     });
 
-    const list = await api.gql(TOURS_WITH_STOPS, {});
+    const list = await api.gql<ToursData>(TOURS_WITH_STOPS, {});
     expect(list.errors).toBeUndefined();
     const item = list.data?.tours?.tours.find(
       (t: { id: number }) => t.id === tour.id
@@ -263,7 +276,9 @@ describe("tours: tourStopCount and stops", () => {
     expect(idsOf(item?.tourStops)).toEqual(idsOf([stops.s1, stops.s3]));
     expect(item?.tourStopCount).toBe(2);
 
-    const single = await api.gql(TOUR_BY_SLUG_QUERY, { slug: "rundgang" });
+    const single = await api.gql<ToursData>(TOUR_BY_SLUG_QUERY, {
+      slug: "rundgang",
+    });
     expect(single.errors).toBeUndefined();
     expect(single.data?.tour?.tourStops).toEqual([
       { id: stops.s1.id, number: 1, location: { id: locations.pubA.id } },
@@ -271,7 +286,11 @@ describe("tours: tourStopCount and stops", () => {
     ]);
 
     const editor = await api.loginAs("editor");
-    const editorList = await api.gql(TOURS_WITH_STOPS, {}, { as: editor });
+    const editorList = await api.gql<ToursData>(
+      TOURS_WITH_STOPS,
+      {},
+      { as: editor }
+    );
     expect(editorList.errors).toBeUndefined();
     const editorItem = editorList.data?.tours?.tours.find(
       (t: { id: number }) => t.id === tour.id
@@ -280,7 +299,7 @@ describe("tours: tourStopCount and stops", () => {
       idsOf([stops.s1, stops.s2, stops.s3])
     );
 
-    const editorSingle = await api.gql(
+    const editorSingle = await api.gql<ToursData>(
       TOUR_BY_SLUG_QUERY,
       { slug: "rundgang" },
       { as: editor }

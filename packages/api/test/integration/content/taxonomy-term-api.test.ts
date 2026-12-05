@@ -5,6 +5,8 @@
  * reaches the input validation. Written against the Nexus schema and kept unchanged across the
  * move to Pothos: the answers must not change.
  */
+import type { ListData, OneData } from "./types";
+import { expectData, expectFound } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -76,10 +78,17 @@ describe("reading taxonomies and terms", () => {
     });
 
     const res = await api.gql(TAXONOMIES, { where: { id: tax.id } });
+    const resData =
+      expectData<
+        ListData<
+          "taxonomies",
+          { id: number; terms: { id: number; name: unknown }[] }
+        >
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomies.totalCount).toBe(1);
-    const [row] = res.data.taxonomies.taxonomies;
+    expect(resData.taxonomies.totalCount).toBe(1);
+    const [row] = resData.taxonomies.taxonomies;
     expect(row).toMatchObject({
       id: tax.id,
       name: { de: "Zielgruppe", en: "Audience" },
@@ -114,11 +123,12 @@ describe("reading taxonomies and terms", () => {
       pageSize: 2,
       orderBy: { id: "asc" },
     });
+    const resData = expectData<ListData<"taxonomies", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomies.totalCount).toBe(4);
-    expect(res.data.taxonomies.taxonomies).toHaveLength(2);
-    const ids = res.data.taxonomies.taxonomies.map((t: { id: number }) => t.id);
+    expect(resData.taxonomies.totalCount).toBe(4);
+    expect(resData.taxonomies.taxonomies).toHaveLength(2);
+    const ids = resData.taxonomies.taxonomies.map((t: { id: number }) => t.id);
     expect(ids).toEqual([...ids].sort((a, b) => a - b));
   });
 
@@ -131,17 +141,19 @@ describe("reading taxonomies and terms", () => {
     const res = await api.gql(
       "query { taxonomies { totalCount taxonomies { id } } }"
     );
+    const resData = expectData<ListData<"taxonomies">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomies.totalCount).toBe(3);
-    expect(res.data.taxonomies.taxonomies).toHaveLength(2);
+    expect(resData.taxonomies.totalCount).toBe(3);
+    expect(resData.taxonomies.taxonomies).toHaveLength(2);
   });
 
   it("taxonomies of an empty page answers totalCount 0 and an empty list", async () => {
     const api = await startApi();
     const res = await api.gql(TAXONOMIES, { where: { id: 999999 } });
+    const resData = expectData<ListData<"taxonomies">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomies).toEqual({ totalCount: 0, taxonomies: [] });
+    expect(resData.taxonomies).toEqual({ totalCount: 0, taxonomies: [] });
   });
 
   it("taxonomy(id) answers the taxonomy with its modules", async () => {
@@ -154,9 +166,10 @@ describe("reading taxonomies and terms", () => {
     });
 
     const res = await api.gql(TAXONOMY, { id: tax.id });
+    const resData = expectData<OneData<"taxonomy">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomy).toMatchObject({
+    expect(resData.taxonomy).toMatchObject({
       id: tax.id,
       name: { de: "Zielgruppe", en: "Audience" },
       slug: { de: "zielgruppe", en: "audience" },
@@ -180,10 +193,14 @@ describe("reading taxonomies and terms", () => {
     await f.taxonomy({ name: "Anderes", modules: ["event"], terms: ["Fremd"] });
 
     const res = await api.gql(TERMS, { taxonomyId: tax.id });
+    const resData =
+      expectData<
+        ListData<"terms", { berlinDeKey: string; createdAt: unknown }>
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.terms.totalCount).toBe(2);
-    const kids = res.data.terms.terms.find(
+    expect(resData.terms.totalCount).toBe(2);
+    const kids = resData.terms.terms.find(
       (t: { berlinDeKey: string }) => t.berlinDeKey === "kids"
     );
     expect(kids).toMatchObject({
@@ -192,8 +209,8 @@ describe("reading taxonomies and terms", () => {
       slug: { de: "kinder", en: "children" },
       hasReducedVisibility: false,
     });
-    expect(typeof kids.createdAt).toBe("string");
-    expect(res.data.terms.terms).toHaveLength(2);
+    expect(typeof expectFound(kids, "term").createdAt).toBe("string");
+    expect(resData.terms.terms).toHaveLength(2);
   });
 
   it("terms honours where, orderBy, pageIndex and pageSize", async () => {
@@ -208,9 +225,11 @@ describe("reading taxonomies and terms", () => {
       taxonomyId: tax.id,
       where: { name_de: "B" },
     });
+    const filteredData =
+      expectData<ListData<"terms", { name: { de: string } }>>(filtered);
     expect(filtered.errors).toBeUndefined();
-    expect(filtered.data.terms.totalCount).toBe(1);
-    expect(filtered.data.terms.terms[0].name.de).toBe("B");
+    expect(filteredData.terms.totalCount).toBe(1);
+    expect(filteredData.terms.terms[0].name.de).toBe("B");
 
     const paged = await api.gql(TERMS, {
       taxonomyId: tax.id,
@@ -218,10 +237,12 @@ describe("reading taxonomies and terms", () => {
       pageIndex: 1,
       pageSize: 2,
     });
+    const pagedData =
+      expectData<ListData<"terms", { name: { de: string } }>>(paged);
     expect(paged.errors).toBeUndefined();
-    expect(paged.data.terms.totalCount).toBe(3);
+    expect(pagedData.terms.totalCount).toBe(3);
     expect(
-      paged.data.terms.terms.map((t: { name: { de: string } }) => t.name.de)
+      pagedData.terms.terms.map((t: { name: { de: string } }) => t.name.de)
     ).toEqual(["A"]);
   });
 
@@ -234,10 +255,11 @@ describe("reading taxonomies and terms", () => {
     });
 
     const res = await api.gql(TERMS_DEFAULT_PAGE, { taxonomyId: tax.id });
+    const resData = expectData<ListData<"terms">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.terms.totalCount).toBe(3);
-    expect(res.data.terms.terms).toHaveLength(2);
+    expect(resData.terms.totalCount).toBe(3);
+    expect(resData.terms.terms).toHaveLength(2);
   });
 
   it("term(id) answers the term with its taxonomy", async () => {
@@ -250,9 +272,10 @@ describe("reading taxonomies and terms", () => {
     });
 
     const res = await api.gql(TERM, { id: tax.terms[0].id });
+    const resData = expectData<OneData<"term">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.term).toMatchObject({
+    expect(resData.term).toMatchObject({
       id: tax.terms[0].id,
       taxonomyId: tax.id,
       name: { de: "Kinder", en: "Children" },
@@ -281,9 +304,10 @@ describe("writing taxonomies (editor)", () => {
       { data: taxData({ connect: [{ id: base.modules.event.id }] }) },
       { as: editor }
     );
+    const resData = expectData<OneData<"taxonomyCreate", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomyCreate).toMatchObject({
+    expect(resData.taxonomyCreate).toMatchObject({
       name: { de: "Zielgruppe", en: "Audience" },
       slug: { de: "zielgruppe", en: "audience" },
       hasIcons: true,
@@ -291,7 +315,7 @@ describe("writing taxonomies (editor)", () => {
       collectPrimaryTerm: true,
     });
     const row = await testDb().taxonomy.findUnique({
-      where: { id: res.data.taxonomyCreate.id },
+      where: { id: resData.taxonomyCreate.id },
       include: { modules: true },
     });
     expect(row).toMatchObject({
@@ -320,9 +344,10 @@ describe("writing taxonomies (editor)", () => {
       },
       { as: editor }
     );
+    const resData = expectData<OneData<"taxonomyUpdate">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomyUpdate).toMatchObject({
+    expect(resData.taxonomyUpdate).toMatchObject({
       id: base.eventType.taxonomyId,
       name: { de: "Neu", en: "New" },
       hasColor: true,
@@ -348,9 +373,10 @@ describe("writing taxonomies (editor)", () => {
     });
 
     const res = await api.gql(TAXONOMY_DELETE, { id: tax.id }, { as: editor });
+    const resData = expectData<OneData<"taxonomyDelete">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomyDelete).toEqual({ result: true });
+    expect(resData.taxonomyDelete).toEqual({ result: true });
     expect(
       await testDb().taxonomy.findUnique({ where: { id: tax.id } })
     ).toBeNull();
@@ -379,9 +405,10 @@ describe("writing terms (editor)", () => {
       },
       { as: editor }
     );
+    const resData = expectData<OneData<"termCreate", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.termCreate).toMatchObject({
+    expect(resData.termCreate).toMatchObject({
       taxonomyId,
       name: { de: "Lesung", en: "Reading" },
       slug: { de: "lesung", en: "reading" },
@@ -392,7 +419,7 @@ describe("writing terms (editor)", () => {
       colorDark: "#223344",
     });
     const row = await testDb().term.findUnique({
-      where: { id: res.data.termCreate.id },
+      where: { id: resData.termCreate.id },
     });
     expect(row).toMatchObject({
       name_de: "Lesung",
@@ -422,9 +449,10 @@ describe("writing terms (editor)", () => {
       },
       { as: editor }
     );
+    const resData = expectData<OneData<"termUpdate">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.termUpdate).toMatchObject({
+    expect(resData.termUpdate).toMatchObject({
       id: term.id,
       name: { de: "Neu", en: "New" },
       color: "#abcdef",
@@ -452,9 +480,10 @@ describe("writing terms (editor)", () => {
       { id: tax.terms[0].id },
       { as: editor }
     );
+    const resData = expectData<OneData<"termDelete">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.termDelete).toEqual({ result: true });
+    expect(resData.termDelete).toEqual({ result: true });
     expect(
       await testDb().term.findUnique({ where: { id: tax.terms[0].id } })
     ).toBeNull();

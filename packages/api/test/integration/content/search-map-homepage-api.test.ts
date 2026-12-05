@@ -6,6 +6,7 @@
  * against the Nexus schema and kept unchanged across the move to Pothos: the answers must not
  * change.
  */
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -194,10 +195,13 @@ describe("quickSearch on the morning of the last day of an event (Europe/Berlin)
       lang: "de",
       modules: ["event"],
     });
+    const resData = expectData<{ quickSearch: { items: { id: number }[] }[] }>(
+      res
+    );
 
     expect(res.errors).toBeUndefined();
     expect(
-      res.data.quickSearch.flatMap((r: { items: { id: number }[] }) =>
+      resData.quickSearch.flatMap((r: { items: { id: number }[] }) =>
         r.items.map((i) => i.id)
       )
     ).toEqual([event.id]);
@@ -216,10 +220,13 @@ describe("quickSearch on the morning of the last day of an event (Europe/Berlin)
       lang: "de",
       modules: ["event"],
     });
+    const resData = expectData<{ quickSearch: { items: { id: number }[] }[] }>(
+      res
+    );
 
     expect(res.errors).toBeUndefined();
     expect(
-      res.data.quickSearch.flatMap((r: { items: { id: number }[] }) =>
+      resData.quickSearch.flatMap((r: { items: { id: number }[] }) =>
         r.items.map((i) => i.id)
       )
     ).toEqual([]);
@@ -233,14 +240,17 @@ describe("geocode", () => {
     const user = await api.loginAs("user");
 
     const res = await api.gql(GEOCODE, { q: "Unter den Linden 1" });
+    const resData = expectData<{
+      geocode: { count: number; geojson: unknown };
+    }>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.geocode.count).toBe(1);
+    expect(resData.geocode.count).toBe(1);
     // the geocoder's features, each with a `title` taken from its name
     const body = defaultGeocoderBody("nominatim") as {
       features: { properties: Record<string, unknown> }[];
     };
-    expect(res.data.geocode.geojson).toEqual({
+    expect(resData.geocode.geojson).toEqual({
       ...body,
       features: body.features.map((f) => ({
         ...f,
@@ -488,9 +498,12 @@ describe("homepage", () => {
     });
 
     const res = await api.gql(HOMEPAGE);
+    const resData = expectData<{
+      homepage: { highlights: { heroImage: { meta: unknown } }[] };
+    }>(res);
 
     expect(res.errors).toBeUndefined();
-    const [highlight] = res.data.homepage.highlights;
+    const [highlight] = resData.homepage.highlights;
     expect(highlight.heroImage).toMatchObject({
       id: image.id,
       status: image.status,

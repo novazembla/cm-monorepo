@@ -20,6 +20,7 @@ import {
   importState,
 } from "./helpers";
 import { expectFound } from "../../support/graphql-result";
+import type { ImportUploadBody } from "./types";
 
 /** An editor's import in ASSIGN with an uploaded file, a mapping and a log (target of the D21/D22/D25 attacks). */
 async function editorsAssignedImport() {
@@ -69,12 +70,12 @@ describe("POST /import with the editor's session", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<ImportUploadBody>();
     expect(body.initialParseResult?.errors).toEqual([]);
     expect(body.file?.id).toEqual(expect.any(Number));
 
     const file = await testDb().file.findUnique({
-      where: { id: body.file.id },
+      where: { id: expectFound(body.file, "uploaded file").id },
     });
     expect(file).toMatchObject({
       ownerId: editor.user.id,
@@ -87,7 +88,7 @@ describe("POST /import with the editor's session", () => {
     const state = await importState(imp.id);
     expect(state).toMatchObject({
       status: DataImportStatus.ASSIGN,
-      fileId: body.file.id,
+      fileId: expectFound(body.file, "uploaded file").id,
       errors: [],
       warnings: [],
     });
@@ -118,7 +119,7 @@ describe("POST /import with the editor's session", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<ImportUploadBody>();
     expect(body.file?.id).toEqual(expect.any(Number));
     const expectedWarnings = [
       'Required column "Description (DE)" or "Description (EN)" not found in CSV.',
@@ -162,7 +163,7 @@ describe("POST /import with the editor's session", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<ImportUploadBody>();
     expect(body.file).toBeNull();
     expect(body.initialParseResult?.errors).toEqual(
       expect.arrayContaining([
@@ -213,7 +214,7 @@ describe("POST /import with the editor's session", () => {
     });
 
     expect(res.status).toBe(200);
-    const fileId = res.json().file?.id;
+    const fileId = res.json<ImportUploadBody>().file?.id;
     expect(fileId).toEqual(expect.any(Number));
     expect(
       (await testDb().file.findUnique({ where: { id: fileId } }))?.ownerId
@@ -331,6 +332,6 @@ describe("POST /import with a large CSV", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(res.json().file).not.toBeNull();
+    expect(res.json<ImportUploadBody>().file).not.toBeNull();
   });
 });

@@ -6,6 +6,7 @@
  * `runScript("processEventDataExportFile", ["--exportId=<id>"])` -> read the
  * file the DataExport's File row points to.
  */
+import type { ImportExportData } from "../data-import-export/types";
 import { rmSync } from "node:fs";
 import { dataExportCreateMutationGQL } from "@culturemap/core";
 import { startTestApi, type Session } from "../../support/api";
@@ -65,7 +66,7 @@ export async function createExport(o: {
 }): Promise<number> {
   const api = await startTestApi();
   const session = typeof o.as === "string" ? await api.loginAs(o.as) : o.as;
-  const res = await api.gql(
+  const res = await api.gql<ImportExportData>(
     dataExportCreateMutationGQL,
     {
       data: {

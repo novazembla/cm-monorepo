@@ -17,7 +17,11 @@ import {
   runImport,
   seedImport,
 } from "./helpers";
-import { expectFound } from "../../support/graphql-result";
+import { expectData, expectFound } from "../../support/graphql-result";
+
+interface EventsPage {
+  events: { totalCount: number; events: { status: number }[] };
+}
 
 /** Shared expectations of the EN and the DE fixture (same three events). */
 async function expectBasicThreeEvents(ownerId: number) {
@@ -90,15 +94,17 @@ describe("CSV import: headers and format", () => {
     await expectBasicThreeEvents(editor.user.id);
 
     // the events are visible through the API as well
-    const res = await a.gql(
+    const res = await a.gql<EventsPage>(
       eventsQueryGQL,
       { where: {}, orderBy: { id: "asc" }, pageIndex: 0, pageSize: 10 },
       { as: editor }
     );
     expect(res.errors).toBeUndefined();
-    expect(res.data.events.totalCount).toBe(3);
+    expect(expectData<EventsPage>(res).events.totalCount).toBe(3);
     expect(
-      res.data.events.events.map((e: { status: number }) => e.status)
+      expectData<EventsPage>(res).events.events.map(
+        (e: { status: number }) => e.status
+      )
     ).toEqual([7, 7, 7]);
   });
 

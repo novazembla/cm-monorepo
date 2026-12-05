@@ -4,6 +4,7 @@
  * are rewritten from the highest id to the lowest, so the heap holds them in reverse id order and
  * the database has no accidental help.
  */
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, sql, testDb } from "../../support/db";
@@ -43,6 +44,29 @@ async function reverseTermIndex(termIds: number[]) {
       taxonomyId,
     ]);
   }
+}
+
+interface IdRow {
+  id: number;
+}
+interface EventSingleData {
+  event: {
+    dates: { begin: string }[];
+    locations: IdRow[];
+    terms: IdRow[];
+    primaryTerms: IdRow[];
+  };
+}
+interface LocationSingleData {
+  location: {
+    events: { id: number; dates: { begin: string }[] }[];
+    images: IdRow[];
+    terms: IdRow[];
+    primaryTerms: IdRow[];
+  };
+}
+interface FrontendTaxonomiesData {
+  frontendSettings: { taxonomies: { id: number; terms: IdRow[] }[] };
 }
 
 const ascending = (ids: number[]) => [...ids].sort((a, b) => a - b);
@@ -87,12 +111,13 @@ describe("lists inside a record", () => {
       ],
     });
     const res = await api.gql(EVENT_SINGLE, { id: ev.id });
+    const resData = expectData<EventSingleData>(res);
     expect(res.errors).toBeUndefined();
     const stored = await testDb().eventDate.findMany({
       where: { eventId: ev.id },
       orderBy: { begin: "asc" },
     });
-    expect(res.data.event.dates.map((d: { begin: string }) => d.begin)).toEqual(
+    expect(resData.event.dates.map((d: { begin: string }) => d.begin)).toEqual(
       stored.map((d) => d.begin.toISOString())
     );
   });
@@ -106,8 +131,9 @@ describe("lists inside a record", () => {
     await reverseHeap("Location", ids);
 
     const res = await api.gql(EVENT_SINGLE, { id: ev.id });
+    const resData = expectData<EventSingleData>(res);
     expect(res.errors).toBeUndefined();
-    expect(idsOf(res.data.event.locations)).toEqual(ascending(ids));
+    expect(idsOf(resData.event.locations)).toEqual(ascending(ids));
   });
 
   it("the terms and primary terms of an event come by id", async () => {
@@ -121,9 +147,10 @@ describe("lists inside a record", () => {
     await reverseHeap("Term", termIds);
 
     const res = await api.gql(EVENT_SINGLE, { id: ev.id });
+    const resData = expectData<EventSingleData>(res);
     expect(res.errors).toBeUndefined();
-    expect(idsOf(res.data.event.terms)).toEqual(ascending(termIds));
-    expect(idsOf(res.data.event.primaryTerms)).toEqual(ascending(termIds));
+    expect(idsOf(resData.event.terms)).toEqual(ascending(termIds));
+    expect(idsOf(resData.event.primaryTerms)).toEqual(ascending(termIds));
   });
 
   it("the terms and primary terms of a location come by id", async () => {
@@ -136,9 +163,10 @@ describe("lists inside a record", () => {
     await reverseHeap("Term", termIds);
 
     const res = await api.gql(LOCATION_SINGLE, { id: loc.id });
+    const resData = expectData<LocationSingleData>(res);
     expect(res.errors).toBeUndefined();
-    expect(idsOf(res.data.location.terms)).toEqual(ascending(termIds));
-    expect(idsOf(res.data.location.primaryTerms)).toEqual(ascending(termIds));
+    expect(idsOf(resData.location.terms)).toEqual(ascending(termIds));
+    expect(idsOf(resData.location.primaryTerms)).toEqual(ascending(termIds));
   });
 
   it("the events of a venue come by first date, then id", async () => {
@@ -165,8 +193,9 @@ describe("lists inside a record", () => {
     await reverseHeap("Event", [e1.id, e2.id, e3.id, e4.id]);
 
     const res = await api.gql(LOCATION_SINGLE, { id: loc.id });
+    const resData = expectData<LocationSingleData>(res);
     expect(res.errors).toBeUndefined();
-    expect(idsOf(res.data.location.events)).toEqual([
+    expect(idsOf(resData.location.events)).toEqual([
       e2.id,
       e4.id,
       e1.id,
@@ -185,8 +214,9 @@ describe("lists inside a record", () => {
     });
 
     const res = await api.gql(LOCATION_SINGLE, { id: loc.id });
+    const resData = expectData<LocationSingleData>(res);
     expect(res.errors).toBeUndefined();
-    const shown = res.data.location.events.find(
+    const shown = resData.location.events.find(
       (e: { id: number; dates: { begin: string }[] }) => e.id === ev.id
     );
     const stored = await testDb().eventDate.findMany({
@@ -194,9 +224,9 @@ describe("lists inside a record", () => {
       orderBy: { begin: "asc" },
       take: 3,
     });
-    expect(shown.dates.map((d: { begin: string }) => d.begin)).toEqual(
-      stored.map((d) => d.begin.toISOString())
-    );
+    expect(
+      expectFound(shown, "event").dates.map((d: { begin: string }) => d.begin)
+    ).toEqual(stored.map((d) => d.begin.toISOString()));
   });
 
   it("the gallery of a location comes by order number, then id", async () => {
@@ -217,8 +247,9 @@ describe("lists inside a record", () => {
     await reverseHeap("Image", ids);
 
     const res = await api.gql(LOCATION_SINGLE, { id: loc.id });
+    const resData = expectData<LocationSingleData>(res);
     expect(res.errors).toBeUndefined();
-    expect(idsOf(res.data.location.images)).toEqual([
+    expect(idsOf(resData.location.images)).toEqual([
       ids[1],
       ids[3],
       ids[0],
@@ -247,8 +278,9 @@ describe("lists inside a record", () => {
     await reverseHeap("Image", ids);
 
     const res = await api.gql(TOUR_STOP_READ, { id: stop.id });
+    const resData = expectData<{ tourStopRead: { images: IdRow[] } }>(res);
     expect(res.errors).toBeUndefined();
-    expect(idsOf(res.data.tourStopRead.images)).toEqual([
+    expect(idsOf(resData.tourStopRead.images)).toEqual([
       ids[1],
       ids[3],
       ids[0],
@@ -265,11 +297,14 @@ describe("lists inside a record", () => {
     const res = await api.gql(
       "query { frontendSettings { taxonomies { id terms { id } } } }"
     );
+    const resData = expectData<FrontendTaxonomiesData>(res);
     expect(res.errors).toBeUndefined();
-    const tax = res.data.frontendSettings.taxonomies.find(
+    const tax = resData.frontendSettings.taxonomies.find(
       (t: { id: number }) => t.id === getBaseline().eventType.taxonomyId
     );
-    expect(idsOf(tax.terms)).toEqual(ascending(termIds));
+    expect(idsOf(expectFound(tax, "taxonomy").terms)).toEqual(
+      ascending(termIds)
+    );
   });
 
   it("the pin term of a location is its lowest primary term id", async () => {

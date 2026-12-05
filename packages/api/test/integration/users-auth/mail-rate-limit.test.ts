@@ -9,6 +9,7 @@
  * - packages/api/src/schema/auth.ts › authPasswordRequest, authRequestEmailVerificationEmail
  * - packages/api/src/schema/user.ts › userSignup
  */
+import type { ResultData, SignupData } from "../auth/types";
 import { describe, expect, it } from "vitest";
 import { getBaseline } from "../../support/db";
 import { startTestApi } from "../../support/api";
@@ -31,16 +32,22 @@ describe("mail-sending operations with a limit", () => {
     const email = getBaseline().users.editor.email;
     const started = Date.now();
     for (let i = 1; i <= 10; i += 1) {
-      const res = await api.gql(AUTH_PASSWORD_REQUEST, {
-        scope: "backend",
-        email,
-      });
+      const res = await api.gql<ResultData<"authPasswordRequest">>(
+        AUTH_PASSWORD_REQUEST,
+        {
+          scope: "backend",
+          email,
+        }
+      );
       expect(res.data?.authPasswordRequest?.result).toBe(true);
     }
-    const eleventh = await api.gql(AUTH_PASSWORD_REQUEST, {
-      scope: "backend",
-      email,
-    });
+    const eleventh = await api.gql<ResultData<"authPasswordRequest">>(
+      AUTH_PASSWORD_REQUEST,
+      {
+        scope: "backend",
+        email,
+      }
+    );
     expect(Date.now() - started).toBeLessThan(60_000);
     expect(eleventh.data?.authPasswordRequest ?? null).toBeNull();
   });
@@ -51,14 +58,18 @@ describe("mail-sending operations with a limit", () => {
     const token = await makeToken({ userId: editor.id, type: "access" });
     const started = Date.now();
     for (let i = 1; i <= 10; i += 1) {
-      const res = await api.gql(
+      const res = await api.gql<
+        ResultData<"authRequestEmailVerificationEmail">
+      >(
         AUTH_REQUEST_VERIFICATION,
         { scope: "backend", userId: editor.id },
         { token }
       );
       expect(res.data?.authRequestEmailVerificationEmail?.result).toBe(true);
     }
-    const eleventh = await api.gql(
+    const eleventh = await api.gql<
+      ResultData<"authRequestEmailVerificationEmail">
+    >(
       AUTH_REQUEST_VERIFICATION,
       { scope: "backend", userId: editor.id },
       { token }
@@ -71,7 +82,7 @@ describe("mail-sending operations with a limit", () => {
     const api = await startTestApi({ rateLimits: "production" });
     await setPublicRegistration(true);
     const signup = (i: number) =>
-      api.gql(USER_SIGNUP, {
+      api.gql<SignupData>(USER_SIGNUP, {
         scope: "backend",
         data: {
           firstName: "Neu",
@@ -93,16 +104,22 @@ describe("mail-sending operations with a limit", () => {
     const api = await startTestApi({ rateLimits: "production" });
     const email = getBaseline().users.contributor.email;
     for (let i = 1; i <= 10; i += 1) {
-      const res = await api.gql(AUTH_PASSWORD_REQUEST, {
-        scope: "backend",
-        email: i % 2 ? email : email.toUpperCase(),
-      });
+      const res = await api.gql<ResultData<"authPasswordRequest">>(
+        AUTH_PASSWORD_REQUEST,
+        {
+          scope: "backend",
+          email: i % 2 ? email : email.toUpperCase(),
+        }
+      );
       expect(res.data?.authPasswordRequest?.result).toBe(true);
     }
-    const eleventh = await api.gql(AUTH_PASSWORD_REQUEST, {
-      scope: "backend",
-      email: email.toUpperCase(),
-    });
+    const eleventh = await api.gql<ResultData<"authPasswordRequest">>(
+      AUTH_PASSWORD_REQUEST,
+      {
+        scope: "backend",
+        email: email.toUpperCase(),
+      }
+    );
     expect(eleventh.status).toBe(429);
     expect(eleventh.data ?? null).toBeNull();
   });

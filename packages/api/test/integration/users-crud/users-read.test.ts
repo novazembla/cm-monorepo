@@ -9,6 +9,8 @@
  * Reading one user: the administrator's `userRead`, each role's own `userProfileRead`, the
  * profile image field, and the refresh error that the admin app reacts to.
  */
+import type { OneData } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -39,8 +41,12 @@ describe("userRead (administrator)", () => {
       { scope: SCOPE, id: target.id },
       { as: admin }
     );
+    const resData =
+      expectData<OneData<"userRead", { createdAt: string; updatedAt: string }>>(
+        res
+      );
     expect(res.errors).toBeUndefined();
-    expect(res.data.userRead).toMatchObject({
+    expect(resData.userRead).toMatchObject({
       id: target.id,
       firstName: "Lena",
       lastName: "Lesbar",
@@ -53,8 +59,8 @@ describe("userRead (administrator)", () => {
       ownsSubmittedSuggestions: true,
       profileImageId: null,
     });
-    expect(Number.isNaN(Date.parse(res.data.userRead.createdAt))).toBe(false);
-    expect(Number.isNaN(Date.parse(res.data.userRead.updatedAt))).toBe(false);
+    expect(Number.isNaN(Date.parse(resData.userRead.createdAt))).toBe(false);
+    expect(Number.isNaN(Date.parse(resData.userRead.updatedAt))).toBe(false);
     expect(JSON.stringify(res.data)).not.toContain("password");
   });
 
@@ -126,8 +132,9 @@ describe("userProfileRead", () => {
         { scope: SCOPE, id: base[role].id },
         { as: s }
       );
+      const resData = expectData<OneData<"userProfileRead">>(res);
       expect(res.errors).toBeUndefined();
-      expect(res.data.userProfileRead).toEqual({
+      expect(resData.userProfileRead).toEqual({
         id: base[role].id,
         firstName: base[role].firstName,
         lastName: base[role].lastName,
@@ -239,9 +246,10 @@ describe("ProfileUser.profileImage", () => {
       { scope: SCOPE, id: editor.id },
       { as: s }
     );
+    const resData = expectData<OneData<"userProfileRead">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.userProfileRead.profileImageId).toBe(image.id);
-    expect(res.data.userProfileRead.profileImage).toMatchObject({
+    expect(resData.userProfileRead.profileImageId).toBe(image.id);
+    expect(resData.userProfileRead.profileImage).toMatchObject({
       id: image.id,
       status: ImageStatus.READY,
       meta: { mimeType: "image/jpeg", availableSizes: expect.anything() },
@@ -256,7 +264,8 @@ describe("ProfileUser.profileImage", () => {
       { scope: SCOPE, id: s.user.id },
       { as: s }
     );
-    expect(res.data.userProfileRead.profileImage).toBeNull();
-    expect(res.data.userProfileRead.profileImageId).toBeNull();
+    const resData = expectData<OneData<"userProfileRead">>(res);
+    expect(resData.userProfileRead.profileImage).toBeNull();
+    expect(resData.userProfileRead.profileImageId).toBeNull();
   });
 });

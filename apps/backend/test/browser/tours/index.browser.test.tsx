@@ -22,6 +22,7 @@ import {
   tourListItem,
 } from "../../support/data";
 import { reserveHeaderSpace } from "./helpers";
+import { sentVariables } from "../../support/sent";
 
 const ROWS = [
   tourListItem({
@@ -318,7 +319,7 @@ describe("Tours list: response order after Reset", () => {
       extra: {
         tours: async (variables: GqlVariables) => {
           await new Promise((ok) => setTimeout(ok, 500));
-          const keyword = variables.where?.fullText?.contains;
+          const keyword = sentVariables(variables).where?.fullText?.contains;
           return {
             data: {
               tours: {

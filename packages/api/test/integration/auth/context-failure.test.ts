@@ -14,7 +14,9 @@ describe("a failure while building the request context", () => {
   it("is answered with HTTP 500 and one error without data", async () => {
     const api = await startTestApi();
     const failure = failCall(
-      await apiModule("auth/authenticateRequest"),
+      await apiModule<typeof import("../../../src/auth/authenticateRequest")>(
+        "auth/authenticateRequest"
+      ),
       "authenticateRequest",
       {
         error: new Error("connect ECONNREFUSED db.internal:5432"),

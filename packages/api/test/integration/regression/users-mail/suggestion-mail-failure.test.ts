@@ -9,10 +9,15 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { startTestApi } from "../../../support/api";
 import { getFactories, testDb } from "../../../support/db";
+import { expectData } from "../../../support/graphql-result";
 import { PublishStatus } from "../../../support/factories";
 import { refusedUrl } from "../../../support/fixture-server";
 import { apiModule } from "../../../support/interleave";
 import { berlin } from "../../../support/time";
+
+interface SuggestionData {
+  eventSuggestion: { id: number };
+}
 
 const EVENT_SUGGESTION = /* GraphQL */ `
   mutation eventSuggestion($data: EventSuggestionInput!) {
@@ -77,7 +82,9 @@ describe("eventSuggestion with a failing mail transport", () => {
     >("services/serviceEmail");
     const sendMail = vi.spyOn(email.default.transport, "sendMail");
 
-    const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
+    const res = await api.gql<SuggestionData>(EVENT_SUGGESTION, {
+      data: suggestion(),
+    });
 
     expect(sendMail).toHaveBeenCalledTimes(1);
     expect((sendMail.mock.calls[0][0] as { to?: unknown }).to).toBe(CONTACT);
@@ -87,7 +94,7 @@ describe("eventSuggestion with a failing mail transport", () => {
     expect(res.data?.eventSuggestion).toMatchObject({
       status: PublishStatus.SUGGESTION,
     });
-    const id = res.data.eventSuggestion.id;
+    const id = expectData<SuggestionData>(res).eventSuggestion.id;
     expect(await testDb().event.findUnique({ where: { id } })).toMatchObject({
       id,
       status: PublishStatus.SUGGESTION,

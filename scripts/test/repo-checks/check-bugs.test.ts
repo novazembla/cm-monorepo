@@ -684,9 +684,11 @@ describe("check-bugs on the real lists (no reports)", () => {
 describe("repo-check helpers (read-only)", () => {
   it("reads repo files by absolute path although the cwd is the sandbox", () => {
     expect(process.cwd()).not.toBe(REPO_ROOT);
-    expect(readRepoJson("package.json").scripts["test:all"]).toBe(
-      "node scripts/test/run-suite.mjs --all"
-    );
+    expect(
+      readRepoJson<{ scripts: Record<string, string> }>("package.json").scripts[
+        "test:all"
+      ]
+    ).toBe("node scripts/test/run-suite.mjs --all");
   });
 
   it("git config --get, the Biome formatter and module resolution work without writing", () => {

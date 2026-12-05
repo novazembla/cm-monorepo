@@ -2,6 +2,7 @@
  * WP1 – public event suggestions, expired access token, Events screen side queries
  * (test plan Appendix A, E35–E39; 02 §2.2, §3.3 "`eventSuggestion`", §5.2, §5.5).
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -41,7 +42,7 @@ describe("eventSuggestion (public)", () => {
     });
     const [konzert] = getBaseline().eventType.terms;
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: suggestionData(konzert.id),
     });
     expect(res.errors).toBeUndefined();
@@ -74,7 +75,7 @@ describe("eventSuggestion (public)", () => {
     const api = await startTestApi();
     const [konzert] = getBaseline().eventType.terms;
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: suggestionData(konzert.id),
     });
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
@@ -108,7 +109,7 @@ describe("eventSuggestion (public) submitter contact data in meta", () => {
     const [konzert] = getBaseline().eventType.terms;
     const meta = formMeta({ suggestionSubmittersPhone: "030 7654321" });
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: { ...suggestionData(konzert.id), meta },
     });
     expect(res.errors).toBeUndefined();
@@ -122,7 +123,11 @@ describe("eventSuggestion (public) submitter contact data in meta", () => {
     });
 
     const editor = await api.loginAs("editor");
-    const read = await api.gql(EVENT_META_QUERY, { id }, { as: editor });
+    const read = await api.gql<EventsData>(
+      EVENT_META_QUERY,
+      { id },
+      { as: editor }
+    );
     expect(read.errors).toBeUndefined();
     expect(read.data?.event?.meta?.suggestionSubmittersPhone).toBe(
       "030 7654321"
@@ -139,7 +144,7 @@ describe("eventSuggestion (public) submitter contact data in meta", () => {
     const [konzert] = getBaseline().eventType.terms;
     const meta = formMeta({ suggestionSubmittersPhone: "" });
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: { ...suggestionData(konzert.id), meta },
     });
     expect(res.errors).toBeUndefined();
@@ -168,7 +173,7 @@ describe("expired access token", () => {
       "access"
     );
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       "query { events { totalCount events { id } } }",
       {},
       { token: expired, cookie: editor.refreshCookie }
@@ -186,7 +191,7 @@ describe("Events screen side queries", () => {
     const api = await startTestApi();
     const base = getBaseline();
 
-    const res = await api.gql(MODULE_TAXONOMIES_QUERY);
+    const res = await api.gql<EventsData>(MODULE_TAXONOMIES_QUERY);
     expect(res.errors).toBeUndefined();
     expect(res.data?.moduleTaxonomies).toHaveLength(1);
     const tax = res.data?.moduleTaxonomies?.[0];
@@ -214,7 +219,11 @@ describe("Events screen side queries", () => {
     const base = getBaseline();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(ADMIN_USERS_QUERY, {}, { as: editor });
+    const res = await api.gql<EventsData>(
+      ADMIN_USERS_QUERY,
+      {},
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     const users = res.data?.adminUsers ?? [];
     expect(users.map((u: { id: number }) => u.id).sort()).toEqual(
@@ -235,7 +244,7 @@ describe("Events screen side queries", () => {
     });
 
     // no other user data is reachable through this public-ish list (AdminUser exposes only these fields)
-    const email = await api.gql(
+    const email = await api.gql<EventsData>(
       'query { adminUsers(roles: ["editor"]) { id email } }',
       {},
       { as: editor }

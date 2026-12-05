@@ -28,7 +28,9 @@ describe("internal failures", () => {
       "a failure while the request context is built",
       async (api: Awaited<ReturnType<typeof startTestApi>>) => {
         failCall(
-          await apiModule("auth/authenticateRequest"),
+          await apiModule<
+            typeof import("../../../src/auth/authenticateRequest")
+          >("auth/authenticateRequest"),
           "authenticateRequest",
           { error: new Error(INTERNAL) }
         );

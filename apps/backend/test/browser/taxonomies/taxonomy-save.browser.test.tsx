@@ -19,6 +19,7 @@ import {
   savedToasts,
   savedToastsAddedSince,
 } from "../events/fixtures";
+import { present } from "../../support/narrow";
 
 const textbox = (name: string) =>
   page.getByRole("textbox", { name, exact: true });
@@ -175,7 +176,10 @@ describe("Taxonomy Update save", () => {
     await button("Update").click();
 
     await expect.poll(() => r.apollo.callsOf("taxonomyUpdate").length).toBe(1);
-    const { id, data } = r.apollo.lastCall("taxonomyUpdate")?.variables ?? {};
+    const { id, data } = present(
+      r.apollo.lastCall("taxonomyUpdate"),
+      "the taxonomyUpdate call"
+    ).variables;
     expect(id).toBe(12);
     expect(data.modules).toEqual({ set: [{ id: 1 }, { id: 2 }] });
   });

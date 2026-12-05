@@ -4,6 +4,7 @@
  * Documents: the @culturemap/core documents the admin SPA uses, with type "location" as the
  * Locations import screens send it.
  */
+import type { ImportExportData } from "../data-import-export/types";
 import { describe, expect, it } from "vitest";
 import {
   dataImportCreateMutationGQL,
@@ -31,7 +32,7 @@ describe("dataImportCreate type location", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportCreateMutationGQL,
       { data: createInput() },
       { as: editor }
@@ -55,7 +56,7 @@ describe("dataImportCreate type location", () => {
     const api = await startTestApi();
     const user = await api.loginAs("user");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportCreateMutationGQL,
       { data: createInput() },
       { as: user }
@@ -70,7 +71,7 @@ describe("dataImportCreate type location", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportCreateMutationGQL,
       { data: createInput() },
       { as: contributor }
@@ -118,7 +119,7 @@ describe("dataImports / dataImportRead type location", () => {
     const editor = await api.loginAs("editor");
     const s = await seedImports();
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       importsQueryGQL,
       { where: { type: "location" }, pageIndex: 0, pageSize: 50 },
       { as: editor }
@@ -138,7 +139,7 @@ describe("dataImports / dataImportRead type location", () => {
     const contributor = await api.loginAs("contributor");
     await seedImports();
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       importsQueryGQL,
       { where: { type: "location" } },
       { as: contributor }
@@ -163,12 +164,12 @@ describe("dataImports / dataImportRead type location", () => {
       ownerId: getBaseline().users.editor.id,
     });
 
-    const rOwn = await api.gql(
+    const rOwn = await api.gql<ImportExportData>(
       dataImportReadQueryGQL,
       { id: own.id, type: "location" },
       { as: contributor }
     );
-    const rForeign = await api.gql(
+    const rForeign = await api.gql<ImportExportData>(
       dataImportReadQueryGQL,
       { id: foreign.id, type: "location" },
       { as: contributor }
@@ -212,7 +213,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete type locati
       },
     ];
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportUpdateMutationGQL,
       {
         id: imp.id,
@@ -269,7 +270,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete type locati
       data: { log: ["Parsed first 1 rows"], warnings: ["w"], errors: ["e"] },
     });
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportFileDeleteMutationGQL,
       { id: file.id, type: "location" },
       { as: editor }
@@ -310,7 +311,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete type locati
       fileId: file.id,
     });
 
-    const rBusy = await api.gql(
+    const rBusy = await api.gql<ImportExportData>(
       dataImportDeleteMutationGQL,
       { id: processing.id, type: "location" },
       { as: editor }
@@ -321,7 +322,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete type locati
       status: DataImportStatus.PROCESSING,
     });
 
-    const rDone = await api.gql(
+    const rDone = await api.gql<ImportExportData>(
       dataImportDeleteMutationGQL,
       { id: done.id, type: "location" },
       { as: editor }

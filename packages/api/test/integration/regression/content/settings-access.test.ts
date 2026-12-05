@@ -33,7 +33,11 @@ describe("settingsUpdate access", () => {
     expect(before.map((s) => s.key)).toContain("taxMapping");
 
     const editor = await api.loginAs("editor");
-    const res = await api.gql(SETTINGS_UPDATE, { data: DATA }, { as: editor });
+    const res = await api.gql<{ settingsUpdate: { result: boolean } }>(
+      SETTINGS_UPDATE,
+      { data: DATA },
+      { as: editor }
+    );
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
     expect(res.data?.settingsUpdate?.result).not.toBe(true);
     expect(await snapshot()).toEqual(before);
@@ -42,7 +46,11 @@ describe("settingsUpdate access", () => {
   it("an administrator's settingsUpdate with the same data is saved", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
-    const res = await api.gql(SETTINGS_UPDATE, { data: DATA }, { as: admin });
+    const res = await api.gql<{ settingsUpdate: { result: boolean } }>(
+      SETTINGS_UPDATE,
+      { data: DATA },
+      { as: admin }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.settingsUpdate?.result).toBe(true);
 

@@ -160,8 +160,7 @@ const SRC_LOADERS: Record<string, () => Promise<unknown>> = import.meta.glob(
  * `apiModule("dao/token")`, `apiModule("services/serviceUser")`, `apiModule("config")` (→ config/index.ts).
  * Same instance as the in-process API (until `vi.resetModules()`).
  */
-// biome-ignore lint/suspicious/noExplicitAny: the default is the untyped module most tests read directly; a test that wants types names them
-export async function apiModule<M = any>(path: string): Promise<M> {
+export async function apiModule<M = unknown>(path: string): Promise<M> {
   const base = `../../src/${path.replace(/\.ts$/, "").replace(/\/$/, "")}`;
   const load = SRC_LOADERS[`${base}.ts`] ?? SRC_LOADERS[`${base}/index.ts`];
   if (!load)

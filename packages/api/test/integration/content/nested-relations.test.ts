@@ -3,6 +3,8 @@
  * and the taxonomy `modules` input: nested Prisma operations sent by the client must
  * not write to users, other users' images, terms, other tours' stops or modules.
  */
+import type { OneData } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -470,10 +472,11 @@ describe("relation JSON inputs on an own location: variants and the shapes the a
       },
       { as: contributor }
     );
+    const resData = expectData<OneData<"locationCreate", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
     const row = await testDb().location.findUniqueOrThrow({
-      where: { id: res.data.locationCreate.id },
+      where: { id: resData.locationCreate.id },
       include: { terms: true, primaryTerms: true },
     });
     expect([row.terms.length, row.primaryTerms.length]).toEqual([1, 1]);
@@ -511,10 +514,11 @@ describe("event create in the shape of the admin app", () => {
       },
       { as: editor }
     );
+    const resData = expectData<OneData<"eventCreate", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
     const row = await testDb().event.findUniqueOrThrow({
-      where: { id: res.data.eventCreate.id },
+      where: { id: resData.eventCreate.id },
       include: { dates: true, terms: true, locations: true },
     });
     expect([

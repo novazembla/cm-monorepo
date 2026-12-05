@@ -101,7 +101,7 @@ describe("user updates and the admin search", () => {
     const admin = await api.loginAs("administrator");
     const search = async (word: string) =>
       (
-        await api.gql(
+        await api.gql<{ users?: { users?: { id: number }[] } | null }>(
           USERS_SEARCH,
           { where: { fullText: { contains: word, mode: "insensitive" } } },
           { as: admin }

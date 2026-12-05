@@ -4,6 +4,8 @@
  * The PROCESS control, the status of a refused run and the missing `public/` folder are
  * pinned in `jobs/location-export.test.ts`.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ImportExportData } from "../data-import-export/types";
 import { basename, join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { dataExportReadQueryGQL } from "@culturemap/core";
@@ -149,17 +151,23 @@ describe("location XLSX export: lifecycle and filters", () => {
     expect(row?.status).toBe(DataExportStatus.PROCESSED);
     expect(row?.file?.ownerId).toBe(editor.user.id);
 
-    const read = await api.gql(
+    const read = await api.gql<ImportExportData>(
       dataExportReadQueryGQL,
       { id, type: "location" },
       { as: editor }
     );
     expect(read.errors).toBeUndefined();
-    expect(read.data.dataExportRead.status).toBe(DataExportStatus.PROCESSED);
-    expect(read.data.dataExportRead.file.meta.originalFileName).toBe(fileName);
+    expect(expectData<ImportExportData>(read).dataExportRead.status).toBe(
+      DataExportStatus.PROCESSED
+    );
+    expect(
+      expectData<ImportExportData>(read).dataExportRead.file.meta
+        .originalFileName
+    ).toBe(fileName);
     expect(
       new URL(
-        read.data.dataExportRead.file.meta.originalFileUrl
+        expectData<ImportExportData>(read).dataExportRead.file.meta
+          .originalFileUrl
       ).pathname.endsWith(`/exports/${fileName}`)
     ).toBe(true);
   });

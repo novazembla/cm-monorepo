@@ -19,7 +19,7 @@ describe("fullText in anonymous output", () => {
       data: { fullText: ` Über uns ${MARKER}` },
     });
 
-    const res = await api.gql(
+    const res = await api.gql<{ pages: { pages: unknown[] } }>(
       "query { pages { totalCount pages { id title fullText } } }"
     );
     expect(res.errors).toBeUndefined();
@@ -49,7 +49,7 @@ describe("fullText in anonymous output", () => {
       data: { fullText: ` Sparte ${MARKER}` },
     });
 
-    const res = await api.gql(
+    const res = await api.gql<{ terms: { terms: { id: number }[] } }>(
       `query ($taxonomyId: Int!) {
         terms(taxonomyId: $taxonomyId) {
           totalCount

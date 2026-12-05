@@ -3,6 +3,7 @@
  * restores it. Both values are tried on `userSignup`. The value of the site config (`packages/api/test/fixtures/site-config/culturemap.js`)
  * is `false`, so a test that does not switch sees a refused signup.
  */
+import type { SignupData } from "../auth/types";
 import { describe, expect, it } from "vitest";
 import { userSignupMutationGQL } from "@culturemap/core";
 import { startTestApi } from "../../support/api";
@@ -25,7 +26,7 @@ describe("setPublicRegistration smoke", () => {
     const api = await startTestApi();
     expect(await registrationFlag()).toBe(false);
 
-    const res = await api.gql(
+    const res = await api.gql<SignupData>(
       userSignupMutationGQL,
       signupVars("closed@example.test")
     );
@@ -44,7 +45,7 @@ describe("setPublicRegistration smoke", () => {
     await setPublicRegistration(true);
     expect(await registrationFlag()).toBe(true);
 
-    const res = await api.gql(
+    const res = await api.gql<SignupData>(
       userSignupMutationGQL,
       signupVars("open@example.test")
     );
@@ -64,7 +65,7 @@ describe("setPublicRegistration smoke", () => {
   it("the switch is undone after the previous test: the flag is false again and signup is refused", async () => {
     const api = await startTestApi();
     expect(await registrationFlag()).toBe(false);
-    const res = await api.gql(
+    const res = await api.gql<SignupData>(
       userSignupMutationGQL,
       signupVars("again@example.test")
     );
@@ -77,7 +78,7 @@ describe("setPublicRegistration smoke", () => {
     await setPublicRegistration(true);
     await setPublicRegistration(false);
     expect(await registrationFlag()).toBe(false);
-    const res = await api.gql(
+    const res = await api.gql<SignupData>(
       userSignupMutationGQL,
       signupVars("off@example.test")
     );

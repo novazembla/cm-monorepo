@@ -2,6 +2,7 @@
  * List pagination above the maximum page size (500): `skip` and `take` must use the
  * same clamped page size, so page 1 of `pageSize: 501` starts right after the first 500 rows.
  */
+import type { ListData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, testDb } from "../../support/db";
@@ -46,7 +47,7 @@ describe("list pagination above the maximum page size", () => {
     const all = await currentEventIds();
     expect(all.length).toBeGreaterThanOrEqual(501);
 
-    const res = await api.gql(
+    const res = await api.gql<ListData<"events", { id: number }>>(
       'query { events(pageIndex: 0, pageSize: 501, orderBy: { id: "asc" }) { events { id } } }'
     );
     expect(res.errors).toBeUndefined();
@@ -61,7 +62,7 @@ describe("list pagination above the maximum page size", () => {
     const all = await currentEventIds();
     expect(all.length).toBeGreaterThanOrEqual(501);
 
-    const res = await api.gql(
+    const res = await api.gql<ListData<"events", { id: number }>>(
       'query { events(pageIndex: 1, pageSize: 501, orderBy: { id: "asc" }) { events { id } } }'
     );
     expect(res.errors).toBeUndefined();
@@ -80,7 +81,7 @@ describe("list pagination above the maximum page size", () => {
       })
     ).map((r) => r.id);
 
-    const res = await api.gql(
+    const res = await api.gql<ListData<"locations", { id: number }>>(
       'query { locations(pageIndex: 1, pageSize: 501, orderBy: { id: "asc" }) { locations { id } } }'
     );
     expect(res.errors).toBeUndefined();
@@ -99,7 +100,7 @@ describe("list pagination above the maximum page size", () => {
       })
     ).map((r) => r.id);
 
-    const res = await api.gql(
+    const res = await api.gql<ListData<"pages", { id: number }>>(
       'query { pages(pageIndex: 1, pageSize: 501, orderBy: { id: "asc" }) { pages { id } } }'
     );
     expect(res.errors).toBeUndefined();
@@ -125,10 +126,10 @@ describe("list pagination above the maximum page size", () => {
       })
     ).map((r) => r.id);
 
-    const over = await api.gql(
+    const over = await api.gql<ListData<"tours", { id: number }>>(
       'query { tours(pageIndex: 1, pageSize: 501, orderBy: { id: "asc" }) { tours { id } } }'
     );
-    const max = await api.gql(
+    const max = await api.gql<ListData<"tours", { id: number }>>(
       'query { tours(pageIndex: 1, pageSize: 500, orderBy: { id: "asc" }) { tours { id } } }'
     );
     expect(over.errors).toBeUndefined();

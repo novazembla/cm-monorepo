@@ -438,19 +438,29 @@ describe("other crons that start scripts", () => {
     [
       "image conversion",
       async () =>
-        (await apiModule("cron-jobs/cronDbImageResize")).cronDbImageResize(),
+        (
+          await apiModule<
+            typeof import("../../../src/cron-jobs/cronDbImageResize")
+          >("cron-jobs/cronDbImageResize")
+        ).cronDbImageResize(),
     ],
     [
       "sitemap generation",
       async () =>
         (
-          await apiModule("cron-jobs/cronGenerateSitemaps")
+          await apiModule<
+            typeof import("../../../src/cron-jobs/cronGenerateSitemaps")
+          >("cron-jobs/cronGenerateSitemaps")
         ).cronGenerateSitemaps(),
     ],
     [
       "berlin.de calendar import",
       async () =>
-        (await apiModule("cron-jobs/cronImportCalendar")).cronImportCalendar(),
+        (
+          await apiModule<
+            typeof import("../../../src/cron-jobs/cronImportCalendar")
+          >("cron-jobs/cronImportCalendar")
+        ).cronImportCalendar(),
     ],
   ];
 

@@ -297,7 +297,7 @@ describe("own uploads with a session (correct today)", () => {
     });
 
     expect(res.status).toBe(200);
-    const imageId = res.json().id;
+    const imageId = res.json<{ id: number }>().id;
     expect(
       (await testDb().user.findUnique({ where: { id: session.user.id } }))
         ?.profileImageId
@@ -380,10 +380,13 @@ describe("the admin app's part order (file first, then the fields)", () => {
     expect(res.status).toBe(200);
     expect(
       (await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId
-    ).toBe(res.json().id);
+    ).toBe(res.json<{ id: number }>().id);
     expect(
-      (await testDb().image.findUnique({ where: { id: res.json().id } }))
-        ?.ownerId
+      (
+        await testDb().image.findUnique({
+          where: { id: res.json<{ id: number }>().id },
+        })
+      )?.ownerId
     ).toBe(editor.user.id);
   });
 
@@ -425,8 +428,11 @@ describe("the admin app's part order (file first, then the fields)", () => {
 
     expect(res.status).toBe(200);
     expect(
-      (await testDb().image.findUnique({ where: { id: res.json().id } }))
-        ?.ownerId
+      (
+        await testDb().image.findUnique({
+          where: { id: res.json<{ id: number }>().id },
+        })
+      )?.ownerId
     ).toBe(editor.user.id);
   });
 
@@ -446,7 +452,7 @@ describe("the admin app's part order (file first, then the fields)", () => {
     expect(
       (await testDb().user.findUnique({ where: { id: session.user.id } }))
         ?.profileImageId
-    ).toBe(res.json().id);
+    ).toBe(res.json<{ id: number }>().id);
   });
 });
 

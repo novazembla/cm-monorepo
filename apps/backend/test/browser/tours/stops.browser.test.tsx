@@ -17,7 +17,7 @@ import { page, userEvent } from "vitest/browser";
 import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
 import { UpdateTourStop } from "~/modules/Tours/UpdateTourStop";
 import { defaultLanguage } from "~/config";
-import type { GqlVariables } from "../../support/apollo";
+import type { SentCall } from "../../support/sent";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
@@ -57,9 +57,7 @@ const locationSearch = () =>
 /** The form control (Chakra `role="group"`) around an element. */
 const groupOf = (el: Element) =>
   page.elementLocator(el.closest('[role="group"]') as HTMLElement);
-const searchedTexts = (r: {
-  apollo: { callsOf(n: string): { variables: GqlVariables }[] };
-}) =>
+const searchedTexts = (r: { apollo: { callsOf(n: string): SentCall[] } }) =>
   r.apollo
     .callsOf("locations")
     .map((c) => c.variables.where?.fullText?.contains);

@@ -9,7 +9,7 @@ import { startTestApi } from "../../../support/api";
 import { getFactories, testDb } from "../../../support/db";
 import { PublishStatus } from "../../../support/factories";
 import { contentPage, contentTour } from "../../content/helpers";
-import { expectFound } from "../../../support/graphql-result";
+import { expectData, expectFound } from "../../../support/graphql-result";
 
 const QUICK_SEARCH = /* GraphQL */ `
   query quickSearch($search: String!, $lang: String!, $modules: [String]) {
@@ -43,6 +43,9 @@ const ALL_MODULES = ["location", "event", "page", "tour"];
 
 type Item = { id: number; type: string; title: Record<string, string | null> };
 type Result = { module: string; items: Item[] };
+interface QuickSearchData {
+  quickSearch: Result[];
+}
 
 const itemKeys = (data: { quickSearch?: Result[] } | null | undefined) =>
   (data?.quickSearch ?? [])
@@ -84,7 +87,7 @@ describe("quickSearch and /geojson: published content only", () => {
     }
     expect(hidden).toHaveLength(4);
 
-    const res = await api.gql(QUICK_SEARCH, {
+    const res = await api.gql<QuickSearchData>(QUICK_SEARCH, {
       search: "okapigalerie",
       lang: "de",
       modules: ["location"],
@@ -113,7 +116,7 @@ describe("quickSearch and /geojson: published content only", () => {
       status: PublishStatus.FORREVIEW,
     });
 
-    const res = await api.gql(QUICK_SEARCH, {
+    const res = await api.gql<QuickSearchData>(QUICK_SEARCH, {
       search: "okapi",
       lang: "de",
       modules: ["event", "page", "tour"],
@@ -148,14 +151,14 @@ describe("quickSearch languages", () => {
       data: { title_en: "Zebra Walk" },
     });
 
-    const res = await api.gql(QUICK_SEARCH, {
+    const res = await api.gql<QuickSearchData>(QUICK_SEARCH, {
       search: "zebra",
       lang: "en",
       modules: ALL_MODULES,
     });
     expect(res.errors).toBeUndefined();
     const titles = Object.fromEntries(
-      (res.data.quickSearch as Result[]).flatMap((r) =>
+      expectData<QuickSearchData>(res).quickSearch.flatMap((r) =>
         r.items.map((i) => [`${i.type}_${i.id}`, i.title])
       )
     );
@@ -199,7 +202,7 @@ describe("quickSearch and /geojson output", () => {
     await contentPage({ title: "Gnu Seite" });
     await contentTour({ title: "Gnu Tour" });
 
-    const res = await api.gql(QUICK_SEARCH_ALL_FIELDS, {
+    const res = await api.gql<QuickSearchData>(QUICK_SEARCH_ALL_FIELDS, {
       search: "gnu",
       lang: "de",
       modules: ALL_MODULES,

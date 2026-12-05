@@ -18,6 +18,7 @@ import { LocationsExport } from "~/modules/Locations/Export";
 import { LocationsDataExports } from "~/modules/Locations/DataExports";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, reserveHeaderSpace } from "./helpers";
+import { sentVariables } from "../../support/sent";
 
 beforeEach(reserveHeaderSpace);
 
@@ -76,11 +77,11 @@ const renderImport = (mapping: unknown[], status = DataImportStatus.ASSIGN) =>
         data: {
           dataImportUpdate: {
             id: v.id,
-            title: v.data.title,
+            title: sentVariables(v).data.title,
             log: [],
             errors: [],
-            mapping: v.data.mapping,
-            status: v.data.status,
+            mapping: sentVariables(v).data.mapping,
+            status: sentVariables(v).data.status,
           },
         },
       }),

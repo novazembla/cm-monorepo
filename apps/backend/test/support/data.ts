@@ -67,6 +67,7 @@ import {
 } from "@culturemap/core";
 import { defaultLanguage } from "~/config/internationalization";
 import type { GqlHandler, GqlHandlers, GqlVariables } from "./apollo";
+import { sentVariables } from "./sent";
 import { fakeAuthTokens } from "./tokens";
 
 export type Role = "administrator" | "editor" | "contributor" | "user";
@@ -444,10 +445,10 @@ export function locationHandlers(
       data: {
         locationCreate: {
           id: 99,
-          ownerId: v?.data?.owner?.connect?.id ?? 2,
+          ownerId: sentVariables(v).data?.owner?.connect?.id ?? 2,
           title: {},
           slug: {},
-          status: v?.data?.status ?? PublishStatus.DRAFT,
+          status: sentVariables(v).data?.status ?? PublishStatus.DRAFT,
           description: {},
         },
       },
@@ -456,10 +457,10 @@ export function locationHandlers(
       data: {
         locationUpdate: {
           id: v.id,
-          ownerId: v?.data?.owner?.connect?.id ?? 2,
+          ownerId: sentVariables(v).data?.owner?.connect?.id ?? 2,
           title: {},
           slug: {},
-          status: v?.data?.status,
+          status: sentVariables(v).data?.status,
           description: {},
         },
       },
@@ -663,8 +664,8 @@ export function tourHandlers(
       data: {
         tourCreate: {
           id: 99,
-          title: v?.data?.title ?? {},
-          slug: v?.data?.slug ?? {},
+          title: sentVariables(v).data?.title ?? {},
+          slug: sentVariables(v).data?.slug ?? {},
         },
       },
     }),
@@ -672,8 +673,8 @@ export function tourHandlers(
       data: {
         tourUpdate: {
           id: v.id,
-          title: v?.data?.title ?? {},
-          slug: v?.data?.slug ?? {},
+          title: sentVariables(v).data?.title ?? {},
+          slug: sentVariables(v).data?.slug ?? {},
         },
       },
     }),
@@ -686,8 +687,8 @@ export function tourHandlers(
       data: {
         tourStopCreate: {
           id: 98,
-          title: v?.data?.title ?? {},
-          tourId: v?.data?.tourId,
+          title: sentVariables(v).data?.title ?? {},
+          tourId: sentVariables(v).data?.tourId,
         },
       },
     }),
@@ -695,7 +696,7 @@ export function tourHandlers(
       data: {
         tourStopUpdate: {
           id: v.id,
-          title: v?.data?.title ?? {},
+          title: sentVariables(v).data?.title ?? {},
           number: (tourStop as { number?: number } | undefined)?.number ?? 1,
         },
       },
@@ -804,9 +805,9 @@ export function userHandlers(
       data: {
         userCreate: {
           id: 99,
-          firstName: v?.data?.firstName,
-          lastName: v?.data?.lastName,
-          email: v?.data?.email,
+          firstName: sentVariables(v).data?.firstName,
+          lastName: sentVariables(v).data?.lastName,
+          email: sentVariables(v).data?.email,
         },
       },
     }),
@@ -816,9 +817,9 @@ export function userHandlers(
       data: {
         userProfileUpdate: {
           id: v.id,
-          firstName: v?.data?.firstName,
-          lastName: v?.data?.lastName,
-          email: v?.data?.email,
+          firstName: sentVariables(v).data?.firstName,
+          lastName: sentVariables(v).data?.lastName,
+          email: sentVariables(v).data?.email,
         },
       },
     }),
@@ -1018,7 +1019,7 @@ export const searchHandler =
     items: { id: number; title: Record<string, string> }[]
   ): GqlHandler =>
   (v) => {
-    const text: unknown = v?.where?.fullText?.contains;
+    const text: unknown = sentVariables(v).where?.fullText?.contains;
     const hits =
       typeof text === "string"
         ? items.filter((i) =>
@@ -1233,9 +1234,9 @@ export const termFixture = (
 /**
  * Apollo handlers for the Taxonomies screens (core `taxonomy*GQL` / `term*GQL`). Queries branch on the variables:
  * - `taxonomies` – the list (default `taxonomyList()`);
- * - `taxonomy` – `taxonomyFixture(v.id)` (null for an unknown id);
+ * - `taxonomy` – `taxonomyFixture(sentVariables(v).id)` (null for an unknown id);
  * - `terms` – `{ taxonomy: { id, name, slug, hasColor }, terms: { terms, totalCount } }` of `v.taxonomyId`;
- * - `term` – `termFixture(v.id)` (null for an unknown id);
+ * - `term` – `termFixture(sentVariables(v).id)` (null for an unknown id);
  * - `modules` – the `modules` field of the core settings queries (moduleRows());
  * - `taxonomyCreate` (→ id 99), `taxonomyUpdate` (echoes id), `termCreate` (→ id 98 with the sent taxonomyId),
  *   `termUpdate` (echoes id), `taxonomyDelete`/`termDelete` (→ `{ result: true }`).
@@ -1250,8 +1251,8 @@ export function taxonomyHandlers(
   const knownTerm = (id: unknown) =>
     TAXONOMIES.some((t) => t.terms.some((x) => x.id === id));
   const echo = (v: GqlVariables) => ({
-    name: v?.data?.name ?? {},
-    slug: v?.data?.slug ?? {},
+    name: sentVariables(v).data?.name ?? {},
+    slug: sentVariables(v).data?.slug ?? {},
   });
   return {
     taxonomies: {
@@ -1263,14 +1264,16 @@ export function taxonomyHandlers(
       },
     },
     taxonomy: (v) => ({
-      data: { taxonomy: known(v.id) ? taxonomyFixture(v.id) : null },
+      data: {
+        taxonomy: known(v.id) ? taxonomyFixture(sentVariables(v).id) : null,
+      },
     }),
     terms: (v) => {
       if (!known(v.taxonomyId))
         return {
           data: { taxonomy: null, terms: { terms: [], totalCount: 0 } },
         };
-      const t = taxonomyDef(v.taxonomyId);
+      const t = taxonomyDef(sentVariables(v).taxonomyId);
       const terms = t.terms.map((x) => termListItem(x.id));
       return {
         data: {
@@ -1280,7 +1283,7 @@ export function taxonomyHandlers(
       };
     },
     term: (v) => ({
-      data: { term: knownTerm(v.id) ? termFixture(v.id) : null },
+      data: { term: knownTerm(v.id) ? termFixture(sentVariables(v).id) : null },
     }),
     modules: { data: { modules: moduleRows() } },
     taxonomyCreate: (v) => ({
@@ -1288,9 +1291,9 @@ export function taxonomyHandlers(
         taxonomyCreate: {
           id: 99,
           ...echo(v),
-          hasColor: !!v?.data?.hasColor,
-          collectPrimaryTerm: !!v?.data?.collectPrimaryTerm,
-          isRequired: !!v?.data?.isRequired,
+          hasColor: !!sentVariables(v).data?.hasColor,
+          collectPrimaryTerm: !!sentVariables(v).data?.collectPrimaryTerm,
+          isRequired: !!sentVariables(v).data?.isRequired,
         },
       },
     }),
@@ -1299,9 +1302,9 @@ export function taxonomyHandlers(
         taxonomyUpdate: {
           id: v.id,
           ...echo(v),
-          hasColor: !!v?.data?.hasColor,
-          collectPrimaryTerm: !!v?.data?.collectPrimaryTerm,
-          isRequired: !!v?.data?.isRequired,
+          hasColor: !!sentVariables(v).data?.hasColor,
+          collectPrimaryTerm: !!sentVariables(v).data?.collectPrimaryTerm,
+          isRequired: !!sentVariables(v).data?.isRequired,
         },
       },
     }),
@@ -1311,12 +1314,12 @@ export function taxonomyHandlers(
         termCreate: {
           id: 98,
           ...echo(v),
-          iconKey: v?.data?.iconKey ?? null,
-          berlinDeKey: v?.data?.berlinDeKey ?? null,
-          hasReducedVisibility: !!v?.data?.hasReducedVisibility,
-          color: v?.data?.color ?? null,
-          colorDark: v?.data?.colorDark ?? null,
-          taxonomyId: v?.data?.taxonomyId,
+          iconKey: sentVariables(v).data?.iconKey ?? null,
+          berlinDeKey: sentVariables(v).data?.berlinDeKey ?? null,
+          hasReducedVisibility: !!sentVariables(v).data?.hasReducedVisibility,
+          color: sentVariables(v).data?.color ?? null,
+          colorDark: sentVariables(v).data?.colorDark ?? null,
+          taxonomyId: sentVariables(v).data?.taxonomyId,
         },
       },
     }),
@@ -1325,11 +1328,11 @@ export function taxonomyHandlers(
         termUpdate: {
           id: v.id,
           ...echo(v),
-          iconKey: v?.data?.iconKey ?? null,
-          berlinDeKey: v?.data?.berlinDeKey ?? null,
-          hasReducedVisibility: !!v?.data?.hasReducedVisibility,
-          color: v?.data?.color ?? null,
-          colorDark: v?.data?.colorDark ?? null,
+          iconKey: sentVariables(v).data?.iconKey ?? null,
+          berlinDeKey: sentVariables(v).data?.berlinDeKey ?? null,
+          hasReducedVisibility: !!sentVariables(v).data?.hasReducedVisibility,
+          color: sentVariables(v).data?.color ?? null,
+          colorDark: sentVariables(v).data?.colorDark ?? null,
         },
       },
     }),
@@ -1413,10 +1416,10 @@ export function pageHandlers(
   const pageData = o.page === undefined ? pageFixture() : o.page;
   const list = o.list ?? [pageListItem()];
   const echo = (v: GqlVariables) => ({
-    title: v?.data?.title ?? {},
-    slug: v?.data?.slug ?? {},
-    intro: v?.data?.intro ?? {},
-    content: v?.data?.content ?? {},
+    title: sentVariables(v).data?.title ?? {},
+    slug: sentVariables(v).data?.slug ?? {},
+    intro: sentVariables(v).data?.intro ?? {},
+    content: sentVariables(v).data?.content ?? {},
   });
   return {
     page: { data: { page: pageData, adminUsers: LOCATION_ADMIN_USERS } },
@@ -1646,7 +1649,7 @@ export function importHandlers(
       data: {
         dataImportCreate: {
           id: 99,
-          title: v?.data?.title,
+          title: sentVariables(v).data?.title,
           log: [],
           errors: [],
           mapping: [],
@@ -1658,11 +1661,11 @@ export function importHandlers(
       data: {
         dataImportUpdate: {
           id: v.id,
-          title: v?.data?.title,
+          title: sentVariables(v).data?.title,
           log: [],
           errors: [],
-          mapping: v?.data?.mapping ?? [],
-          status: v?.data?.status,
+          mapping: sentVariables(v).data?.mapping ?? [],
+          status: sentVariables(v).data?.status,
         },
       },
     }),
@@ -1678,11 +1681,11 @@ export function importHandlers(
       data: {
         dataExportCreate: {
           id: 99,
-          title: v?.data?.title,
+          title: sentVariables(v).data?.title,
           log: [],
           errors: [],
-          meta: v?.data?.meta ?? {},
-          status: v?.data?.status,
+          meta: sentVariables(v).data?.meta ?? {},
+          status: sentVariables(v).data?.status,
         },
       },
     }),
@@ -1690,11 +1693,11 @@ export function importHandlers(
       data: {
         dataExportUpdate: {
           id: v.id,
-          title: v?.data?.title,
+          title: sentVariables(v).data?.title,
           log: [],
           errors: [],
-          meta: v?.data?.meta ?? {},
-          status: v?.data?.status,
+          meta: sentVariables(v).data?.meta ?? {},
+          status: sentVariables(v).data?.status,
         },
       },
     }),

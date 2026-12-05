@@ -5,6 +5,8 @@
  * a refused caller changes nothing (join tables included). Written against the Nexus schema and
  * kept unchanged across the move to Pothos: the answers must not change.
  */
+import type { ListData, OneData, Row } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -127,10 +129,11 @@ describe("reading tours", () => {
     const { tour, published, stops } = await tourWithStops();
 
     const res = await api.gql(TOURS, { where: { id: tour.id } });
+    const resData = expectData<ListData<"tours", { tourStops: Row[] }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tours.totalCount).toBe(1);
-    const [row] = res.data.tours.tours;
+    expect(resData.tours.totalCount).toBe(1);
+    const [row] = resData.tours.tours;
     expect(row).toMatchObject({
       id: tour.id,
       title: { de: "Rundgang", en: "Walk" },
@@ -168,13 +171,15 @@ describe("reading tours", () => {
     const editor = await api.loginAs("editor");
 
     const res = await api.gql(TOUR, { id: tour.id }, { as: editor });
+    const resData =
+      expectData<OneData<"tour", { tourStops: { number: number }[] }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tour.tourStopCount).toBe(2);
+    expect(resData.tour.tourStopCount).toBe(2);
     expect(
-      res.data.tour.tourStops.map((s: { number: number }) => s.number)
+      resData.tour.tourStops.map((s: { number: number }) => s.number)
     ).toEqual([1, 2]);
-    expect(Object.keys(res.data.tour)).toEqual(topLevel(TOUR_FIELDS));
+    expect(Object.keys(resData.tour)).toEqual(topLevel(TOUR_FIELDS));
   });
 
   it("tours pages and uses the configured page size; tour answers by id and slug", async () => {
@@ -185,15 +190,20 @@ describe("reading tours", () => {
     await f.tour({});
 
     const page = await api.gql("query { tours { totalCount tours { id } } }");
-    expect(page.data.tours.totalCount).toBe(3);
-    expect(page.data.tours.tours).toHaveLength(2);
+    const pageData = expectData<ListData<"tours">>(page);
+    expect(pageData.tours.totalCount).toBe(3);
+    expect(pageData.tours.tours).toHaveLength(2);
     const empty = await api.gql(TOURS, { where: { id: 999999 } });
-    expect(empty.data.tours).toEqual({ totalCount: 0, tours: [] });
+    const emptyData = expectData<ListData<"tours">>(empty);
+    expect(emptyData.tours).toEqual({ totalCount: 0, tours: [] });
 
     const byId = await api.gql(TOUR, { id: a.id });
-    const bySlug = await api.gql(TOUR, { slug: byId.data.tour.slug.de });
+    const byIdData =
+      expectData<OneData<"tour", { slug: { de: string } }>>(byId);
+    const bySlug = await api.gql(TOUR, { slug: byIdData.tour.slug.de });
+    const bySlugData = expectData<OneData<"tour">>(bySlug);
     expect(bySlug.errors).toBeUndefined();
-    expect(bySlug.data.tour).toEqual(byId.data.tour);
+    expect(bySlugData.tour).toEqual(byIdData.tour);
   });
 
   it("tourStopRead answers the stop with every field", async () => {
@@ -201,9 +211,10 @@ describe("reading tours", () => {
     const { tour, published, stops } = await tourWithStops();
 
     const res = await api.gql(TOUR_STOP_READ, { id: stops[0].id });
+    const resData = expectData<OneData<"tourStopRead">>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopRead).toMatchObject({
+    expect(resData.tourStopRead).toMatchObject({
       id: stops[0].id,
       tourId: tour.id,
       number: 1,
@@ -214,7 +225,7 @@ describe("reading tours", () => {
       heroImage: { id: stops[0].heroImage?.id },
       images: stops[0].images.map((i) => ({ id: i.id })),
     });
-    expect(Object.keys(res.data.tourStopRead)).toEqual(topLevel(STOP_FIELDS));
+    expect(Object.keys(resData.tourStopRead)).toEqual(topLevel(STOP_FIELDS));
   });
 
   it("tours is open to every caller, tour and tourStopRead to anyone but a refresh-only caller", async () => {
@@ -275,9 +286,10 @@ describe("writing tours and tour stops (editor)", () => {
     });
 
     const res = await api.gql(TOUR_CREATE, { data }, { as: editor });
+    const resData = expectData<OneData<"tourCreate", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourCreate).toMatchObject({
+    expect(resData.tourCreate).toMatchObject({
       title: { de: "Neu", en: "New" },
       slug: { de: "neu", en: "new" },
       status: PublishStatus.DRAFT,
@@ -285,7 +297,7 @@ describe("writing tours and tour stops (editor)", () => {
       ownerId: editor.user.id,
     });
     expect(
-      await testDb().tour.findUnique({ where: { id: res.data.tourCreate.id } })
+      await testDb().tour.findUnique({ where: { id: resData.tourCreate.id } })
     ).toMatchObject({ title_de: "Neu", orderNumber: 3 });
   });
 
@@ -305,15 +317,17 @@ describe("writing tours and tour stops (editor)", () => {
       },
       { as: editor }
     );
+    const updData = expectData<OneData<"tourUpdate">>(upd);
     expect(upd.errors).toBeUndefined();
-    expect(upd.data.tourUpdate).toMatchObject({
+    expect(updData.tourUpdate).toMatchObject({
       id: tour.id,
       title: { de: "Geändert", en: "Changed" },
     });
 
     const del = await api.gql(TOUR_DELETE, { id: tour.id }, { as: editor });
+    const delData = expectData<OneData<"tourDelete">>(del);
     expect(del.errors).toBeUndefined();
-    expect(del.data.tourDelete).toEqual({ result: true });
+    expect(delData.tourDelete).toEqual({ result: true });
     expect(
       await testDb().tour.findUnique({ where: { id: tour.id } })
     ).toBeNull();
@@ -335,9 +349,11 @@ describe("writing tours and tour stops (editor)", () => {
       },
       { as: editor }
     );
+    const resData =
+      expectData<OneData<"tourReorderTourStops", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourReorderTourStops.id).toBe(tour.id);
+    expect(resData.tourReorderTourStops.id).toBe(tour.id);
     const rows = await testDb().tourStop.findMany({
       where: { tourId: tour.id },
       orderBy: { id: "asc" },
@@ -357,20 +373,24 @@ describe("writing tours and tour stops (editor)", () => {
       { data: stopCreatePayload(tour.id, loc.id, "Neu") },
       { as: editor }
     );
+    const createdData =
+      expectData<OneData<"tourStopCreate", { id: number }>>(created);
     expect(created.errors).toBeUndefined();
-    expect(created.data.tourStopCreate).toMatchObject({
+    expect(createdData.tourStopCreate).toMatchObject({
       tourId: tour.id,
       title: { de: "Neu", en: "Neu" },
     });
-    const id = created.data.tourStopCreate.id;
+    const id = createdData.tourStopCreate.id;
 
     const updated = await api.gql(
       STOP_UPDATE,
       { id, data: stopUpdatePayload({ title: "Anders", locationId: loc.id }) },
       { as: editor }
     );
+    const updatedData =
+      expectData<OneData<"tourStopUpdate", { id: number }>>(updated);
     expect(updated.errors).toBeUndefined();
-    expect(updated.data.tourStopUpdate).toMatchObject({
+    expect(updatedData.tourStopUpdate).toMatchObject({
       id,
       title: { de: "Anders", en: "Anders" },
     });
@@ -379,8 +399,9 @@ describe("writing tours and tour stops (editor)", () => {
     ).toBe("Anders");
 
     const deleted = await api.gql(STOP_DELETE, { id }, { as: editor });
+    const deletedData = expectData<OneData<"tourStopDelete">>(deleted);
     expect(deleted.errors).toBeUndefined();
-    expect(deleted.data.tourStopDelete).toEqual({ result: true });
+    expect(deletedData.tourStopDelete).toEqual({ result: true });
     expect(await testDb().tourStop.findUnique({ where: { id } })).toBeNull();
   });
 });

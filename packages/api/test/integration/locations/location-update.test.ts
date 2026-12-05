@@ -3,6 +3,7 @@
  * form state the admin app loads, documents.ts › formStateOf): fields and relations, access per
  * role, status and owner rules, multilingual mapping, and the gallery `images` input.
  */
+import type { LocationsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -65,7 +66,7 @@ describe("locationUpdate: fields and relations", () => {
         { id: loc.images[0].id, alt: { de: "Alt", en: "Old" } },
       ],
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       { id: loc.id, data },
       { as: editor }
@@ -147,7 +148,7 @@ describe("locationUpdate: fields and relations", () => {
       status: before.status,
       owner: { connect: { id: before.ownerId } },
     };
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       { id: loc.id, data },
       { as: editor }
@@ -202,7 +203,7 @@ describe("locationUpdate: Json inputs set to null", () => {
       title: { de: "Haus neu", en: "House new" },
       geoCodingInfo: null,
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       { id: loc.id, data },
       { as: editor }
@@ -233,7 +234,7 @@ describe("locationUpdate: access and errors", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const ok = await api.gql(
+    const ok = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       {
         id: own.id,
@@ -252,7 +253,7 @@ describe("locationUpdate: access and errors", () => {
     const before = await testDb().location.findUnique({
       where: { id: foreign.id },
     });
-    const denied = await api.gql(
+    const denied = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       {
         id: foreign.id,
@@ -284,7 +285,7 @@ describe("locationUpdate: access and errors", () => {
       ...(await formStateOf(loc.id)),
       slug: { de: "unbekannt", en: "unknown" },
     });
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       { id: 999_999, data },
       { as: editor }
@@ -311,7 +312,7 @@ describe("locationUpdate: multilingual input", () => {
       title: { de: "Haus", en: "" },
       offers: { de: "Führungen", en: "" },
     };
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       { id: loc.id, data },
       { as: editor }
@@ -340,7 +341,7 @@ describe("locationUpdate: multilingual input", () => {
         }
       }
     `;
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       doc,
       {
         id: loc.id,
@@ -374,7 +375,7 @@ describe("locationUpdate: status and owner", () => {
       });
       const contributor = await api.loginAs("contributor");
 
-      const res = await api.gql(
+      const res = await api.gql<LocationsData>(
         locationUpdateMutationGQL,
         {
           id: own.id,
@@ -398,7 +399,7 @@ describe("locationUpdate: status and owner", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       {
         id: own.id,
@@ -424,7 +425,7 @@ describe("locationUpdate: status and owner", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       {
         id: loc.id,
@@ -480,7 +481,7 @@ describe("locationUpdate: gallery images input", () => {
         ],
       },
     };
-    await api.gql(
+    await api.gql<LocationsData>(
       locationUpdateMutationGQL,
       { id: own.id, data },
       { as: contributor }

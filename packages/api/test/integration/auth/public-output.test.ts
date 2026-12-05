@@ -21,6 +21,13 @@ const SUGGESTION_META = {
   suggestionComments: "Please call me back",
 };
 
+interface Homepage {
+  homepage?: {
+    highlights?: { heroImage?: { id: number; meta?: unknown } | null }[];
+  } | null;
+}
+type Settings = { settings?: { key: string }[] | null };
+
 describe("anonymous public output", () => {
   it("anonymous imageStatus does not return internal image meta (server paths)", async () => {
     const api = await startTestApi();
@@ -58,10 +65,13 @@ describe("anonymous public output", () => {
         },
       },
     });
-    const res = await api.gql(
-      "query ($id: Int!) { event(id: $id) { id heroImage { id meta } } }",
-      { id: ev.id }
-    );
+    const res = await api.gql<{
+      event?: {
+        heroImage?: { meta?: Record<string, unknown> | null } | null;
+      } | null;
+    }>("query ($id: Int!) { event(id: $id) { id heroImage { id meta } } }", {
+      id: ev.id,
+    });
     const meta = res.data?.event?.heroImage?.meta ?? {};
     expect(meta).toHaveProperty("mimeType");
     expect(INTERNAL_IMAGE_META_KEYS.filter((k) => k in meta)).toEqual([]);
@@ -88,7 +98,7 @@ describe("anonymous public output", () => {
     });
     const stored = (await testDb().image.findUnique({ where: { id: img.id } }))
       ?.meta as Record<string, string>;
-    const res = await api.gql("query { homepage { highlights } }");
+    const res = await api.gql<Homepage>("query { homepage { highlights } }");
     // a fix may answer without meta or with the safe keys only; either way the internal values are absent
     const out = JSON.stringify(res.data ?? null);
     expect(res.data?.homepage?.highlights?.[0]?.heroImage?.id).toBe(img.id); // the highlight and its hero image are served
@@ -115,7 +125,7 @@ describe("anonymous public output", () => {
         },
       },
     });
-    const res = await api.gql(
+    const res = await api.gql<{ imageStatus?: { meta?: unknown } | null }>(
       "query ($id: Int!) { imageStatus(id: $id) { id status meta } }",
       { id: img.id }
     );
@@ -164,7 +174,7 @@ describe("anonymous public output", () => {
         },
       });
 
-      const res = await api.gql("query { homepage { highlights } }");
+      const res = await api.gql<Homepage>("query { homepage { highlights } }");
       expect(res.data?.homepage?.highlights?.[0]?.heroImage?.id).toBe(hero);
       const out = JSON.stringify(res.data ?? null);
       expect(
@@ -197,7 +207,7 @@ describe("anonymous public output", () => {
         value: { json: { de: "Suche", en: "Search" } },
       },
     });
-    const res = await api.gql(
+    const res = await api.gql<Settings>(
       'query { settings(scope: "settings") { key value } }'
     );
     const keys = (res.data?.settings ?? []).map((s: { key: string }) => s.key);
@@ -217,7 +227,7 @@ describe("anonymous public output", () => {
         value: { json: "office@private.test.local" },
       },
     });
-    const res = await api.gql(
+    const res = await api.gql<Settings>(
       'query { settings(scope: "settings") { key value } }',
       {},
       { as: admin }
@@ -233,7 +243,9 @@ describe("anonymous public output", () => {
       status: PublishStatus.PUBLISHED,
       meta: SUGGESTION_META,
     });
-    const res = await api.gql("query { events { events { id meta } } }");
+    const res = await api.gql<{ events?: { events?: unknown[] } | null }>(
+      "query { events { events { id meta } } }"
+    );
     expect(res.data?.events?.events).toHaveLength(1);
     const out = JSON.stringify(res.data ?? null);
     expect(out).not.toContain(SUGGESTION_META.suggestionSubmittersEmail);
@@ -247,7 +259,7 @@ describe("anonymous public output", () => {
       status: PublishStatus.PUBLISHED,
       meta: SUGGESTION_META,
     });
-    const res = await api.gql(
+    const res = await api.gql<{ event?: { id: number } | null }>(
       "query ($id: Int!) { event(id: $id) { id meta } }",
       { id: ev.id }
     );
@@ -265,7 +277,9 @@ describe("anonymous public output", () => {
       status: PublishStatus.PUBLISHED,
       meta: SUGGESTION_META,
     });
-    const res = await api.gql(
+    const res = await api.gql<{
+      event?: { meta?: { suggestionSubmittersEmail?: unknown } | null } | null;
+    }>(
       "query ($id: Int!) { event(id: $id) { id meta } }",
       { id: ev.id },
       { as: editor }
@@ -284,8 +298,10 @@ describe("anonymous public output", () => {
       where: { id: loc.id },
       data: { meta: SUGGESTION_META },
     });
-    const list = await api.gql("query { locations { locations { id meta } } }");
-    const one = await api.gql(
+    const list = await api.gql<{
+      locations?: { locations?: unknown[] } | null;
+    }>("query { locations { locations { id meta } } }");
+    const one = await api.gql<{ location?: { id: number } | null }>(
       "query ($id: Int!) { location(id: $id) { id meta } }",
       { id: loc.id }
     );

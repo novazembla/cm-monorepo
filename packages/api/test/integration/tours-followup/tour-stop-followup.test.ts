@@ -5,6 +5,7 @@
  * - `tourStopRead` for an id that does not exist answers "Not found", like `tour`, `location`
  *   and `event`.
  */
+import type { ToursData } from "../tours-api/types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { testDb } from "../../support/db";
@@ -26,7 +27,9 @@ describe("tour stop create input", () => {
   it("the tour stop create input has no images field", async () => {
     const api = await startTestApi();
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      __type: { inputFields: { name: string }[] | null } | null;
+    }>(
       `query ($name: String!) { __type(name: $name) { inputFields { name } } }`,
       {
         name: "TourStopCreateInput",
@@ -47,7 +50,7 @@ describe("tourStopRead of a missing stop", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       "query ($id: Int!) { tourStopRead(id: $id) { id } }",
       { id: 999999 },
       { as: editor }
@@ -61,7 +64,7 @@ describe("tourStopRead of a missing stop", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       "query ($id: Int!) { tourStopRead(id: $id) { id } }",
       { id: 999999 },
       { as: editor }

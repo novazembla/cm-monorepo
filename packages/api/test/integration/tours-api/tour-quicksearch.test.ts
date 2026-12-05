@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
+import { expectData } from "../../support/graphql-result";
 import { PublishStatus } from "../../support/factories";
 
 const QUICK_SEARCH_TOURS = /* GraphQL */ `
@@ -49,7 +50,7 @@ describe("quickSearch: tours", () => {
       teaser: { de: "Wasserturm" },
     });
 
-    const res = await api.gql(QUICK_SEARCH_TOURS, {
+    const res = await api.gql<{ quickSearch: Result[] }>(QUICK_SEARCH_TOURS, {
       search: "wasserturm",
       lang: "de",
       modules: ["tour"],
@@ -61,8 +62,9 @@ describe("quickSearch: tours", () => {
       third.id,
     ]);
     expect(
-      (res.data.quickSearch as Result[]).find((r) => r.module === "tour")
-        ?.totalCount
+      expectData<{ quickSearch: Result[] }>(res).quickSearch.find(
+        (r) => r.module === "tour"
+      )?.totalCount
     ).toBe(3);
   });
 
@@ -80,7 +82,7 @@ describe("quickSearch: tours", () => {
       });
     const none = await f.tour({ title: "Kranich Leer", orderNumber: 2 });
 
-    const res = await api.gql(QUICK_SEARCH_TOURS, {
+    const res = await api.gql<{ quickSearch: Result[] }>(QUICK_SEARCH_TOURS, {
       search: "kranich",
       lang: "de",
       modules: ["tour"],

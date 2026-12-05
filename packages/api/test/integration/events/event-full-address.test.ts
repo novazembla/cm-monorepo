@@ -2,6 +2,7 @@
  * The full address and the directions of an event: `eventCreate`, `eventUpdate` and `eventSuggestion`
  * take them, refuse what does not fit, and a public read of a published event shows them.
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { PublishStatus } from "@culturemap/core";
 import { startTestApi, type Session, type TestApi } from "../../support/api";
@@ -63,7 +64,7 @@ describe("event full address and directions", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       {
         data: withoutAddress(
@@ -84,7 +85,7 @@ describe("event full address and directions", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       {
         data: {
@@ -104,7 +105,7 @@ describe("event full address and directions", () => {
     expect(row?.fullAddress).toEqual(FULL);
     expect(row?.directions).toBe(DIRECTIONS);
 
-    const read = await api.gql(READ_QUERY, { id }, { as: editor });
+    const read = await api.gql<EventsData>(READ_QUERY, { id }, { as: editor });
     expect(read.errors).toBeUndefined();
     expect(read.data?.event.fullAddress).toEqual(FULL);
     expect(read.data?.event.directions).toBe(DIRECTIONS);
@@ -123,7 +124,7 @@ describe("event full address and directions", () => {
     });
     const form = await formStateOf(event.id);
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: event.id,
@@ -165,7 +166,7 @@ describe("event full address and directions", () => {
           where: { id: event.id },
         });
         const form = await formStateOf(event.id);
-        const res = await api.gql(
+        const res = await api.gql<EventsData>(
           eventUpdateMutationGQL,
           { id: event.id, data: { ...updatePayload(form as never), ...extra } },
           { as: editor }
@@ -180,7 +181,7 @@ describe("event full address and directions", () => {
         editor: Session,
         extra: Record<string, unknown>
       ) => {
-        const res = await api.gql(
+        const res = await api.gql<EventsData>(
           eventCreateMutationGQL,
           {
             data: {
@@ -245,7 +246,7 @@ describe("event full address and directions", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventCreateMutationGQL,
       {
         data: {
@@ -265,7 +266,7 @@ describe("event full address and directions", () => {
     expect(row?.fullAddress).toEqual({});
     expect(row?.directions).toBeNull();
 
-    const read = await api.gql(READ_QUERY, { id }, { as: editor });
+    const read = await api.gql<EventsData>(READ_QUERY, { id }, { as: editor });
     expect(read.data?.event.fullAddress).toEqual({});
   });
 
@@ -282,7 +283,7 @@ describe("event full address and directions", () => {
     });
     const form = await formStateOf(event.id);
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       {
         id: event.id,
@@ -314,7 +315,7 @@ describe("event full address and directions", () => {
     });
     const form = await formStateOf(event.id);
 
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: event.id, data: updatePayload(form as never) },
       { as: editor }
@@ -333,7 +334,7 @@ describe("event full address and directions", () => {
       ownsSubmittedSuggestions: true,
     });
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: suggestionData(),
     });
     expect(res.errors).toBeUndefined();
@@ -353,7 +354,7 @@ describe("event full address and directions", () => {
       ownsSubmittedSuggestions: true,
     });
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: suggestionData({
         directions:
           "Take the <script>alert(1)</script> U2 & \"walk\" 'left'\nthen the stairs\r\n\r\nRing >2 times\n\n\n\nDone",
@@ -376,7 +377,7 @@ describe("event full address and directions", () => {
       ownsSubmittedSuggestions: true,
     });
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: suggestionData({ directions: " \n\n  \t " }),
     });
     expect(res.errors).toBeUndefined();
@@ -394,7 +395,7 @@ describe("event full address and directions", () => {
       ownsSubmittedSuggestions: true,
     });
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: suggestionData({ directions: "<".repeat(2000) }),
     });
     expect(res.errors).toBeUndefined();
@@ -413,7 +414,7 @@ describe("event full address and directions", () => {
     });
     const { co: _co, street2: _street2, ...required } = FULL;
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: suggestionData({ fullAddress: required, directions: undefined }),
     });
     expect(res.errors).toBeUndefined();
@@ -430,7 +431,7 @@ describe("event full address and directions", () => {
       const { [key]: _left, ...missing } = FULL as Record<string, string>;
 
       for (const fullAddress of [missing, { ...FULL, [key]: "" }]) {
-        const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+        const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
           data: suggestionData({ fullAddress }),
         });
         expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
@@ -452,7 +453,7 @@ describe("event full address and directions", () => {
       ownsSubmittedSuggestions: true,
     });
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
       data: suggestionData(over),
     });
     expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
@@ -472,7 +473,7 @@ describe("event full address and directions", () => {
       data: { fullAddress: FULL, directions: DIRECTIONS },
     });
 
-    const res = await api.gql(READ_QUERY, { slug: "oeffentlich" });
+    const res = await api.gql<EventsData>(READ_QUERY, { slug: "oeffentlich" });
     expect(res.errors).toBeUndefined();
     expect(res.data?.event.fullAddress).toEqual(FULL);
     expect(res.data?.event.directions).toBe(DIRECTIONS);

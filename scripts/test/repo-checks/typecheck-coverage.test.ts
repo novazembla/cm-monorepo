@@ -19,7 +19,9 @@ const TEST_DIRS = [
 
 /** The `-p` projects of every `verify:types:*` script that `verify` runs. */
 function verifyProjects(): string[] {
-  const scripts: Record<string, string> = readRepoJson("package.json").scripts;
+  const scripts = readRepoJson<{ scripts: Record<string, string> }>(
+    "package.json"
+  ).scripts;
   const called = [...scripts.verify.matchAll(/npm run ([\w:.-]+)/g)].map(
     (m) => m[1]
   );
@@ -37,7 +39,9 @@ function projectFiles(project: string): Set<string> {
   const tsc = repoPath(
     "node_modules",
     "typescript",
-    readRepoJson("node_modules/typescript/package.json").bin.tsc
+    readRepoJson<{ bin: { tsc: string } }>(
+      "node_modules/typescript/package.json"
+    ).bin.tsc
   );
   const out = execFileSync(
     process.execPath,

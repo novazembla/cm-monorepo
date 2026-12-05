@@ -38,7 +38,7 @@ describe("userProfileImageDelete", () => {
     const ownImageId = await giveProfileImage(editor.id);
     const session = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<{ userProfileImageDelete: { result: boolean } }>(
       USER_PROFILE_IMAGE_DELETE,
       { scope: "backend", id: victimImageId },
       { as: session }
@@ -66,7 +66,7 @@ describe("userProfileImageDelete", () => {
     const imageId = await giveProfileImage(contributor.id);
     const session = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<{ userProfileImageDelete: { result: boolean } }>(
       USER_PROFILE_IMAGE_DELETE,
       { scope: "backend", id: imageId },
       { as: session }

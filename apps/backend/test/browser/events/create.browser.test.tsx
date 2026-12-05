@@ -14,6 +14,7 @@ import {
   savedToasts,
   savedToastsAddedSince,
 } from "./fixtures";
+import { present } from "../../support/narrow";
 
 const renderCreate = (
   eventCreate: GqlHandler = { data: { eventCreate: { id: 77 } } }
@@ -74,7 +75,10 @@ describe("Events Create", () => {
     await saveDraft().click();
     await expect.poll(() => r.apollo.callsOf("eventCreate").length).toBe(1);
 
-    const data = r.apollo.lastCall("eventCreate")?.variables.data;
+    const data = present(
+      r.apollo.lastCall("eventCreate"),
+      "the eventCreate call"
+    ).variables.data;
     const { dates, ...rest } = data;
     expect(rest).toEqual({
       owner: { connect: { id: 2 } },

@@ -42,7 +42,11 @@ describe("pageDelete", () => {
     const order: string[] = [];
 
     const answer = api
-      .gql(DELETE, { id: page.id }, { as: editor })
+      .gql<{ pageDelete: { result: boolean } }>(
+        DELETE,
+        { id: page.id },
+        { as: editor }
+      )
       .then((r) => {
         order.push("answered");
         return r;

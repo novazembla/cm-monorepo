@@ -74,7 +74,7 @@ describe("Locations Update: gallery images", () => {
       .poll(() => lastImages(r)?.set)
       .toEqual([{ id: 303 }, { id: 302 }]);
     expect(
-      lastImages(r).update.map(
+      lastImages(r)?.update.map(
         (u: { where: { id: number }; data: { orderNumber: number } }) => [
           u.where.id,
           u.data.orderNumber,
@@ -108,7 +108,7 @@ describe("Locations Update: gallery images", () => {
     await expect
       .poll(() => lastImages(r)?.set)
       .toEqual([{ id: 302 }, { id: 303 }, { id: 9001 }]);
-    expect(lastImages(r).update[2]).toMatchObject({
+    expect(lastImages(r)?.update[2]).toMatchObject({
       where: { id: 9001 },
       data: {
         orderNumber: 2,

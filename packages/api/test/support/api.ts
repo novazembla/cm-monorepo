@@ -48,8 +48,7 @@ export interface RequestOptions {
   headers?: Record<string, string>;
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: the default is the untyped answer most tests read directly; a test that wants a typed answer names it (api.gql<T>, expectData<T>)
-export interface GqlResult<T = any> {
+export interface GqlResult<T = unknown> {
   status: number;
   data: T | null | undefined;
   errors?: {
@@ -67,8 +66,7 @@ export interface RestResult {
   headers: Headers;
   body: Buffer;
   text(): string;
-  // biome-ignore lint/suspicious/noExplicitAny: the default is the untyped body; a test that wants a typed body names it
-  json<T = any>(): T;
+  json<T = unknown>(): T;
 }
 
 export type UploadOrder = "fields-first" | "file-first";
@@ -84,8 +82,7 @@ export interface UploadFile {
 
 export interface TestApi {
   url: string;
-  // biome-ignore lint/suspicious/noExplicitAny: the default is the untyped answer most tests read directly; a test that wants a typed answer names it
-  gql<T = any>(
+  gql<T = unknown>(
     doc: DocumentNode | string,
     variables?: Record<string, unknown>,
     opts?: RequestOptions

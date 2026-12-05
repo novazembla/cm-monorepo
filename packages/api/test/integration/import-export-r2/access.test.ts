@@ -6,6 +6,7 @@
  * every role, so the mismatch is shown with an import/export stored as type "user", which
  * an administrator can create (`userCreate`) and no editor permission covers.
  */
+import type { ImportExportData } from "../data-import-export/types";
 import { describe, expect, it } from "vitest";
 import {
   dataExportDeleteMutationGQL,
@@ -32,12 +33,12 @@ describe("import/export permissions: the record's stored type", () => {
       (await testDb().dataImport.findUnique({ where: { id } }))?.type
     ).toBe("user");
 
-    const read = await api.gql(
+    const read = await api.gql<ImportExportData>(
       dataImportReadQueryGQL,
       { id, type: "event" },
       { as: editor }
     );
-    const del = await api.gql(
+    const del = await api.gql<ImportExportData>(
       dataImportDeleteMutationGQL,
       { id, type: "event" },
       { as: editor }
@@ -64,12 +65,12 @@ describe("import/export permissions: the record's stored type", () => {
       (await testDb().dataExport.findUnique({ where: { id } }))?.type
     ).toBe("user");
 
-    const read = await api.gql(
+    const read = await api.gql<ImportExportData>(
       dataExportReadQueryGQL,
       { id, type: "event" },
       { as: editor }
     );
-    const del = await api.gql(
+    const del = await api.gql<ImportExportData>(
       dataExportDeleteMutationGQL,
       { id, type: "event" },
       { as: editor }
@@ -95,7 +96,7 @@ describe("import/export permissions: the record's stored type", () => {
       status: DataImportStatus.CREATED,
     });
 
-    await api.gql(
+    await api.gql<ImportExportData>(
       dataImportUpdateMutationGQL,
       {
         id: imp.id,
@@ -123,7 +124,7 @@ describe("import/export permissions: the record's stored type", () => {
       title: "first",
     });
 
-    const refused = await api.gql(
+    const refused = await api.gql<ImportExportData>(
       dataImportUpdateMutationGQL,
       {
         id: imp.id,
@@ -143,7 +144,7 @@ describe("import/export permissions: the record's stored type", () => {
       (await testDb().dataImport.findUnique({ where: { id: imp.id } }))?.title
     ).toBe("first");
 
-    const same = await api.gql(
+    const same = await api.gql<ImportExportData>(
       dataImportUpdateMutationGQL,
       {
         id: imp.id,
@@ -183,12 +184,12 @@ describe("import permissions between editors", () => {
     });
     const session = await api.login(otherEditor.email, otherEditor.password);
 
-    const read = await api.gql(
+    const read = await api.gql<ImportExportData>(
       dataImportReadQueryGQL,
       { id: toUpdate.id, type: "event" },
       { as: session }
     );
-    const upd = await api.gql(
+    const upd = await api.gql<ImportExportData>(
       dataImportUpdateMutationGQL,
       {
         id: toUpdate.id,
@@ -200,7 +201,7 @@ describe("import permissions between editors", () => {
       },
       { as: session }
     );
-    const del = await api.gql(
+    const del = await api.gql<ImportExportData>(
       dataImportDeleteMutationGQL,
       { id: toDelete.id, type: "event" },
       { as: session }

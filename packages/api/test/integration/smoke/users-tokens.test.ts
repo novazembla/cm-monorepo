@@ -3,6 +3,11 @@
  * Token row. A reset token from the helper works with `authPasswordReset`; tokens that must be refused are
  * refused. These tests show the helper works; they pin no behaviour beyond what the smoke needs.
  */
+import type {
+  AuthTokensData,
+  ProfileReadData,
+  ResultData,
+} from "../auth/types";
 import { describe, expect, it } from "vitest";
 import {
   AUTH_PASSWORD_RESET,
@@ -36,10 +41,13 @@ describe("makeToken smoke", () => {
       row: true,
     });
 
-    const res = await api.gql(AUTH_PASSWORD_RESET, {
-      password: "a-new-password-1",
-      token,
-    });
+    const res = await api.gql<ResultData<"authPasswordReset">>(
+      AUTH_PASSWORD_RESET,
+      {
+        password: "a-new-password-1",
+        token,
+      }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.authPasswordReset?.result).toBe(true);
     expect(await loginWorks(editor.email, "a-new-password-1")).toBe(true);
@@ -66,10 +74,13 @@ describe("makeToken smoke", () => {
       await makeToken({ userId: editor.id, type: "resetPassword" }),
     ];
     for (const token of refused) {
-      const res = await api.gql(AUTH_PASSWORD_RESET, {
-        password: "a-new-password-1",
-        token,
-      });
+      const res = await api.gql<ResultData<"authPasswordReset">>(
+        AUTH_PASSWORD_RESET,
+        {
+          password: "a-new-password-1",
+          token,
+        }
+      );
       expect(res.data?.authPasswordReset ?? null).toBeNull();
       expect(res.errors?.[0]?.message).toContain("Password reset failed");
     }
@@ -91,7 +102,7 @@ describe("makeToken smoke", () => {
     expect(claims.user.permissions.length).toBeGreaterThan(0);
     expect(claims.exp * 1000).toBeGreaterThan(Date.now());
 
-    const res = await api.gql(
+    const res = await api.gql<ProfileReadData>(
       PROFILE_READ,
       { scope: "backend", id: editor.id },
       { token }
@@ -105,7 +116,7 @@ describe("makeToken smoke", () => {
       expired: true,
     });
     expect(payloadOf(expired).exp * 1000).toBeLessThan(Date.now());
-    const refused = await api.gql(
+    const refused = await api.gql<ProfileReadData>(
       PROFILE_READ,
       { scope: "backend", id: editor.id },
       { token: expired }
@@ -123,7 +134,7 @@ describe("makeToken smoke", () => {
       row: true,
     });
     expect(payloadOf(refresh).user.roles).toEqual(["refresh"]);
-    const ok = await api.gql(
+    const ok = await api.gql<AuthTokensData>(
       AUTH_REFRESH,
       { scope: "backend" },
       { cookie: `refreshToken=${refresh}` }
@@ -142,7 +153,7 @@ describe("makeToken smoke", () => {
         expired: true,
       }),
     ]) {
-      const res = await api.gql(
+      const res = await api.gql<AuthTokensData>(
         AUTH_REFRESH,
         { scope: "backend" },
         { cookie: `refreshToken=${cookie}` }

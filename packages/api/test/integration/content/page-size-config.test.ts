@@ -6,6 +6,7 @@
  * the config, as in production (`apps/api/src/index.ts` loads the API package before it
  * merges `culturemap.js`).
  */
+import type { ListData } from "./types";
 import "../../../src/schema/schema";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
@@ -17,7 +18,9 @@ describe("defaultPageSize from the site config", () => {
     const f = getFactories();
     for (let i = 0; i < 3; i += 1) await f.event();
 
-    const res = await api.gql("query { events { totalCount events { id } } }");
+    const res = await api.gql<ListData<"events">>(
+      "query { events { totalCount events { id } } }"
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.events?.totalCount).toBe(3);
     expect(res.data?.events?.events).toHaveLength(2);
@@ -28,7 +31,7 @@ describe("defaultPageSize from the site config", () => {
     const f = getFactories();
     for (let i = 0; i < 3; i += 1) await f.event();
 
-    const res = await api.gql(
+    const res = await api.gql<ListData<"events">>(
       "query { events(pageSize: 3) { totalCount events { id } } }"
     );
     expect(res.errors).toBeUndefined();
@@ -40,7 +43,7 @@ describe("defaultPageSize from the site config", () => {
     const f = getFactories();
     for (let i = 0; i < 3; i += 1) await f.event();
 
-    const res = await api.gql(
+    const res = await api.gql<ListData<"events">>(
       "query ($pageSize: Int) { events(pageSize: $pageSize) { totalCount events { id } } }",
       {}
     );
@@ -55,7 +58,7 @@ describe("defaultPageSize from the site config", () => {
     for (let i = 0; i < 3; i += 1) await f.location();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ListData<"locations">>(
       "query { locations { totalCount locations { id } } }",
       undefined,
       { as: editor }

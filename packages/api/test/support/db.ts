@@ -104,8 +104,7 @@ export const getFactories = (): Factories => {
 };
 
 /** Raw SQL through the reset connection. */
-// biome-ignore lint/suspicious/noExplicitAny: raw SQL rows have no schema; the default is the untyped row tests read directly
-export async function sql<T = any>(
+export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = []
 ): Promise<T[]> {

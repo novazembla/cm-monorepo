@@ -1,6 +1,8 @@
 /**
  * WP1 – single `event` query (test plan Appendix A, E12–E15; 02 §3.3 "`event` details").
  */
+import { expectData, expectFound } from "../../support/graphql-result";
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories } from "../../support/db";
@@ -41,13 +43,13 @@ describe("event(id) for the Update screen", () => {
     });
 
     const editor = await api.loginAs("editor");
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       EVENT_UPDATE_SCREEN_QUERY,
       { id: ev.id },
       { as: editor }
     );
     expect(res.errors).toBeUndefined();
-    const e = res.data?.event;
+    const e = expectData<EventsData>(res).event;
     expect(e).toMatchObject({
       id: ev.id,
       title: { de: "Jazz im Park", en: "Jazz in the park" },
@@ -66,8 +68,8 @@ describe("event(id) for the Update screen", () => {
     expect(idsOf(e?.terms)).toEqual([konzert.id, theater.id]);
     expect(idsOf(e?.primaryTerms)).toEqual([theater.id]);
     expect(e?.dates).toHaveLength(2);
-    expect(new Date(e?.dates?.[0]?.date).getTime()).toBeLessThan(
-      new Date(e?.dates?.[1]?.date).getTime()
+    expect(new Date(expectFound(e.dates[0]).date).getTime()).toBeLessThan(
+      new Date(expectFound(e.dates[1]).date).getTime()
     );
     expect(e?.dates?.[0]).toEqual(
       expect.objectContaining({
@@ -128,12 +130,14 @@ describe("event(slug) and event without arguments", () => {
     });
 
     for (const slug of ["offen", "open"]) {
-      const res = await api.gql(EVENT_BY_SLUG_QUERY, { slug });
+      const res = await api.gql<EventsData>(EVENT_BY_SLUG_QUERY, { slug });
       expect(res.errors).toBeUndefined();
       expect(res.data?.event?.id).toBe(pub.id);
     }
 
-    const hidden = await api.gql(EVENT_BY_SLUG_QUERY, { slug: "entwurf" });
+    const hidden = await api.gql<EventsData>(EVENT_BY_SLUG_QUERY, {
+      slug: "entwurf",
+    });
     expect(hidden.errors?.length).toBeGreaterThan(0);
     expect(hidden.data ?? null).toBeNull();
   });
@@ -147,7 +151,7 @@ describe("event(slug) and event without arguments", () => {
     });
     await f.event({ status: PublishStatus.PUBLISHED });
 
-    const res = await api.gql(EVENT_NO_ARGS_QUERY);
+    const res = await api.gql<EventsData>(EVENT_NO_ARGS_QUERY);
     expect(res.data?.event ?? null).toBeNull();
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
   });
@@ -157,7 +161,11 @@ describe("event(slug) and event without arguments", () => {
     await getFactories().event({ status: PublishStatus.PUBLISHED });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(EVENT_NO_ARGS_QUERY, {}, { as: editor });
+    const res = await api.gql<EventsData>(
+      EVENT_NO_ARGS_QUERY,
+      {},
+      { as: editor }
+    );
     expect(res.errors?.[0]?.message).toBe("Not found");
     expect(res.data ?? null).toBeNull();
   });

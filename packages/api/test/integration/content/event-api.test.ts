@@ -160,7 +160,7 @@ describe("multilingual JSON inputs", () => {
 describe("event queries: declared types and nested fields", () => {
   const typeOf = async (typeName: string) => {
     const api = await startTestApi();
-    const res = await api.gql(
+    const res = await api.gql<{ __type?: { fields?: unknown[] } | null }>(
       `query ($name: String!) { __type(name: $name) { fields { name type { name kind ofType { name kind } } } } }`,
       { name: typeName }
     );
@@ -187,7 +187,7 @@ describe("event queries: declared types and nested fields", () => {
       "event"
     );
 
-    const res = await api.gql(
+    const res = await api.gql<{ events?: { events?: unknown[] } | null }>(
       "query { events { events { id heroImage { id } } } }"
     );
     expect(res.errors).toBeUndefined();
@@ -208,7 +208,7 @@ describe("event queries: declared types and nested fields", () => {
       "location"
     );
 
-    const res = await api.gql(
+    const res = await api.gql<{ events?: { events?: unknown[] } | null }>(
       "query { events { events { id locations { id slug } } } }"
     );
     expect(res.errors).toBeUndefined();
@@ -227,7 +227,9 @@ describe("event queries: declared types and nested fields", () => {
       .map((f) => f.name)
       .filter((n) => n === "createdAt" || n === "updatedAt");
     // a type that no longer declares them is fine; a declared field must not be always null
-    const res = await api.gql(
+    const res = await api.gql<{
+      event?: { dates?: Record<string, unknown>[] } | null;
+    }>(
       `query ($id: Int!) { event(id: $id) { dates { id ${declared.join(" ")} } } }`,
       { id: ev.id }
     );
@@ -245,7 +247,9 @@ describe("event queries: declared types and nested fields", () => {
     const loc = await f.location();
     await f.event({ locationIds: [loc.id], dates: 1 });
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      location?: { events?: { dates?: unknown[] }[] } | null;
+    }>(
       `query ($id: Int!) { location(id: $id) { events { dates { createdAt updatedAt } } } }`,
       { id: loc.id }
     );

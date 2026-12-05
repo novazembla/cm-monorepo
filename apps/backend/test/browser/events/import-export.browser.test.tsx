@@ -18,6 +18,7 @@ import { EventsImportUpdate } from "~/modules/Events/ImportUpdate";
 import { EventsExport } from "~/modules/Events/Export";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT } from "./fixtures";
+import { sentVariables } from "../../support/sent";
 
 // The sticky ModuleSubNav (top: 70px) expects the app header above it; reserve that space so it
 // does not cover the first form rows.
@@ -82,11 +83,11 @@ const renderImport = (mapping: unknown[], status = DataImportStatus.ASSIGN) =>
         data: {
           dataImportUpdate: {
             id: v.id,
-            title: v.data.title,
+            title: sentVariables(v).data.title,
             log: [],
             errors: [],
-            mapping: v.data.mapping,
-            status: v.data.status,
+            mapping: sentVariables(v).data.mapping,
+            status: sentVariables(v).data.status,
           },
         },
       }),

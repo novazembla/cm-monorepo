@@ -11,6 +11,14 @@
  * Sessions that must outlive a login come from `makeToken` (refresh token with its row) or from an ordered login,
  * so no test depends on the login race. Logout and refresh deletes are awaited through `settleTokenDeletes`.
  */
+import { expectData } from "../../support/graphql-result";
+import type {
+  AuthTokensData,
+  LoginData,
+  ProfileReadData,
+  RefreshData,
+  ResultData,
+} from "../auth/types";
 import { describe, expect, it } from "vitest";
 import { roles } from "@culturemap/core";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -43,7 +51,11 @@ const ACCESS_DENIED = {
 };
 const ROLES = ["administrator", "editor", "contributor", "user"] as const;
 const login = async (email: string, password: string) =>
-  (await startTestApi()).gql(AUTH_LOGIN, { scope: "backend", email, password });
+  (await startTestApi()).gql<AuthTokensData>(AUTH_LOGIN, {
+    scope: "backend",
+    email,
+    password,
+  });
 const cookieOf = (jwt: string) => `refreshToken=${jwt}`;
 
 describe("authLogin refusals", () => {
@@ -103,7 +115,8 @@ describe("authLogin", () => {
     expect(Math.abs(maxAge - 30 * 24 * 3600)).toBeLessThan(120);
     // the JWT scalar rejects the placeholder, so the real token is never in the body
     const api = await startTestApi();
-    const withToken = await api.gql(
+    // the answer carries the scalar's error next to the data, so it is read without expectData
+    const withToken = await api.gql<LoginData>(
       `mutation { authLogin(scope: "backend", email: "${editor.email}", password: "${editor.password}") { tokens { refresh { token expires } } } }`
     );
     expect(JSON.stringify(withToken)).toContain("content is hidden ;-P");
@@ -116,7 +129,9 @@ describe("authLogin", () => {
       )
     );
     expect(
-      new Date(withToken.data.authLogin.tokens.refresh.expires).getTime()
+      new Date(
+        expectFound(withToken.data, "data").authLogin.tokens.refresh.expires
+      ).getTime()
     ).toBeGreaterThan(Date.now());
   });
 
@@ -125,6 +140,7 @@ describe("authLogin", () => {
     async (role) => {
       const user = getBaseline().users[role];
       const res = await login(user.email, user.password);
+      const resData = expectData<LoginData>(res);
       const access = payloadOf(expectFound(accessTokenOf(res), "access"));
       expect(access.type).toBe("access");
       expect(access.user).toMatchObject({
@@ -137,7 +153,7 @@ describe("authLogin", () => {
         roles.getExtendedPermissions(role)
       );
 
-      const preview = payloadOf(res.data.authLogin.tokens.preview.token);
+      const preview = payloadOf(resData.authLogin.tokens.preview.token);
       expect(preview.type).toBe("preview");
       expect(preview.user.roles).toEqual(["preview"]);
       expect(preview.user.permissions).toEqual(
@@ -180,16 +196,17 @@ describe("authRefresh", () => {
       { scope: "backend" },
       { cookie: old }
     );
+    const firstData = expectData<RefreshData>(first);
     expect(first.errors).toBeUndefined();
     expect(
-      payloadOf(first.data.authRefresh.tokens.access.token).user
+      payloadOf(firstData.authRefresh.tokens.access.token).user
     ).toMatchObject({ id: editor.id, role: "editor" });
     const rotated = expectFound(refreshCookieHeader(first), "rotated").split(
       ";"
     )[0];
     expect(rotated).not.toBe(old);
 
-    const again = await api.gql(
+    const again = await api.gql<AuthTokensData>(
       AUTH_REFRESH,
       { scope: "backend" },
       { cookie: old }
@@ -201,7 +218,9 @@ describe("authRefresh", () => {
 
   it("without a cookie the refresh is refused with Access Denied / FORBIDDEN and sets no cookie (U-A9)", async () => {
     const api = await startTestApi();
-    const res = await api.gql(AUTH_REFRESH, { scope: "backend" });
+    const res = await api.gql<AuthTokensData>(AUTH_REFRESH, {
+      scope: "backend",
+    });
     expect(bodyOf(res)).toEqual(ACCESS_DENIED);
     expect(res.setCookie).toEqual([]);
   });
@@ -218,7 +237,11 @@ describe("authRefresh", () => {
       })
     );
     for (const cookie of ["refreshToken=not-a-jwt", expired]) {
-      const res = await api.gql(AUTH_REFRESH, { scope: "backend" }, { cookie });
+      const res = await api.gql<AuthTokensData>(
+        AUTH_REFRESH,
+        { scope: "backend" },
+        { cookie }
+      );
       expect(bodyOf(res)).toEqual(ACCESS_DENIED);
       expect(res.setCookie).toEqual([]);
     }
@@ -230,7 +253,11 @@ describe("authRefresh", () => {
     const cookie = cookieOf(
       await makeToken({ userId: editor.id, type: "refresh" })
     );
-    const res = await api.gql(AUTH_REFRESH, { scope: "backend" }, { cookie });
+    const res = await api.gql<AuthTokensData>(
+      AUTH_REFRESH,
+      { scope: "backend" },
+      { cookie }
+    );
     expect(bodyOf(res)).toEqual({
       errors: [
         {
@@ -259,7 +286,11 @@ describe("authRefresh", () => {
     });
     await testDb().user.delete({ where: { id: gone.id } });
     for (const cookie of [bannedCookie, goneCookie]) {
-      const res = await api.gql(AUTH_REFRESH, { scope: "backend" }, { cookie });
+      const res = await api.gql<AuthTokensData>(
+        AUTH_REFRESH,
+        { scope: "backend" },
+        { cookie }
+      );
       expect(res.data).toBeNull();
       expect(res.errors?.[0]?.extensions?.code).toBe("FORBIDDEN");
       expect(res.setCookie).toEqual([]);
@@ -277,7 +308,8 @@ describe("authRefresh", () => {
       data: { role: "administrator" },
     });
     const res = await api.gql(AUTH_REFRESH, { scope: "backend" }, { cookie });
-    const access = payloadOf(res.data.authRefresh.tokens.access.token);
+    const resData = expectData<RefreshData>(res);
+    const access = payloadOf(resData.authRefresh.tokens.access.token);
     expect(access.user.role).toBe("administrator");
     expect(access.user.roles).toEqual(roles.getExtendedRoles("administrator"));
     expect(access.user.permissions).toEqual(
@@ -289,7 +321,11 @@ describe("authRefresh", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const token = await makeToken({ userId: editor.id, type: "access" });
-    const res = await api.gql(AUTH_REFRESH, { scope: "backend" }, { token });
+    const res = await api.gql<AuthTokensData>(
+      AUTH_REFRESH,
+      { scope: "backend" },
+      { token }
+    );
     expect(bodyOf(res)).toEqual(ACCESS_DENIED);
     expect(res.setCookie).toEqual([]);
   });
@@ -324,9 +360,14 @@ describe("authLogout", () => {
     const editor = getBaseline().users.editor;
     const token = await makeToken({ userId: editor.id, type: "access" });
     const res = await settleTokenDeletes(() =>
-      api.gql(AUTH_LOGOUT, { userId: editor.id }, { token })
+      api.gql<ResultData<"authLogout">>(
+        AUTH_LOGOUT,
+        { userId: editor.id },
+        { token }
+      )
     );
-    expect(res.data.authLogout.result).toBe(true);
+    const resData = expectData<ResultData<"authLogout">>(res);
+    expect(resData.authLogout.result).toBe(true);
     const cookie = expectFound(refreshCookieHeader(res), "cookie");
     expect(cookie).toMatch(/^refreshToken=;/);
     expect(cookie).toMatch(/Max-Age=0/);
@@ -343,9 +384,14 @@ describe("authLogout", () => {
     );
     const token = await makeToken({ userId: editor.id, type: "access" });
     const res = await settleTokenDeletes(() =>
-      api.gql(AUTH_LOGOUT, { userId: editor.id }, { token, cookie: own })
+      api.gql<ResultData<"authLogout">>(
+        AUTH_LOGOUT,
+        { userId: editor.id },
+        { token, cookie: own }
+      )
     );
-    expect(res.data.authLogout.result).toBe(true);
+    const resData = expectData<ResultData<"authLogout">>(res);
+    expect(resData.authLogout.result).toBe(true);
     expect(await refreshWithCookie(api, own)).toBeUndefined();
     expect(await refreshWithCookie(api, other)).toBeTruthy();
   });
@@ -371,9 +417,14 @@ describe("authLogout", () => {
     );
     const token = await makeToken({ userId: editor.id, type: "access" });
     const res = await settleTokenDeletes(() =>
-      api.gql(AUTH_LOGOUT, { userId: editor.id }, { token, cookie: leaving })
+      api.gql<ResultData<"authLogout">>(
+        AUTH_LOGOUT,
+        { userId: editor.id },
+        { token, cookie: leaving }
+      )
     );
-    expect(res.data.authLogout.result).toBe(true);
+    const resData = expectData<ResultData<"authLogout">>(res);
+    expect(resData.authLogout.result).toBe(true);
     expect(await refreshWithCookie(api, leaving)).toBeUndefined();
     expect(await refreshWithCookie(api, staying)).toBeTruthy();
   });
@@ -386,7 +437,11 @@ describe("authLogout", () => {
     );
     const token = await makeToken({ userId: editor.id, type: "access" });
     await settleTokenDeletes(() =>
-      api.gql(AUTH_LOGOUT, { userId: administrator.id }, { token })
+      api.gql<ResultData<"authLogout">>(
+        AUTH_LOGOUT,
+        { userId: administrator.id },
+        { token }
+      )
     );
     expect(
       await testDb().token.count({
@@ -400,7 +455,9 @@ describe("authLogout", () => {
     const api = await startTestApi();
     const { administrator } = getBaseline().users;
     const res = await settleTokenDeletes(() =>
-      api.gql(AUTH_LOGOUT, { userId: administrator.id })
+      api.gql<ResultData<"authLogout">>(AUTH_LOGOUT, {
+        userId: administrator.id,
+      })
     );
     expect(bodyOf(res)).toEqual({
       errors: [{ message: "Logout Failed (1)", code: "UNAUTHENTICATED" }],
@@ -413,7 +470,11 @@ describe("authLogout", () => {
     const { editor, administrator } = getBaseline().users;
     const token = await makeToken({ userId: editor.id, type: "access" });
     const res = await settleTokenDeletes(() =>
-      api.gql(AUTH_LOGOUT, { userId: administrator.id }, { token })
+      api.gql<ResultData<"authLogout">>(
+        AUTH_LOGOUT,
+        { userId: administrator.id },
+        { token }
+      )
     );
     expect(bodyOf(res)).toEqual(ACCESS_DENIED);
   });
@@ -424,10 +485,15 @@ describe("authLogout", () => {
     const leaving = await makeToken({ userId: editor.id, type: "access" });
     const staying = await makeToken({ userId: editor.id, type: "access" });
     const out = await settleTokenDeletes(() =>
-      api.gql(AUTH_LOGOUT, { userId: editor.id }, { token: leaving })
+      api.gql<ResultData<"authLogout">>(
+        AUTH_LOGOUT,
+        { userId: editor.id },
+        { token: leaving }
+      )
     );
-    expect(out.data.authLogout.result).toBe(true);
-    const read = await api.gql(
+    const outData = expectData<ResultData<"authLogout">>(out);
+    expect(outData.authLogout.result).toBe(true);
+    const read = await api.gql<ProfileReadData>(
       `query ($id: Int!) { userProfileRead(scope: "backend", id: $id) { id } }`,
       { id: editor.id },
       { token: staying }
@@ -440,7 +506,11 @@ describe("authLogout", () => {
     const { editor, administrator } = getBaseline().users;
     const token = await makeToken({ userId: editor.id, type: "access" });
     const res = await settleTokenDeletes(() =>
-      api.gql(AUTH_LOGOUT, { userId: administrator.id }, { token })
+      api.gql<ResultData<"authLogout">>(
+        AUTH_LOGOUT,
+        { userId: administrator.id },
+        { token }
+      )
     );
     expect(res.errors?.length).toBe(1);
     expect(res.data).toBeNull();

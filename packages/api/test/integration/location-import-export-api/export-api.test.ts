@@ -2,6 +2,7 @@
  * Location exports over GraphQL (test plan locations round, Appendix B L-IO13–L-IO17).
  * The owner decided: exports are open to contributors too, limited to their own exports.
  */
+import type { ImportExportData } from "../data-import-export/types";
 import { describe, expect, it } from "vitest";
 import {
   dataExportCreateMutationGQL,
@@ -44,7 +45,7 @@ describe("dataExportCreate type location", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportCreateMutationGQL,
       { data: exportInput() },
       { as: editor }
@@ -71,7 +72,7 @@ describe("dataExportCreate type location", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportCreateMutationGQL,
       { data: exportInput({ lang: "en" }) },
       { as: contributor }
@@ -132,9 +133,8 @@ describe("dataExports / dataExportRead type location", () => {
     });
     return { contributors1, contributors2, editors, admins };
   };
-  const ids = (res: {
-    data?: { dataExports?: { dataExports?: { id: number }[] } };
-  }) => res.data?.dataExports?.dataExports?.map((e) => e.id).sort();
+  const ids = (res: { data?: ImportExportData | null }) =>
+    res.data?.dataExports?.dataExports?.map((e) => e.id).sort();
 
   // totalCount is not asserted: it counts every export regardless of the filter (a known, separate bug)
   it("a contributor lists only own location exports, an editor those of all owners; no event or DELETED exports (L-IO15)", async () => {
@@ -144,10 +144,16 @@ describe("dataExports / dataExportRead type location", () => {
     const s = await seedExports();
     const vars = { where: { type: "location" }, pageIndex: 0, pageSize: 50 };
 
-    const rContributor = await api.gql(dataExportsQueryGQL, vars, {
-      as: contributor,
+    const rContributor = await api.gql<ImportExportData>(
+      dataExportsQueryGQL,
+      vars,
+      {
+        as: contributor,
+      }
+    );
+    const rEditor = await api.gql<ImportExportData>(dataExportsQueryGQL, vars, {
+      as: editor,
     });
-    const rEditor = await api.gql(dataExportsQueryGQL, vars, { as: editor });
 
     expect(rContributor.errors).toBeUndefined();
     expect(ids(rContributor)).toEqual(
@@ -167,7 +173,7 @@ describe("dataExports / dataExportRead type location", () => {
       editor.user.id
     );
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportReadQueryGQL,
       { id: exportId, type: "location" },
       { as: editor }
@@ -210,7 +216,7 @@ describe("dataExportDelete type location", () => {
       editor.user.id
     );
 
-    const rBusy = await api.gql(
+    const rBusy = await api.gql<ImportExportData>(
       dataExportDeleteMutationGQL,
       { id: busy.id, type: "location" },
       { as: editor }
@@ -221,7 +227,7 @@ describe("dataExportDelete type location", () => {
       (await testDb().dataExport.findUnique({ where: { id: busy.id } }))?.status
     ).toBe(DataExportStatus.PROCESSING);
 
-    const rDone = await api.gql(
+    const rDone = await api.gql<ImportExportData>(
       dataExportDeleteMutationGQL,
       { id: done.exportId, type: "location" },
       { as: editor }

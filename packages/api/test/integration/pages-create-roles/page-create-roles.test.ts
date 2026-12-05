@@ -28,7 +28,7 @@ describe("pageCreate as a contributor", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<{ pageCreate: { id: number } }>(
       pageCreateMutationGQL,
       {
         data: pagePayload("eigene-seite", {

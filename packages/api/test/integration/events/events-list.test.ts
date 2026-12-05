@@ -2,6 +2,7 @@
  * WP1 – `events` list query (test plan Appendix A, E1–E11).
  * Visibility (02 §2.2), pagination/sorting/filters (02 §2.5), selection-dependent includes (02 §3.3).
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -40,7 +41,7 @@ describe("events: visibility by role", () => {
       ids[k] = (await f.event({ status })).id;
     }
 
-    const res = await api.gql(LIST, {});
+    const res = await api.gql<EventsData>(LIST, {});
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.events?.events)).toEqual([ids.pub1, ids.pub2]);
     expect(res.data?.events?.totalCount).toBe(2);
@@ -72,7 +73,7 @@ describe("events: visibility by role", () => {
     });
 
     const contributor = await api.loginAs("contributor");
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       EVENTS_INDEX_QUERY,
       { pageIndex: 0, pageSize: 30, orderBy: { updatedAt: "desc" } },
       { as: contributor }
@@ -113,7 +114,7 @@ describe("events: visibility by role", () => {
     ];
 
     const editor = await api.loginAs("editor");
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       EVENTS_INDEX_QUERY,
       { pageIndex: 0, pageSize: 30, orderBy: { updatedAt: "desc" } },
       { as: editor }
@@ -129,7 +130,7 @@ describe("events: visibility by role", () => {
     await f.event({ status: PublishStatus.DRAFT });
     const pub = (await f.event({ status: PublishStatus.PUBLISHED })).id;
     const user = await api.loginAs("user");
-    const res = await api.gql(LIST, {}, { as: user });
+    const res = await api.gql<EventsData>(LIST, {}, { as: user });
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.events?.events)).toEqual([pub]);
   });
@@ -140,7 +141,9 @@ describe("events: visibility by role", () => {
     await f.event({ status: PublishStatus.DRAFT });
     const pub = (await f.event({ status: PublishStatus.PUBLISHED })).id;
 
-    const res = await api.gql(LIST, { where: { status: PublishStatus.DRAFT } });
+    const res = await api.gql<EventsData>(LIST, {
+      where: { status: PublishStatus.DRAFT },
+    });
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.events?.events)).toEqual([pub]);
     expect(res.data?.events?.totalCount).toBe(1);
@@ -154,7 +157,7 @@ describe("events: pagination, sorting, filters", () => {
     const ids: number[] = [];
     for (let i = 0; i < 5; i += 1) ids.push((await f.event()).id);
 
-    const res = await api.gql(LIST, {
+    const res = await api.gql<EventsData>(LIST, {
       orderBy: { id: "asc" },
       pageIndex: 1,
       pageSize: 2,
@@ -166,7 +169,7 @@ describe("events: pagination, sorting, filters", () => {
     ]);
     expect(res.data?.events?.totalCount).toBe(5);
 
-    const last = await api.gql(LIST, {
+    const last = await api.gql<EventsData>(LIST, {
       orderBy: { id: "asc" },
       pageIndex: 2,
       pageSize: 2,
@@ -184,13 +187,17 @@ describe("events: pagination, sorting, filters", () => {
     await f.event({ title: { de: "Charlie", en: "Alpha" } });
     await f.event({ title: { de: "Alpha", en: "Yankee" } });
 
-    const asc = await api.gql(LIST, { orderBy: { title_de: "asc" } });
+    const asc = await api.gql<EventsData>(LIST, {
+      orderBy: { title_de: "asc" },
+    });
     expect(asc.errors).toBeUndefined();
     expect(
       asc.data?.events?.events.map((e: { title: { de: string } }) => e.title.de)
     ).toEqual(["Alpha", "Bravo", "Charlie"]);
 
-    const desc = await api.gql(LIST, { orderBy: { title_de: "desc" } });
+    const desc = await api.gql<EventsData>(LIST, {
+      orderBy: { title_de: "desc" },
+    });
     expect(
       desc.data?.events?.events.map(
         (e: { title: { de: string } }) => e.title.de
@@ -247,7 +254,7 @@ describe("events: pagination, sorting, filters", () => {
       ],
     };
     const editor = await api.loginAs("editor");
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       EVENTS_INDEX_QUERY,
       { where, orderBy: { updatedAt: "desc" }, pageIndex: 0, pageSize: 30 },
       { as: editor }
@@ -276,7 +283,7 @@ describe("events: pagination, sorting, filters", () => {
       })),
     };
     const editor = await api.loginAs("editor");
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       EVENTS_INDEX_QUERY,
       { where, pageIndex: 0, pageSize: 30 },
       { as: editor }
@@ -291,11 +298,13 @@ describe("events: pagination, sorting, filters", () => {
     const f = getFactories();
     const ids = [(await f.event()).id, (await f.event()).id];
 
-    const countOnly = await api.gql("query { events { totalCount } }");
+    const countOnly = await api.gql<EventsData>(
+      "query { events { totalCount } }"
+    );
     expect(countOnly.errors).toBeUndefined();
     expect(countOnly.data?.events).toEqual({ totalCount: 2 });
 
-    const itemsOnly = await api.gql(
+    const itemsOnly = await api.gql<EventsData>(
       'query { events(orderBy: { id: "asc" }) { events { id } } }'
     );
     expect(itemsOnly.errors).toBeUndefined();
@@ -306,7 +315,7 @@ describe("events: pagination, sorting, filters", () => {
     expect(itemsOnly.data?.events).not.toHaveProperty("totalCount");
 
     // eventsSearchGQL (core) selects both: count and items agree
-    const both = await api.gql(eventsSearchGQL, { where: {} });
+    const both = await api.gql<EventsData>(eventsSearchGQL, { where: {} });
     expect(both.data?.events?.totalCount).toBe(2);
     expect(idsOf(both.data?.events?.events)).toEqual(ids);
   });
@@ -314,7 +323,7 @@ describe("events: pagination, sorting, filters", () => {
   it("E10 totalCount 0 returns an empty item list", async () => {
     const api = await startTestApi();
     await getFactories().event({ status: PublishStatus.DRAFT });
-    const res = await api.gql(LIST, {});
+    const res = await api.gql<EventsData>(LIST, {});
     expect(res.errors).toBeUndefined();
     expect(res.data?.events).toEqual({ totalCount: 0, events: [] });
   });
@@ -347,7 +356,7 @@ describe("events: relations", () => {
       locationIds: [pubLoc, draftLoc],
     });
 
-    const anon = await api.gql(EVENTS_WITH_RELATIONS_QUERY, {
+    const anon = await api.gql<EventsData>(EVENTS_WITH_RELATIONS_QUERY, {
       where: { id: ev.id },
     });
     expect(anon.errors).toBeUndefined();
@@ -372,7 +381,7 @@ describe("events: relations", () => {
     });
 
     const editor = await api.loginAs("editor");
-    const ed = await api.gql(
+    const ed = await api.gql<EventsData>(
       EVENTS_WITH_RELATIONS_QUERY,
       { where: { id: ev.id } },
       { as: editor }
@@ -427,7 +436,7 @@ describe("events: the public list leaves out past events", () => {
     const api = await startTestApi();
     const ids = await seed();
 
-    const res = await api.gql(LIST, {});
+    const res = await api.gql<EventsData>(LIST, {});
     expect(res.errors).toBeUndefined();
     const rows = idsOf(res.data?.events?.events);
     expect(new Set(rows)).toEqual(new Set([ids.today, ids.mixed]));
@@ -438,7 +447,7 @@ describe("events: the public list leaves out past events", () => {
     const api = await startTestApi();
     const ids = await seed();
 
-    const res = await api.gql(LIST, { where: WEBSITE_WHERE() });
+    const res = await api.gql<EventsData>(LIST, { where: WEBSITE_WHERE() });
     expect(res.errors).toBeUndefined();
     const rows = idsOf(res.data?.events?.events);
     expect(new Set(rows)).toEqual(new Set([ids.today, ids.mixed]));
@@ -454,7 +463,7 @@ describe("events: the public list leaves out past events", () => {
       { lastEventDate: { lt: new Date().toISOString() } },
       { AND: { id: ids.past } },
     ]) {
-      const res = await api.gql(LIST, { where });
+      const res = await api.gql<EventsData>(LIST, { where });
       expect(res.errors, JSON.stringify(where)).toBeUndefined();
       expect(
         idsOf(res.data?.events?.events),
@@ -469,7 +478,7 @@ describe("events: the public list leaves out past events", () => {
       const api = await startTestApi();
       await seed();
 
-      const res = await api.gql(LIST, { where });
+      const res = await api.gql<EventsData>(LIST, { where });
       expect({
         message: res.errors?.[0]?.message,
         code: res.errors?.[0]?.extensions?.code,
@@ -482,7 +491,7 @@ describe("events: the public list leaves out past events", () => {
     const ids = await seed();
 
     const editor = await api.loginAs("editor");
-    const res = await api.gql(LIST, {}, { as: editor });
+    const res = await api.gql<EventsData>(LIST, {}, { as: editor });
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.events?.events)).toEqual(
       expect.arrayContaining([ids.past, ids.today, ids.mixed, ids.undated])
@@ -499,7 +508,9 @@ describe("events: the public list leaves out past events", () => {
       dates: [{ day: berlinDay(-1) }],
     });
 
-    const res = await api.gql(EVENT_BY_SLUG_QUERY, { slug: "vergangen" });
+    const res = await api.gql<EventsData>(EVENT_BY_SLUG_QUERY, {
+      slug: "vergangen",
+    });
     expect(res.errors).toBeUndefined();
     expect(res.data?.event?.id).toBe(past.id);
   });
@@ -525,7 +536,7 @@ describe("events: the public list leaves out past events", () => {
       data: { lastEventDate: new Date(boundary.getTime() - 1) },
     });
 
-    const res = await api.gql(LIST, {});
+    const res = await api.gql<EventsData>(LIST, {});
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.events?.events)).toEqual([today.id]);
     expect(res.data?.events?.totalCount).toBe(1);

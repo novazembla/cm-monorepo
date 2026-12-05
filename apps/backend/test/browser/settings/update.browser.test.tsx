@@ -33,6 +33,7 @@ import {
   savedToasts,
   savedToastsAddedSince,
 } from "../events/fixtures";
+import { asRecorded } from "../../support/sent";
 
 const NO_MAP = { mapStyleUrl: "" };
 const MAPPED = { ...SETTINGS_TAX_MAPPING, accessibility: "13" };
@@ -70,7 +71,8 @@ const formLoaded = async () => {
 
 type SentSetting = { key: string; scope: string; value: unknown };
 const sentSettings = (r: ReturnType<typeof renderUpdate>) =>
-  r.apollo.lastCall("settingsUpdate")?.variables.data as SentSetting[];
+  asRecorded(r.apollo.lastCall("settingsUpdate"))?.variables
+    .data as SentSetting[];
 
 /** What an unchanged save of the fully mapped fixture sends, in the order of the field definitions. */
 const UNCHANGED: SentSetting[] = [

@@ -3,6 +3,8 @@
  * own place that is switched on without a full address and a point, keeps everything stored when it is
  * switched off, and takes place terms only from the taxonomies mapped for places.
  */
+import { expectData } from "../../support/graphql-result";
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { PublishStatus } from "@culturemap/core";
 import { startTestApi, type Session, type TestApi } from "../../support/api";
@@ -110,7 +112,7 @@ const create = async (
   slugDe: string,
   extra: Record<string, unknown>
 ) =>
-  api.gql(
+  api.gql<EventsData>(
     eventCreateMutationGQL,
     {
       data: { ...createPayload({ ownerId: editor.user.id, slugDe }), ...extra },
@@ -138,7 +140,7 @@ const update = async (
   id: number,
   extra: Record<string, unknown>
 ) =>
-  api.gql(
+  api.gql<EventsData>(
     eventUpdateMutationGQL,
     {
       id,
@@ -162,7 +164,7 @@ describe("event own place", () => {
       },
     });
     expect(res.errors).toBeUndefined();
-    const id = res.data?.eventCreate.id;
+    const id = expectData<EventsData>(res).eventCreate.id;
 
     const stored = await row(id);
     expect(stored).toMatchObject({
@@ -176,43 +178,49 @@ describe("event own place", () => {
       [terms.institution, terms.audience].sort()
     );
 
-    const read = await api.gql(READ_QUERY, { id }, { as: editor });
+    const read = await api.gql<EventsData>(READ_QUERY, { id }, { as: editor });
     expect(read.errors).toBeUndefined();
-    expect(read.data.event).toMatchObject({
+    expect(expectData<EventsData>(read).event).toMatchObject({
       hasOwnPlace: true,
       lat: POINT.lat,
       lng: POINT.lng,
       fullAddress: FULL,
     });
     expect(
-      read.data.event.placeTerms.map((t: { id: number }) => t.id).sort()
+      expectData<EventsData>(read)
+        .event.placeTerms.map((t: { id: number }) => t.id)
+        .sort()
     ).toEqual([terms.institution, terms.audience].sort());
 
-    const list = await api.gql(
+    const list = await api.gql<EventsData>(
       LIST_QUERY,
       { where: { id: id } },
       { as: editor }
     );
     expect(list.errors).toBeUndefined();
-    const item = list.data.events.events.find(
+    const item = expectData<EventsData>(list).events.events.find(
       (e: { id: number }) => e.id === id
     );
     expect(item).toMatchObject({ hasOwnPlace: true, lat: POINT.lat });
-    expect(item.placeTerms).toHaveLength(2);
+    expect(item?.placeTerms).toHaveLength(2);
   });
 
   it("an event without an own place reads hasOwnPlace false and no point", async () => {
     const { api, editor } = await setup();
     const event = await storedEvent(editor);
 
-    const read = await api.gql(READ_QUERY, { id: event.id }, { as: editor });
+    const read = await api.gql<EventsData>(
+      READ_QUERY,
+      { id: event.id },
+      { as: editor }
+    );
     expect(read.errors).toBeUndefined();
-    expect(read.data.event).toMatchObject({
+    expect(expectData<EventsData>(read).event).toMatchObject({
       hasOwnPlace: false,
       lat: null,
       lng: null,
     });
-    expect(read.data.event.placeTerms).toEqual([]);
+    expect(expectData<EventsData>(read).event.placeTerms).toEqual([]);
   });
 
   it("eventUpdate sets an own place on a stored event", async () => {
@@ -333,7 +341,9 @@ describe("event own place", () => {
       hasOwnPlace: false,
     });
     expect(created.errors).toBeUndefined();
-    expect(await row(created.data.eventCreate.id)).toMatchObject({
+    expect(
+      await row(expectData<EventsData>(created).eventCreate.id)
+    ).toMatchObject({
       hasOwnPlace: false,
       lat: null,
       lng: null,
@@ -383,7 +393,7 @@ describe("event own place", () => {
       placeTerms: { connect: [{ id: terms.organisation }] },
     });
     expect(created.errors).toBeUndefined();
-    const id = created.data.eventCreate.id;
+    const id = expectData<EventsData>(created).eventCreate.id;
 
     const off = await update(api, editor, id, { hasOwnPlace: false });
     expect(off.errors).toBeUndefined();
@@ -397,26 +407,36 @@ describe("event own place", () => {
     expect((await row(id))?.placeTerms.map((t) => t.id)).toEqual([
       terms.organisation,
     ]);
-    const readOff = await api.gql(READ_QUERY, { id }, { as: editor });
-    expect(readOff.data.event).toMatchObject({
+    const readOff = await api.gql<EventsData>(
+      READ_QUERY,
+      { id },
+      { as: editor }
+    );
+    expect(expectData<EventsData>(readOff).event).toMatchObject({
       hasOwnPlace: false,
       lat: POINT.lat,
       lng: POINT.lng,
       directions: DIRECTIONS,
     });
-    expect(readOff.data.event.placeTerms).toHaveLength(1);
+    expect(expectData<EventsData>(readOff).event.placeTerms).toHaveLength(1);
 
     const on = await update(api, editor, id, { hasOwnPlace: true });
     expect(on.errors).toBeUndefined();
-    const readOn = await api.gql(READ_QUERY, { id }, { as: editor });
-    expect(readOn.data.event).toMatchObject({
+    const readOn = await api.gql<EventsData>(
+      READ_QUERY,
+      { id },
+      { as: editor }
+    );
+    expect(expectData<EventsData>(readOn).event).toMatchObject({
       hasOwnPlace: true,
       lat: POINT.lat,
       lng: POINT.lng,
       fullAddress: FULL,
     });
     expect(
-      readOn.data.event.placeTerms.map((t: { id: number }) => t.id)
+      expectData<EventsData>(readOn).event.placeTerms.map(
+        (t: { id: number }) => t.id
+      )
     ).toEqual([terms.organisation]);
   });
 
@@ -436,7 +456,9 @@ describe("event own place", () => {
       hasOwnPlace: null,
     });
     expect(created.errors).toBeUndefined();
-    expect((await row(created.data.eventCreate.id))?.hasOwnPlace).toBe(false);
+    expect(
+      (await row(expectData<EventsData>(created).eventCreate.id))?.hasOwnPlace
+    ).toBe(false);
   });
 
   describe("place terms", () => {
@@ -666,7 +688,7 @@ describe("event own place", () => {
       { lng: 1 },
       { placeTerms: { connect: [{ id: terms.institution }] } },
     ]) {
-      const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+      const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
         data: {
           title: { de: "Vorschlag", en: "Suggestion" },
           slug: { de: "vorschlag", en: "suggestion" },

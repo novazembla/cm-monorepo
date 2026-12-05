@@ -8,6 +8,8 @@
  * lock (`blockedOnTourLock`), changes the stops in the held transaction, commits, and asserts.
  * A call that does not wait for the lock fails the "waiting" assertion.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ToursData } from "../tours-api/types";
 import { describe, expect, it } from "vitest";
 import { startTestApi, type GqlResult } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
@@ -55,22 +57,27 @@ describe("numbering after deletes", () => {
 
       for (const index of deleted)
         expect(
-          (await api.gql(DELETE_STOP, { id: stops[index] }, { as: editor }))
-            .errors
+          (
+            await api.gql<ToursData>(
+              DELETE_STOP,
+              { id: stops[index] },
+              { as: editor }
+            )
+          ).errors
         ).toBeUndefined();
 
       expect(await storedNumbers(tour.id)).toEqual(
         Object.fromEntries(remaining.map((id, k) => [id, k + 1]))
       );
 
-      const res = await api.gql(
+      const res = await api.gql<ToursData>(
         CREATE_STOP,
         { data: createPayload(tour.id, loc.id, "Neu") },
         { as: editor }
       );
 
       expect(res.errors).toBeUndefined();
-      const created = res.data.tourStopCreate;
+      const created = expectData<ToursData>(res).tourStopCreate;
       expect(await idsByNumber(tour.id)).toEqual([...remaining, created.id]);
       expect(created.number).toBe(remaining.length + 1);
       expect(Object.values(await storedNumbers(tour.id)).sort()).toEqual(
@@ -88,13 +95,14 @@ describe("numbering of creates", () => {
 
     const returned: Record<number, number> = {};
     for (const title of ["Erster", "Zweiter", "Dritter"]) {
-      const res = await api.gql(
+      const res = await api.gql<ToursData>(
         CREATE_STOP,
         { data: createPayload(tour.id, loc.id, title) },
         { as: editor }
       );
       expect(res.errors).toBeUndefined();
-      returned[res.data.tourStopCreate.id] = res.data.tourStopCreate.number;
+      returned[expectData<ToursData>(res).tourStopCreate.id] =
+        expectData<ToursData>(res).tourStopCreate.number;
     }
 
     expect(Object.values(returned)).toEqual([1, 2, 3]);
@@ -108,12 +116,12 @@ describe("numbering of creates", () => {
     const editor = await api.loginAs("editor");
 
     const lock = await holdTourLock(tour.id);
-    const resA = api.gql(
+    const resA = api.gql<ToursData>(
       CREATE_STOP,
       { data: createPayload(tour.id, loc.id, "A") },
       { as: editor }
     );
-    const resB = api.gql(
+    const resB = api.gql<ToursData>(
       CREATE_STOP,
       { data: createPayload(tour.id, loc.id, "B") },
       { as: editor }
@@ -136,8 +144,8 @@ describe("numbering of creates", () => {
     expect(stops.map((id) => numbers[id])).toEqual([1, 2, 3]);
     expect(
       [
-        numbers[a.data.tourStopCreate.id],
-        numbers[b.data.tourStopCreate.id],
+        numbers[expectData<ToursData>(a).tourStopCreate.id],
+        numbers[expectData<ToursData>(b).tourStopCreate.id],
       ].sort()
     ).toEqual([4, 5]);
   });
@@ -149,7 +157,10 @@ describe("numbering of creates", () => {
     expect(a.errors).toBeUndefined();
     expect(b.errors).toBeUndefined();
     const numbers = await storedNumbers(tour.id);
-    const created = [a.data.tourStopCreate, b.data.tourStopCreate];
+    const created = [
+      expectData<ToursData>(a).tourStopCreate,
+      expectData<ToursData>(b).tourStopCreate,
+    ];
     expect(created.map((s) => ({ id: s.id, number: s.number }))).toEqual(
       created.map((s) => ({ id: s.id, number: numbers[s.id] }))
     );
@@ -170,7 +181,7 @@ describe("numbering of creates", () => {
 
     let res: GqlResult;
     try {
-      res = await api.gql(
+      res = await api.gql<ToursData>(
         CREATE_STOP,
         { data: createPayload(tour.id, loc.id, "Neu") },
         { as: editor }
@@ -212,7 +223,7 @@ describe("a reorder racing a create or a delete", () => {
     const editor = await api.loginAs("editor");
 
     const lock = await reorderWhileWaiting(stops, tour.id);
-    const create = api.gql(
+    const create = api.gql<ToursData>(
       CREATE_STOP,
       { data: createPayload(tour.id, loc.id, "Neu") },
       { as: editor }
@@ -227,7 +238,7 @@ describe("a reorder racing a create or a delete", () => {
       [c]: 1,
       [b]: 2,
       [a]: 3,
-      [created.data.tourStopCreate.id]: 4,
+      [expectData<ToursData>(created).tourStopCreate.id]: 4,
     });
   });
 
@@ -238,7 +249,7 @@ describe("a reorder racing a create or a delete", () => {
     const editor = await api.loginAs("editor");
 
     const lock = await reorderWhileWaiting(stops, tour.id);
-    const del = api.gql(DELETE_STOP, { id: b }, { as: editor });
+    const del = api.gql<ToursData>(DELETE_STOP, { id: b }, { as: editor });
     const waiting = await blockedOnTourLock(1);
     await lock.release();
     const res = await del;
@@ -256,7 +267,7 @@ describe("a reorder racing a create or a delete", () => {
 
     const lock = await holdTourLock(tour.id);
     await lock.tx.tourStop.update({ where: { id: a }, data: { number: 9 } });
-    const reorder = api.gql(
+    const reorder = api.gql<ToursData>(
       REORDER,
       {
         id: tour.id,

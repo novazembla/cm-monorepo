@@ -272,7 +272,7 @@ describe("Locations Update: load and submit", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).socialMedia).toEqual({
+    expect(lastUpdateData(r)?.socialMedia).toEqual({
       website: "https://example.org",
       facebook: "",
       bluesky: "https://bsky.app/profile/neu.bsky.social",
@@ -288,7 +288,9 @@ describe("Locations Update: load and submit", () => {
 
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("locationUpdate")).toBeDefined();
-    expect(Object.keys(lastUpdateData(r))).not.toContain("heroImage");
+    expect(
+      Object.keys(present(lastUpdateData(r), "the locationUpdate data"))
+    ).not.toContain("heroImage");
   });
 
   it.each([
@@ -304,7 +306,7 @@ describe("Locations Update: load and submit", () => {
       await updateButton().click();
 
       await expect.poll(() => lastUpdateData(r)).toBeDefined();
-      expect(lastUpdateData(r).agency).toBeNull();
+      expect(lastUpdateData(r)?.agency).toBeNull();
       await expect
         .element(page.getByText("must be of the type"))
         .not.toBeInTheDocument();
@@ -319,7 +321,7 @@ describe("Locations Update: load and submit", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).agency).toBeNull();
+    expect(lastUpdateData(r)?.agency).toBeNull();
   });
 
   it("a changed primary term is sent as primaryTerms and added to the terms (L-UI8)", async () => {
@@ -335,7 +337,7 @@ describe("Locations Update: load and submit", () => {
     await expect
       .poll(() => lastUpdateData(r)?.primaryTerms)
       .toEqual({ set: [{ id: 102 }] });
-    expect(lastUpdateData(r).terms).toEqual({
+    expect(lastUpdateData(r)?.terms).toEqual({
       set: [{ id: 101 }, { id: 111 }, { id: 102 }],
     });
   });
@@ -355,8 +357,8 @@ describe("Locations Update: load and submit", () => {
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    expect(lastUpdateData(r).lat).toBeCloseTo(52.5301, 6);
-    expect(lastUpdateData(r).lng).toBeCloseTo(13.4102, 6);
+    expect(lastUpdateData(r)?.lat).toBeCloseTo(52.5301, 6);
+    expect(lastUpdateData(r)?.lng).toBeCloseTo(13.4102, 6);
   });
 });
 
@@ -538,7 +540,7 @@ describe("Locations Update: geocoding alternatives and taxonomies", () => {
 
     await updateButton().click();
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
-    const sent = lastUpdateData(r).geoCodingInfo;
+    const sent = lastUpdateData(r)?.geoCodingInfo;
     // the screen sends the string "{}" today; what matters is that no alternatives are left
     expect(typeof sent === "string" ? JSON.parse(sent) : sent).toEqual({});
   });

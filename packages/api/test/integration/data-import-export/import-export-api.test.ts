@@ -8,6 +8,8 @@
  * What the other files of this directory pin (the flows, the owner rules, the file delete) is not repeated
  * here; the export total is pinned by the IO-2 test of `data-export-api.test.ts`.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ImportExportData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import type { Session } from "../../support/api";
@@ -192,12 +194,12 @@ describe("imports: answers", () => {
       ownerId: editor.user.id,
     });
 
-    const one = await api.gql(
+    const one = await api.gql<ImportExportData>(
       IMPORTS,
       { where: { type: "event", id: importId } },
       { as: editor }
     );
-    const page = await api.gql(
+    const page = await api.gql<ImportExportData>(
       IMPORTS,
       { where: { type: "event" }, orderBy: { id: "asc" } },
       { as: editor }
@@ -212,8 +214,10 @@ describe("imports: answers", () => {
       },
     });
     // the list does not include the file, the single read does
-    expect(page.data.dataImports.totalCount).toBe(3);
-    expect(page.data.dataImports.dataImports).toHaveLength(2);
+    expect(expectData<ImportExportData>(page).dataImports.totalCount).toBe(3);
+    expect(
+      expectData<ImportExportData>(page).dataImports.dataImports
+    ).toHaveLength(2);
   });
 
   it("dataImports answers the total alone, an empty page for no match", async () => {
@@ -221,12 +225,12 @@ describe("imports: answers", () => {
     const editor = await api.loginAs("editor");
     await fullImport(editor.user.id);
 
-    const total = await api.gql(
+    const total = await api.gql<ImportExportData>(
       `query { dataImports(where: { type: "event" }) { totalCount } }`,
       {},
       { as: editor }
     );
-    const none = await api.gql(
+    const none = await api.gql<ImportExportData>(
       IMPORTS,
       { where: { type: "event", id: 999999 } },
       { as: editor }
@@ -247,7 +251,11 @@ describe("imports: answers", () => {
     const editor = await api.loginAs("editor");
     const { importId, fileId } = await fullImport(editor.user.id);
 
-    const res = await api.gql(IMPORT_READ, { id: importId }, { as: editor });
+    const res = await api.gql<ImportExportData>(
+      IMPORT_READ,
+      { id: importId },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({
@@ -259,7 +267,7 @@ describe("imports: answers", () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       IMPORT_CREATE,
       { data: importInput({ log: [], mapping: MAPPING }) },
       { as: editor }
@@ -268,11 +276,11 @@ describe("imports: answers", () => {
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({
       dataImportCreate: importAnswer(
-        await importRow(res.data.dataImportCreate.id),
+        await importRow(expectData<ImportExportData>(res).dataImportCreate.id),
         null
       ),
     });
-    expect(res.data.dataImportCreate).toMatchObject({
+    expect(expectData<ImportExportData>(res).dataImportCreate).toMatchObject({
       title: "Char import",
       lang: "de",
       status: DataImportStatus.CREATED,
@@ -285,7 +293,7 @@ describe("imports: answers", () => {
     const editor = await api.loginAs("editor");
     const { importId } = await fullImport(editor.user.id);
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       IMPORT_UPDATE,
       {
         id: importId,
@@ -303,7 +311,7 @@ describe("imports: answers", () => {
     expect(res.data).toEqual({
       dataImportUpdate: importAnswer(await importRow(importId), null),
     });
-    expect(res.data.dataImportUpdate).toMatchObject({
+    expect(expectData<ImportExportData>(res).dataImportUpdate).toMatchObject({
       title: "Neu",
       status: DataImportStatus.PROCESS,
     });
@@ -318,12 +326,16 @@ describe("imports: answers", () => {
       ownerId: editor.user.id,
     });
 
-    const file = await api.gql(
+    const file = await api.gql<ImportExportData>(
       IMPORT_FILE_DELETE,
       { id: fileId },
       { as: editor }
     );
-    const imp = await api.gql(IMPORT_DELETE, { id: other.id }, { as: editor });
+    const imp = await api.gql<ImportExportData>(
+      IMPORT_DELETE,
+      { id: other.id },
+      { as: editor }
+    );
 
     expect(file.errors).toBeUndefined();
     expect(file.data).toEqual({ dataImportFileDelete: { result: true } });
@@ -359,7 +371,7 @@ describe("imports: who is refused", () => {
         ["refresh-only", { cookie: editor.refreshCookie }, REFRESH],
         ["contributor", { as: contributor }, FORBIDDEN],
       ] as const) {
-        const res = await api.gql(doc, vars, opts);
+        const res = await api.gql<ImportExportData>(doc, vars, opts);
         expect(res.errors, `${name} ${who}`).toEqual(errors);
         expect(res.data, `${name} ${who}`).toEqual(
           nullable ? { [name]: null } : null
@@ -385,12 +397,12 @@ describe("exports: answers", () => {
     });
 
     // without the total: how the total is counted is a known bug and not asserted here
-    const one = await api.gql(
+    const one = await api.gql<ImportExportData>(
       EXPORTS.replace("totalCount ", ""),
       { where: { type: "event", id: exportId } },
       { as: editor }
     );
-    const page = await api.gql(
+    const page = await api.gql<ImportExportData>(
       EXPORTS,
       { where: { type: "event" }, orderBy: { id: "asc" } },
       { as: editor }
@@ -403,7 +415,9 @@ describe("exports: answers", () => {
         dataExports: [exportAnswer(await exportRow(exportId), null)],
       },
     });
-    expect(page.data.dataExports.dataExports).toHaveLength(2);
+    expect(
+      expectData<ImportExportData>(page).dataExports.dataExports
+    ).toHaveLength(2);
   });
 
   it("dataExports answers the total alone", async () => {
@@ -411,7 +425,7 @@ describe("exports: answers", () => {
     const editor = await api.loginAs("editor");
     await fullExport(editor.user.id);
 
-    const total = await api.gql(
+    const total = await api.gql<ImportExportData>(
       `query { dataExports(where: { type: "event" }) { totalCount } }`,
       {},
       { as: editor }
@@ -425,7 +439,11 @@ describe("exports: answers", () => {
     const editor = await api.loginAs("editor");
     const { exportId, fileId } = await fullExport(editor.user.id);
 
-    const res = await api.gql(EXPORT_READ, { id: exportId }, { as: editor });
+    const res = await api.gql<ImportExportData>(
+      EXPORT_READ,
+      { id: exportId },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({
@@ -437,7 +455,7 @@ describe("exports: answers", () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       EXPORT_CREATE,
       { data: exportInput() },
       { as: editor }
@@ -446,11 +464,11 @@ describe("exports: answers", () => {
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({
       dataExportCreate: exportAnswer(
-        await exportRow(res.data.dataExportCreate.id),
+        await exportRow(expectData<ImportExportData>(res).dataExportCreate.id),
         null
       ),
     });
-    expect(res.data.dataExportCreate).toMatchObject({
+    expect(expectData<ImportExportData>(res).dataExportCreate).toMatchObject({
       title: "Char export",
       lang: "de",
       type: "event",
@@ -463,7 +481,11 @@ describe("exports: answers", () => {
     const editor = await api.loginAs("editor");
     const { exportId } = await fullExport(editor.user.id);
 
-    const res = await api.gql(EXPORT_DELETE, { id: exportId }, { as: editor });
+    const res = await api.gql<ImportExportData>(
+      EXPORT_DELETE,
+      { id: exportId },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({ dataExportDelete: { result: true } });
@@ -488,7 +510,7 @@ describe("exports: who is refused", () => {
         ["anonymous", {}, FORBIDDEN],
         ["refresh-only", { cookie: editor.refreshCookie }, REFRESH],
       ] as const) {
-        const res = await api.gql(doc, vars, opts);
+        const res = await api.gql<ImportExportData>(doc, vars, opts);
         expect(res.errors, `${name} ${who}`).toEqual(errors);
         expect(res.data, `${name} ${who}`).toEqual(
           nullable ? { [name]: null } : null
@@ -505,22 +527,22 @@ describe("exports: who is refused", () => {
     const { exportId } = await fullExport(editor.id);
     const before = await snapshot();
 
-    const read = await api.gql(
+    const read = await api.gql<ImportExportData>(
       EXPORT_READ,
       { id: exportId },
       { as: contributor }
     );
-    const del = await api.gql(
+    const del = await api.gql<ImportExportData>(
       EXPORT_DELETE,
       { id: exportId },
       { as: contributor }
     );
-    const unknown = await api.gql(
+    const unknown = await api.gql<ImportExportData>(
       EXPORT_READ,
       { id: 999999 },
       { as: contributor }
     );
-    const unknownDelete = await api.gql(
+    const unknownDelete = await api.gql<ImportExportData>(
       EXPORT_DELETE,
       { id: 999999 },
       { as: contributor }

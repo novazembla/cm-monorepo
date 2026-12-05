@@ -19,6 +19,7 @@ import {
   renderEventUpdate as renderUpdate,
 } from "./screens";
 import { BUG_ASSERT, button, hasStar, messageAt, textbox } from "./helpers";
+import { sentVariables } from "../../support/sent";
 
 const WRITE_ERROR =
   "Something went wrong and the needed information could not be processed. Please try again later";
@@ -156,11 +157,11 @@ describe("Events: CSV import", () => {
           data: {
             dataImportUpdate: {
               id: v.id,
-              title: v.data.title,
+              title: sentVariables(v).data.title,
               log: [],
               errors: [],
               mapping: [],
-              status: v.data.status,
+              status: sentVariables(v).data.status,
             },
           },
         }),

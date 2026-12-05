@@ -19,12 +19,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+interface SearchData {
+  quickSearch?: {
+    module: string;
+    items: { id: number }[];
+    totalCount?: number;
+  }[];
+}
+
 describe("quickSearch", () => {
   it("finds published events by a word of the title", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ title: "Orgelnacht" });
 
-    const res = await api.gql(QUICK_SEARCH, {
+    const res = await api.gql<SearchData>(QUICK_SEARCH, {
       search: "orgelnacht",
       lang: "de",
       modules: ["event"],
@@ -40,7 +48,7 @@ describe("quickSearch", () => {
     const api = await startTestApi();
     await getFactories().event({ title: "Orgelnacht" });
 
-    const res = await api.gql(QUICK_SEARCH, {
+    const res = await api.gql<SearchData>(QUICK_SEARCH, {
       search: "orgelnacht",
       lang: "xx",
       modules: ["event"],
@@ -67,7 +75,7 @@ describe("quickSearch", () => {
     });
     await f.event({ title: "Sommerfest Theater", termIds: [theater.id] });
 
-    const res = await api.gql(QUICK_SEARCH, {
+    const res = await api.gql<SearchData>(QUICK_SEARCH, {
       search: "sommerfest",
       lang: "de",
       modules: ["event"],

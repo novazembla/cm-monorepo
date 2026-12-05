@@ -49,7 +49,7 @@ describe("tourReorderTourStops", () => {
     const { api, tour, stops, editor } = await tourWithStops(2);
     const [a, b] = stops;
 
-    const res = await api.gql(
+    const res = await api.gql<{ tourReorderTourStops: { id: number } }>(
       REORDER,
       {
         id: tour.id,

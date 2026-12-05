@@ -49,7 +49,7 @@ export const feedEventId = (e: { meta: unknown }): number =>
 export const lastUpdateOf = (e: { meta: unknown }): string | undefined =>
   (e.meta as { lastUpdate?: string }).lastUpdate;
 
-export const META = loadBerlinMeta();
+export const META = loadBerlinMeta() as { recordedAt: string };
 /** Recorded day in Berlin, "YYYY-MM-DD". */
 export const DAY: string = toBerlinDay(new Date(META.recordedAt));
 /** Recorded day at a Berlin wall time ("HH:MM"). */
@@ -69,7 +69,7 @@ export const role = (name: string): number => {
   return v;
 };
 
-export const base = (): BerlinFeed => loadBerlinBase();
+export const base = (): BerlinFeed => loadBerlinBase() as BerlinFeed;
 
 /** importedEventHash exactly as the script computes it (`object-hash({ id: event_id })`). */
 export const eventHash = (eventId: number | string): string =>

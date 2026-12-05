@@ -9,9 +9,15 @@
  * - a variable with a default in the operation (`$ps: Int = 3`) and not sent: the default, 3 rows,
  *   and the sent value when one is sent.
  */
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
+
+type PageData = Record<
+  string,
+  { totalCount?: number } & Record<string, unknown>
+>;
 
 // the first call of a file decides the site config
 const startApi = () => startTestApi({ config: { defaultPageSize: 2 } });
@@ -29,8 +35,7 @@ async function seeded(kind: (typeof KINDS)[number]) {
 }
 
 describe.each(KINDS)("$root: page size", (kind) => {
-  const rows = (res: { data: Record<string, Record<string, unknown>> }) =>
-    res.data[kind.root][kind.root];
+  const rows = (data: PageData) => data[kind.root][kind.root];
 
   it("a pageSize written into the document is used", async () => {
     const { api, as } = await seeded(kind);
@@ -42,8 +47,9 @@ describe.each(KINDS)("$root: page size", (kind) => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data[kind.root].totalCount).toBe(5);
-    expect(rows(res)).toHaveLength(3);
+    const resData = expectData<PageData>(res);
+    expect(resData[kind.root].totalCount).toBe(5);
+    expect(rows(resData)).toHaveLength(3);
   });
 
   it("no pageSize uses the configured page size", async () => {
@@ -56,8 +62,9 @@ describe.each(KINDS)("$root: page size", (kind) => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data[kind.root].totalCount).toBe(5);
-    expect(rows(res)).toHaveLength(2);
+    const resData = expectData<PageData>(res);
+    expect(resData[kind.root].totalCount).toBe(5);
+    expect(rows(resData)).toHaveLength(2);
   });
 
   it("a variable that is sent is used", async () => {
@@ -70,7 +77,8 @@ describe.each(KINDS)("$root: page size", (kind) => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(rows(res)).toHaveLength(4);
+    const resData = expectData<PageData>(res);
+    expect(rows(resData)).toHaveLength(4);
   });
 
   it("a variable that is declared and not sent uses the configured page size", async () => {
@@ -83,8 +91,9 @@ describe.each(KINDS)("$root: page size", (kind) => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data[kind.root].totalCount).toBe(5);
-    expect(rows(res)).toHaveLength(2);
+    const resData = expectData<PageData>(res);
+    expect(resData[kind.root].totalCount).toBe(5);
+    expect(rows(resData)).toHaveLength(2);
   });
 
   it("a variable with a default in the operation that is not sent uses that default", async () => {
@@ -97,7 +106,8 @@ describe.each(KINDS)("$root: page size", (kind) => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(rows(res)).toHaveLength(3);
+    const resData = expectData<PageData>(res);
+    expect(rows(resData)).toHaveLength(3);
   });
 
   it("a variable with a default in the operation that is sent uses the sent value", async () => {
@@ -110,6 +120,7 @@ describe.each(KINDS)("$root: page size", (kind) => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(rows(res)).toHaveLength(4);
+    const resData = expectData<PageData>(res);
+    expect(rows(resData)).toHaveLength(4);
   });
 });

@@ -3,6 +3,8 @@
  * Q14: imports are for editors and above; contributors have no import access.
  * Documents: the @culturemap/core documents the admin SPA uses.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ImportExportData } from "./types";
 import { describe, expect, it } from "vitest";
 import {
   dataImportCreateMutationGQL,
@@ -30,7 +32,7 @@ describe("dataImportCreate", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportCreateMutationGQL,
       { data: createInput() },
       { as: editor }
@@ -54,7 +56,7 @@ describe("dataImportCreate", () => {
     const api = await startTestApi();
     const user = await api.loginAs("user");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportCreateMutationGQL,
       { data: createInput() },
       { as: user }
@@ -69,7 +71,7 @@ describe("dataImportCreate", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportCreateMutationGQL,
       { data: createInput() },
       { as: contributor }
@@ -108,7 +110,7 @@ describe("dataImports / dataImportRead", () => {
     const editor = await api.loginAs("editor");
     const s = await seedImports();
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       importsQueryGQL,
       { where: { type: "event" }, pageIndex: 0, pageSize: 50 },
       { as: editor }
@@ -128,7 +130,7 @@ describe("dataImports / dataImportRead", () => {
     const contributor = await api.loginAs("contributor");
     await seedImports();
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       importsQueryGQL,
       { where: { type: "event" } },
       { as: contributor }
@@ -143,12 +145,16 @@ describe("dataImports / dataImportRead", () => {
     const editor = await api.loginAs("editor");
     await seedImports();
 
-    const noType = await api.gql(
+    const noType = await api.gql<ImportExportData>(
       importsQueryGQL,
       { where: { status: DataImportStatus.CREATED } },
       { as: editor }
     );
-    const noWhere = await api.gql(importsQueryGQL, {}, { as: editor });
+    const noWhere = await api.gql<ImportExportData>(
+      importsQueryGQL,
+      {},
+      { as: editor }
+    );
 
     for (const res of [noType, noWhere]) {
       expect(res.errors?.length ?? 0).toBeGreaterThan(0);
@@ -174,12 +180,12 @@ describe("dataImports / dataImportRead", () => {
       fileId: file.id,
     });
 
-    const r1 = await api.gql(
+    const r1 = await api.gql<ImportExportData>(
       dataImportReadQueryGQL,
       { id: own.id, type: "event" },
       { as: editor }
     );
-    const r2 = await api.gql(
+    const r2 = await api.gql<ImportExportData>(
       dataImportReadQueryGQL,
       { id: foreign.id, type: "event" },
       { as: editor }
@@ -205,12 +211,12 @@ describe("dataImports / dataImportRead", () => {
       ownerId: getBaseline().users.editor.id,
     });
 
-    const rOwn = await api.gql(
+    const rOwn = await api.gql<ImportExportData>(
       dataImportReadQueryGQL,
       { id: own.id, type: "event" },
       { as: contributor }
     );
-    const rForeign = await api.gql(
+    const rForeign = await api.gql<ImportExportData>(
       dataImportReadQueryGQL,
       { id: foreign.id, type: "event" },
       { as: contributor }
@@ -253,7 +259,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
       },
     ];
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportUpdateMutationGQL,
       {
         id: imp.id,
@@ -285,15 +291,15 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
   it("dataImportUpdate with mapping, log, errors and warnings set to null saves the import and stores SQL NULL", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
-    const created = await api.gql(
+    const created = await api.gql<ImportExportData>(
       dataImportCreateMutationGQL,
       { data: createInput() },
       { as: editor }
     );
     expect(created.errors).toBeUndefined();
-    const id: number = created.data?.dataImportCreate?.id;
+    const id = expectData<ImportExportData>(created).dataImportCreate.id;
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportUpdateMutationGQL,
       {
         id,
@@ -352,7 +358,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
       data: { log: ["Parsed first 1 rows"], warnings: ["w"], errors: ["e"] },
     });
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportFileDeleteMutationGQL,
       { id: file.id, type: "event" },
       { as: editor }
@@ -403,7 +409,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
     expect(contributorsImport.id).toBe(file.id);
     const before = await importState(editorsImport.id);
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataImportFileDeleteMutationGQL,
       { id: file.id, type: "event" },
       { as: contributor }
@@ -435,7 +441,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
       fileId: file.id,
     });
 
-    const rBusy = await api.gql(
+    const rBusy = await api.gql<ImportExportData>(
       dataImportDeleteMutationGQL,
       { id: processing.id, type: "event" },
       { as: editor }
@@ -446,7 +452,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
       status: DataImportStatus.PROCESSING,
     });
 
-    const rDone = await api.gql(
+    const rDone = await api.gql<ImportExportData>(
       dataImportDeleteMutationGQL,
       { id: done.id, type: "event" },
       { as: editor }

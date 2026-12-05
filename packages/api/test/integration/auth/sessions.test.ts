@@ -9,6 +9,7 @@
  * releases the hold first. Today the operation answers at once, so the fallback never decides
  * the outcome.
  */
+import type { ProfileReadData, ResultData } from "./types";
 import { describe, expect, it, vi } from "vitest";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi, type Session, type TestApi } from "../../support/api";
@@ -129,7 +130,7 @@ describe("logout and password reset token delete", () => {
     const api = await startTestApi();
     const s = await orderedLogin(api, "editor");
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
-    const out = api.gql(
+    const out = api.gql<ResultData<"authLogout">>(
       AUTH_LOGOUT,
       { userId: s.user.id },
       { token: s.accessToken, cookie: s.refreshCookie }
@@ -144,7 +145,7 @@ describe("logout and password reset token delete", () => {
     const api = await startTestApi();
     const s = await orderedLogin(api, "editor");
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
-    const out = api.gql(
+    const out = api.gql<ResultData<"authLogout">>(
       AUTH_LOGOUT,
       { userId: s.user.id },
       { token: s.accessToken, cookie: s.refreshCookie }
@@ -165,19 +166,25 @@ describe("logout and password reset token delete", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const s = await orderedLogin(api, "editor");
-    const req = await api.gql(AUTH_PASSWORD_REQUEST, {
-      scope: "backend",
-      email: editor.email,
-    });
+    const req = await api.gql<ResultData<"authPasswordRequest">>(
+      AUTH_PASSWORD_REQUEST,
+      {
+        scope: "backend",
+        email: editor.email,
+      }
+    );
     expect(req.data?.authPasswordRequest?.result).toBe(true);
     const row = expectFound(await resetTokenOf(editor.id), "row");
     expect(row?.token).toBeTruthy();
 
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
-    const reset = api.gql(AUTH_PASSWORD_RESET, {
-      password: "a-new-password-1",
-      token: row.token,
-    });
+    const reset = api.gql<ResultData<"authPasswordReset">>(
+      AUTH_PASSWORD_RESET,
+      {
+        password: "a-new-password-1",
+        token: row.token,
+      }
+    );
     await hold.reached;
     if (!(await settlesWithin(reset, FALLBACK_MS))) {
       hold.release();
@@ -197,22 +204,25 @@ describe("password reset and tokens issued before", () => {
     const editor = getBaseline().users.editor;
     const s = await orderedLogin(api, "editor");
     const read = () =>
-      api.gql(
+      api.gql<ProfileReadData>(
         PROFILE_READ,
         { scope: "backend", id: editor.id },
         { token: s.accessToken }
       );
     expect((await read()).data?.userProfileRead?.id).toBe(editor.id); // premise: the token works before the reset
 
-    await api.gql(AUTH_PASSWORD_REQUEST, {
+    await api.gql<ResultData<"authPasswordRequest">>(AUTH_PASSWORD_REQUEST, {
       scope: "backend",
       email: editor.email,
     });
     const row = expectFound(await resetTokenOf(editor.id), "row");
-    const reset = await api.gql(AUTH_PASSWORD_RESET, {
-      password: "a-new-password-1",
-      token: row.token,
-    });
+    const reset = await api.gql<ResultData<"authPasswordReset">>(
+      AUTH_PASSWORD_RESET,
+      {
+        password: "a-new-password-1",
+        token: row.token,
+      }
+    );
     expect(reset.data?.authPasswordReset?.result).toBe(true);
 
     expect((await read()).data?.userProfileRead ?? null).toBeNull();

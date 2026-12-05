@@ -2,6 +2,8 @@
  * `tour` (single): the Update.tsx screen query, lookup by slug, owner and status rules, the
  * multilingual fields and the stored path.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ToursData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -62,13 +64,13 @@ describe("tour: single record", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       TOUR_UPDATE_SCREEN_QUERY,
       { id: tour.id },
       { as: editor }
     );
     expect(res.errors).toBeUndefined();
-    const t = res.data?.tour;
+    const t = expectData<ToursData>(res).tour;
     expect(t).toMatchObject({
       id: tour.id,
       ownerId: base.users.contributor.id,
@@ -123,12 +125,14 @@ describe("tour: single record", () => {
     });
     await f.tour({ status: DRAFT, slug: { de: "entwurf", en: "draft-walk" } });
 
-    const byDe = await api.gql(TOUR_BY_SLUG_QUERY, { slug: "rundgang-mitte" });
+    const byDe = await api.gql<ToursData>(TOUR_BY_SLUG_QUERY, {
+      slug: "rundgang-mitte",
+    });
     expect(byDe.errors).toBeUndefined();
     expect(byDe.data?.tour?.id).toBe(pub.id);
 
     for (const slug of ["entwurf", "draft-walk"]) {
-      const draft = await api.gql(TOUR_BY_SLUG_QUERY, { slug });
+      const draft = await api.gql<ToursData>(TOUR_BY_SLUG_QUERY, { slug });
       expect(draft.errors?.[0]?.message).toBe("Not found");
       expect(draft.data ?? null).toBeNull();
     }
@@ -150,12 +154,16 @@ describe("tour: single record", () => {
     const contributor = await api.loginAs("contributor");
 
     for (const id of [foreign.id, foreignPublished.id]) {
-      const res = await api.gql(TOUR_FIELDS_QUERY, { id }, { as: contributor });
+      const res = await api.gql<ToursData>(
+        TOUR_FIELDS_QUERY,
+        { id },
+        { as: contributor }
+      );
       expect(res.errors?.[0]?.message).toBe("Not found");
       expect(res.data ?? null).toBeNull();
     }
 
-    const own = await api.gql(
+    const own = await api.gql<ToursData>(
       TOUR_FIELDS_QUERY,
       { id: trashed.id },
       { as: contributor }
@@ -187,7 +195,7 @@ describe("tour: single record", () => {
     };
     const bare = await f.tour();
     const editor = await api.loginAs("editor");
-    const saved = await api.gql(
+    const saved = await api.gql<ToursData>(
       TOUR_UPDATE,
       {
         id: bare.id,
@@ -197,7 +205,7 @@ describe("tour: single record", () => {
     );
     expect(saved.errors).toBeUndefined();
 
-    const res = await api.gql(TOUR_FIELDS_QUERY, { id: tour.id });
+    const res = await api.gql<ToursData>(TOUR_FIELDS_QUERY, { id: tour.id });
     expect(res.errors).toBeUndefined();
     expect(res.data?.tour).toEqual({
       id: tour.id,
@@ -213,7 +221,9 @@ describe("tour: single record", () => {
       path: TOUR_PATH,
     });
 
-    const bareRes = await api.gql(TOUR_FIELDS_QUERY, { id: bare.id });
+    const bareRes = await api.gql<ToursData>(TOUR_FIELDS_QUERY, {
+      id: bare.id,
+    });
     expect(bareRes.errors).toBeUndefined();
     expect(bareRes.data?.tour?.path).toEqual(line);
     expect(
@@ -259,23 +269,25 @@ describe("tour: the stops of a tour carry their location id and the stop count f
       const as = caller === "editor" ? await api.loginAs("editor") : undefined;
       const opts = as ? { as } : undefined;
 
-      const stops = await api.gql(
+      const stops = await api.gql<ToursData>(
         `query ($id: Int) { tour(id: $id) { tourStops { locationId } } }`,
         { id: tour.id },
         opts
       );
-      const count = await api.gql(
+      const count = await api.gql<ToursData>(
         `query ($id: Int) { tour(id: $id) { tourStopCount } }`,
         { id: tour.id },
         opts
       );
 
       expect(stops.errors).toBeUndefined();
-      expect(stops.data.tour.tourStops).toEqual(
+      expect(expectData<ToursData>(stops).tour.tourStops).toEqual(
         visible.map((k) => ({ locationId: places[k].id }))
       );
       expect(count.errors).toBeUndefined();
-      expect(count.data.tour.tourStopCount).toBe(visible.length);
+      expect(expectData<ToursData>(count).tour.tourStopCount).toBe(
+        visible.length
+      );
     }
   );
 
@@ -286,14 +298,14 @@ describe("tour: the stops of a tour carry their location id and the stop count f
       const { tour, places } = await tourWithDraftLocationStop();
       const as = caller === "editor" ? await api.loginAs("editor") : undefined;
 
-      const res = await api.gql(
+      const res = await api.gql<ToursData>(
         `query ($where: JSON) { tours(where: $where) { tours { tourStops { locationId } } } }`,
         { where: { id: tour.id } },
         as ? { as } : undefined
       );
 
       expect(res.errors).toBeUndefined();
-      expect(res.data.tours.tours[0].tourStops).toEqual(
+      expect(expectData<ToursData>(res).tours.tours[0].tourStops).toEqual(
         visible.map((k) => ({ locationId: places[k].id }))
       );
     }
@@ -313,22 +325,24 @@ describe("tour: the stops of a tour carry their location id and the stop count f
       { id: stops[0], number: 3 },
     ];
 
-    const withStops = await api.gql(
+    const withStops = await api.gql<ToursData>(
       mutation("tourStops { locationId }"),
       { id: tour.id, data },
       { as: editor }
     );
-    const countOnly = await api.gql(
+    const countOnly = await api.gql<ToursData>(
       mutation("tourStopCount"),
       { id: tour.id, data },
       { as: editor }
     );
 
     expect(withStops.errors).toBeUndefined();
-    expect(withStops.data.tourReorderTourStops.tourStops).toEqual(
-      [2, 1, 0].map((k) => ({ locationId: places[k].id }))
-    );
+    expect(
+      expectData<ToursData>(withStops).tourReorderTourStops.tourStops
+    ).toEqual([2, 1, 0].map((k) => ({ locationId: places[k].id })));
     expect(countOnly.errors).toBeUndefined();
-    expect(countOnly.data.tourReorderTourStops.tourStopCount).toBe(3);
+    expect(
+      expectData<ToursData>(countOnly).tourReorderTourStops.tourStopCount
+    ).toBe(3);
   });
 });

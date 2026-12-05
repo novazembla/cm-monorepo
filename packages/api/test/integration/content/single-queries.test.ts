@@ -32,7 +32,7 @@ describe("tour without arguments", () => {
     await contentTour();
     await contentTour();
 
-    const res = await api.gql("query { tour { id } }");
+    const res = await api.gql<{ tour?: unknown }>("query { tour { id } }");
     expect(res.data?.tour ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");
   });
@@ -42,7 +42,11 @@ describe("tour without arguments", () => {
     await contentTour();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql("query { tour { id } }", {}, { as: editor });
+    const res = await api.gql<{ tour?: unknown }>(
+      "query { tour { id } }",
+      {},
+      { as: editor }
+    );
     expect(res.data?.tour ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");
   });
@@ -51,7 +55,9 @@ describe("tour without arguments", () => {
     const api = await startTestApi();
     const t = await contentTour({ slug: { de: "rundgang", en: "walk" } });
 
-    const res = await api.gql('query { tour(slug: "walk") { id } }');
+    const res = await api.gql<{ tour?: { id: number } | null }>(
+      'query { tour(slug: "walk") { id } }'
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.tour?.id).toBe(t.id);
   });
@@ -72,7 +78,9 @@ describe("location and page without arguments", () => {
     await getFactories().location();
     await getFactories().location();
 
-    const res = await api.gql("query { location { id } }");
+    const res = await api.gql<{ location?: unknown }>(
+      "query { location { id } }"
+    );
     expect(res.data?.location ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");
   });
@@ -91,7 +99,7 @@ describe("location and page without arguments", () => {
     await contentPage();
     await contentPage();
 
-    const res = await api.gql("query { page { id } }");
+    const res = await api.gql<{ page?: unknown }>("query { page { id } }");
     expect(res.data?.page ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");
   });
@@ -103,7 +111,7 @@ describe("term(id)", () => {
     const base = getBaseline();
     const [konzert] = base.eventType.terms;
 
-    const res = await api.gql(
+    const res = await api.gql<{ term?: unknown }>(
       "query ($id: Int!) { term(id: $id) { id name taxonomy { id } } }",
       { id: konzert.id }
     );
@@ -119,7 +127,7 @@ describe("term(id)", () => {
     const api = await startTestApi();
     const [konzert] = getBaseline().eventType.terms;
 
-    const res = await api.gql(
+    const res = await api.gql<{ term?: unknown }>(
       "query ($id: Int!) { term(id: $id) { id name } }",
       { id: konzert.id }
     );
@@ -133,7 +141,7 @@ describe("term(id)", () => {
   it("term(id) of a missing term answers Not found", async () => {
     const api = await startTestApi();
 
-    const res = await api.gql(
+    const res = await api.gql<{ term?: unknown }>(
       "query { term(id: 999999) { id taxonomy { id } } }"
     );
     expect(res.data?.term ?? null).toBeNull();
@@ -159,7 +167,7 @@ describe("setting(id)", () => {
       "row"
     );
 
-    const res = await api.gql(
+    const res = await api.gql<{ setting?: unknown }>(
       "query ($id: Int!) { setting(id: $id) { id key value } }",
       { id: row.id },
       { as: admin }
@@ -199,7 +207,7 @@ describe("single-record reads without criteria: event, location, page and tour a
     await seed();
     const session = role ? await api.loginAs(role) : undefined;
 
-    const res = await api.gql(
+    const res = await api.gql<Record<string, unknown>>(
       `query { ${name} { id } }`,
       {},
       session ? { as: session } : undefined

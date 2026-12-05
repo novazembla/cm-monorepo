@@ -2,6 +2,7 @@
  * `locations` list query: visibility per role, paging, sorting, the admin list's filter shapes
  * (Locations/Index.tsx through `adminTableCreateQueryVariables`), selected fields and relations.
  */
+import type { LocationsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories } from "../../support/db";
@@ -42,7 +43,7 @@ describe("locations: visibility", () => {
     const api = await startTestApi();
     const l = await mixedStatuses();
 
-    const res = await api.gql(LOCATIONS_IDS_QUERY, {});
+    const res = await api.gql<LocationsData>(LOCATIONS_IDS_QUERY, {});
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.locations?.locations)).toEqual(
       [l.pubEditor.id, l.pubContrib.id].sort((a, b) => a - b)
@@ -55,7 +56,11 @@ describe("locations: visibility", () => {
     const l = await mixedStatuses();
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(LOCATIONS_IDS_QUERY, {}, { as: contributor });
+    const res = await api.gql<LocationsData>(
+      LOCATIONS_IDS_QUERY,
+      {},
+      { as: contributor }
+    );
     expect(res.errors).toBeUndefined();
     const own = [
       l.pubContrib.id,
@@ -72,7 +77,11 @@ describe("locations: visibility", () => {
     const l = await mixedStatuses();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(LOCATIONS_IDS_QUERY, {}, { as: editor });
+    const res = await api.gql<LocationsData>(
+      LOCATIONS_IDS_QUERY,
+      {},
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     const owners = new Set(
       (res.data?.locations?.locations ?? []).map(
@@ -98,7 +107,7 @@ describe("locations: visibility", () => {
     const api = await startTestApi();
     const l = await mixedStatuses();
 
-    const res = await api.gql(LOCATIONS_IDS_QUERY, {
+    const res = await api.gql<LocationsData>(LOCATIONS_IDS_QUERY, {
       where: { status: DRAFT },
     });
     expect(res.errors).toBeUndefined();
@@ -122,7 +131,7 @@ describe("locations: visibility", () => {
     const l = await mixedStatuses();
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       LOCATIONS_IDS_QUERY,
       { where: { owner: { id: getBaseline().users.editor.id } } },
       { as: contributor }
@@ -152,7 +161,7 @@ describe("locations: paging, sorting, filters", () => {
     for (let i = 0; i < 7; i += 1) ids.push((await f.location()).id);
     const editor = await api.loginAs("editor");
 
-    const page1 = await api.gql(
+    const page1 = await api.gql<LocationsData>(
       LOCATIONS_IDS_QUERY,
       { orderBy: { id: "asc" }, pageIndex: 1, pageSize: 3 },
       { as: editor }
@@ -163,7 +172,7 @@ describe("locations: paging, sorting, filters", () => {
     ).toEqual(ids.slice(3, 6));
     expect(page1.data?.locations?.totalCount).toBe(7);
 
-    const page2 = await api.gql(
+    const page2 = await api.gql<LocationsData>(
       LOCATIONS_IDS_QUERY,
       { orderBy: { id: "asc" }, pageIndex: 2, pageSize: 3 },
       { as: editor }
@@ -191,7 +200,7 @@ describe("locations: paging, sorting, filters", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const byTitle = await api.gql(
+    const byTitle = await api.gql<LocationsData>(
       LOCATIONS_INDEX_QUERY,
       { orderBy: { title_de: "asc" }, pageIndex: 0, pageSize: 30 },
       { as: editor }
@@ -201,7 +210,7 @@ describe("locations: paging, sorting, filters", () => {
       byTitle.data?.locations?.locations.map((x: { id: number }) => x.id)
     ).toEqual([a.id, b.id, c.id]);
 
-    const byUpdated = await api.gql(
+    const byUpdated = await api.gql<LocationsData>(
       LOCATIONS_INDEX_QUERY,
       { orderBy: { updatedAt: "desc" }, pageIndex: 0, pageSize: 30 },
       { as: editor }
@@ -247,7 +256,7 @@ describe("locations: paging, sorting, filters", () => {
         { terms: { some: { id: { in: [kunst, musik] } } } },
       ],
     };
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       LOCATIONS_INDEX_QUERY,
       { where, orderBy: { updatedAt: "desc" }, pageIndex: 0, pageSize: 30 },
       { as: editor }
@@ -279,7 +288,11 @@ describe("locations: paging, sorting, filters", () => {
         { terms: { some: { id: { equals: musik } } } },
       ],
     };
-    const res = await api.gql(LOCATIONS_IDS_QUERY, { where }, { as: editor });
+    const res = await api.gql<LocationsData>(
+      LOCATIONS_IDS_QUERY,
+      { where },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.locations?.locations)).toEqual([both.id]);
     expect(res.data?.locations?.totalCount).toBe(1);
@@ -294,7 +307,7 @@ describe("locations: selected fields and relations", () => {
     const b = await f.location();
     const editor = await api.loginAs("editor");
 
-    const countOnly = await api.gql(
+    const countOnly = await api.gql<LocationsData>(
       "query { locations { totalCount } }",
       {},
       { as: editor }
@@ -302,7 +315,7 @@ describe("locations: selected fields and relations", () => {
     expect(countOnly.errors).toBeUndefined();
     expect(countOnly.data?.locations).toEqual({ totalCount: 2 });
 
-    const itemsOnly = await api.gql(
+    const itemsOnly = await api.gql<LocationsData>(
       "query { locations { locations { id } } }",
       {},
       { as: editor }
@@ -310,7 +323,7 @@ describe("locations: selected fields and relations", () => {
     expect(itemsOnly.errors).toBeUndefined();
     expect(idsOf(itemsOnly.data?.locations?.locations)).toEqual([a.id, b.id]);
 
-    const none = await api.gql(
+    const none = await api.gql<LocationsData>(
       LOCATIONS_IDS_QUERY,
       { where: { id: -1 } },
       { as: editor }
@@ -335,7 +348,7 @@ describe("locations: selected fields and relations", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       LOCATIONS_WITH_RELATIONS_QUERY,
       { where: { id: loc.id } },
       { as: editor }

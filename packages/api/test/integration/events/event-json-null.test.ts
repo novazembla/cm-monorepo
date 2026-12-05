@@ -3,6 +3,7 @@
  * the other Json columns (the shared Json null step of the data layer). The payloads are built first,
  * then the column is set to `null` (the payload helpers turn `socialMedia: null` into `{}`).
  */
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -43,7 +44,7 @@ describe("events: null for a Json column", () => {
       }),
       socialMedia: null,
     };
-    const res = await api.gql(
+    const res = await api.gql<EventsData>(
       eventUpdateMutationGQL,
       { id: ev.id, data },
       { as: editor }
@@ -69,7 +70,11 @@ describe("events: null for a Json column", () => {
       }),
       socialMedia: null,
     };
-    const res = await api.gql(eventCreateMutationGQL, { data }, { as: editor });
+    const res = await api.gql<EventsData>(
+      eventCreateMutationGQL,
+      { data },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     const id = res.data?.eventCreate?.id as number;
@@ -110,7 +115,7 @@ describe("events: null for a Json column", () => {
         ],
       },
     };
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, { data });
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, { data });
 
     expect(res.errors).toBeUndefined();
     const id = res.data?.eventSuggestion?.id as number;

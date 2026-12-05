@@ -2,6 +2,7 @@
  * WP2 – dataExport GraphQL API (test plan Appendix B D14–D19, D23).
  * Q14: exports are allowed for contributors too, limited to their own exports/events.
  */
+import type { ImportExportData } from "./types";
 import { describe, expect, it } from "vitest";
 import {
   dataExportCreateMutationGQL,
@@ -44,7 +45,7 @@ describe("dataExportCreate", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportCreateMutationGQL,
       { data: exportInput() },
       { as: editor }
@@ -71,7 +72,7 @@ describe("dataExportCreate", () => {
     const api = await startTestApi();
     const user = await api.loginAs("user");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportCreateMutationGQL,
       { data: exportInput() },
       { as: user }
@@ -85,7 +86,7 @@ describe("dataExportCreate", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportCreateMutationGQL,
       { data: exportInput({ lang: "en" }) },
       { as: contributor }
@@ -131,7 +132,7 @@ describe("dataExports / dataExportRead", () => {
       ownerId: users.editor.id,
     });
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportsQueryGQL,
       { where: { type: "event" }, pageIndex: 0, pageSize: 50 },
       { as: editor }
@@ -172,7 +173,7 @@ describe("dataExports / dataExportRead", () => {
       ownerId: users.administrator.id,
     });
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportsQueryGQL,
       { where: { type: "event" }, pageIndex: 0, pageSize: 50 },
       { as: contributor }
@@ -195,7 +196,7 @@ describe("dataExports / dataExportRead", () => {
       editor.user.id
     );
 
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportReadQueryGQL,
       { id: exportId, type: "event" },
       { as: editor }
@@ -231,7 +232,7 @@ describe("dataExportDelete", () => {
       editor.user.id
     );
 
-    const rBusy = await api.gql(
+    const rBusy = await api.gql<ImportExportData>(
       dataExportDeleteMutationGQL,
       { id: busy.id, type: "event" },
       { as: editor }
@@ -242,7 +243,7 @@ describe("dataExportDelete", () => {
       (await testDb().dataExport.findUnique({ where: { id: busy.id } }))?.status
     ).toBe(DataExportStatus.PROCESSING);
 
-    const rDone = await api.gql(
+    const rDone = await api.gql<ImportExportData>(
       dataExportDeleteMutationGQL,
       { id: done.exportId, type: "event" },
       { as: editor }

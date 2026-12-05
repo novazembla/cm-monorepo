@@ -27,6 +27,7 @@ import {
   savedToasts,
   savedToastsAddedSince,
 } from "../events/fixtures";
+import { asRecorded } from "../../support/sent";
 
 const REQUIRED = "This field is a required field";
 
@@ -88,7 +89,8 @@ const saveAndRead = async (r: ReturnType<typeof renderHomepage>) => {
   await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
   await expect.poll(savedToastsAddedSince(before)).toBeGreaterThan(0);
   await expect.poll(leaveGuardArmed).toBe(false);
-  return r.apollo.lastCall("settingsUpdate")?.variables.data as SentSetting[];
+  return asRecorded(r.apollo.lastCall("settingsUpdate"))?.variables
+    .data as SentSetting[];
 };
 
 const highlightsOf = (sent: SentSetting[]) =>

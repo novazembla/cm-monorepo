@@ -14,6 +14,7 @@ import type { GqlHandlers, GqlVariables } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import { present } from "../../support/narrow";
 import { eventTypeTaxonomy } from "./fixtures";
+import { sentVariables } from "../../support/sent";
 
 const row = (
   id: number,
@@ -362,7 +363,7 @@ describe("Events list", () => {
       extra: {
         events: async (variables: GqlVariables) => {
           await new Promise((ok) => setTimeout(ok, 500));
-          const keyword = variables.where?.fullText?.contains;
+          const keyword = sentVariables(variables).where?.fullText?.contains;
           return eventsResult(keyword ? [ROWS[0]] : ROWS, keyword ? 1 : 3);
         },
       },
@@ -403,7 +404,7 @@ describe("Events list", () => {
       extra: {
         events: async (variables: GqlVariables) => {
           await new Promise((ok) => setTimeout(ok, 500));
-          const keyword = variables.where?.fullText?.contains;
+          const keyword = sentVariables(variables).where?.fullText?.contains;
           return eventsResult(keyword ? [ROWS[0]] : ROWS, keyword ? 1 : 3);
         },
       },

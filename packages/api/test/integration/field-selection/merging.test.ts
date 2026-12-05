@@ -3,6 +3,8 @@
  * of both loaded, and `__typename` alone at every level answers without an error and without
  * loading anything.
  */
+import type { ListData, OneData, Row } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { sortedIds, tourWithStops } from "./helpers";
@@ -23,10 +25,14 @@ describe("the same field twice in one selection set", () => {
       {},
       as
     );
+    const resData =
+      expectData<
+        ListData<"tours", { id: number; tourStops: { id: number }[] }>
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tours.tours).toHaveLength(1);
-    const [item] = res.data.tours.tours;
+    expect(resData.tours.tours).toHaveLength(1);
+    const [item] = resData.tours.tours;
     expect(item.id).toBe(tour.id);
     expect(item.title).toEqual({
       de: expect.any(String),
@@ -58,12 +64,13 @@ describe("the same field twice in one selection set", () => {
       { id: tour.id },
       as
     );
+    const resData = expectData<OneData<"tour", { tourStops: Row[] }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tour.tourStops).toEqual(
+    expect(resData.tour.tourStops).toEqual(
       stops.map((id, k) => ({ id, number: k + 1 }))
     );
-    expect(res.data.tour.heroImage).toEqual({ id: expect.any(Number) });
+    expect(resData.tour.heroImage).toEqual({ id: expect.any(Number) });
   });
 
   it("the relation in two different fragments on the item is merged and loaded", async () => {
@@ -77,9 +84,16 @@ describe("the same field twice in one selection set", () => {
       {},
       as
     );
+    const resData =
+      expectData<
+        ListData<
+          "tours",
+          { tourStops: { id: number }[]; tourStopCount: number }
+        >
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    const [item] = res.data.tours.tours;
+    const [item] = resData.tours.tours;
     expect(sortedIds(item.tourStops)).toEqual(stops);
     expect(item.heroImage).toEqual({ id: heroImageId });
     expect(item.tourStopCount).toBe(2);

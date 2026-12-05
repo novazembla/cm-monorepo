@@ -7,6 +7,7 @@
  * `/geojson` requests use the `s` filter so they neither read nor fill the route's cache of
  * the unfiltered map.
  */
+import type { LocationsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { expectData, expectFound } from "../../support/graphql-result";
@@ -145,17 +146,23 @@ describe("location(id) for the admin Update screen", () => {
       slug: { de: "entwurf", en: "draft-house" },
     });
 
-    const byDe = await api.gql(LOCATION_BY_SLUG_QUERY, { slug: "haus-am-see" });
+    const byDe = await api.gql<LocationsData>(LOCATION_BY_SLUG_QUERY, {
+      slug: "haus-am-see",
+    });
     expect(expectData<{ location: { id: number } }>(byDe).location.id).toBe(
       pub.id
     );
 
-    const byEn = await api.gql(LOCATION_BY_SLUG_QUERY, { slug: "lake-house" });
+    const byEn = await api.gql<LocationsData>(LOCATION_BY_SLUG_QUERY, {
+      slug: "lake-house",
+    });
     expect(expectData<{ location: { id: number } }>(byEn).location.id).toBe(
       pub.id
     );
 
-    const draft = await api.gql(LOCATION_BY_SLUG_QUERY, { slug: "entwurf" });
+    const draft = await api.gql<LocationsData>(LOCATION_BY_SLUG_QUERY, {
+      slug: "entwurf",
+    });
     expect(draft.errors?.[0]?.message).toBe("Not found");
     expect(draft.data ?? null).toBeNull();
   });
@@ -168,7 +175,7 @@ describe("location(id) for the admin Update screen", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       LOCATION_FIELDS_QUERY,
       { id: foreign.id },
       { as: contributor }
@@ -191,7 +198,9 @@ describe("location(id) for the admin Update screen", () => {
       },
     });
 
-    const res = await api.gql(LOCATION_FIELDS_QUERY, { id: loc.id });
+    const res = await api.gql<LocationsData>(LOCATION_FIELDS_QUERY, {
+      id: loc.id,
+    });
     expect(res.errors).toBeUndefined();
     expect(res.data?.location).toMatchObject({
       title: { de: "Haus", en: "House" },
@@ -211,11 +220,13 @@ describe("location(id) for the admin Update screen", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    const anon = await api.gql(LOCATION_FIELDS_QUERY, { id: loc.id });
+    const anon = await api.gql<LocationsData>(LOCATION_FIELDS_QUERY, {
+      id: loc.id,
+    });
     expect(anon.errors).toBeUndefined();
     expect(anon.data?.location?.meta).toBeNull();
 
-    const own = await api.gql(
+    const own = await api.gql<LocationsData>(
       LOCATION_FIELDS_QUERY,
       { id: loc.id },
       { as: contributor }
@@ -247,18 +258,22 @@ describe("Location.events", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const anon = await api.gql(LOCATION_EVENTS_QUERY, { id: loc.id });
+    const anon = await api.gql<LocationsData>(LOCATION_EVENTS_QUERY, {
+      id: loc.id,
+    });
     expect(anon.errors).toBeUndefined();
     expect(idsOf(anon.data?.location?.events)).toEqual([upcoming.id]);
     expect(anon.data?.location?.events[0].dates).toHaveLength(3);
-    const firstDates = anon.data?.location?.events[0].dates.map(
-      (d: { date: string }) => new Date(d.date).getTime()
+    const firstDates = expectData<LocationsData>(
+      anon
+    ).location.events[0].dates.map((d: { date: string }) =>
+      new Date(d.date).getTime()
     );
     expect(firstDates).toEqual(
       [...firstDates].sort((a: number, b: number) => a - b)
     );
 
-    const asEditor = await api.gql(
+    const asEditor = await api.gql<LocationsData>(
       LOCATION_EVENTS_QUERY,
       { id: loc.id },
       { as: editor }
@@ -286,7 +301,7 @@ describe("Location.events", () => {
       data: { hasOwnPlace: true },
     });
 
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       /* GraphQL */ `
         query location($id: Int!) {
           location(id: $id) { id events { id hasOwnPlace } }
@@ -327,7 +342,7 @@ describe("Location.events", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       LOCATION_EVENTS_QUERY,
       { id: loc.id },
       { as: editor }

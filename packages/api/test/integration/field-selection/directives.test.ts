@@ -7,6 +7,8 @@
  * nullable variable is refused when it is used for `if: Boolean!` (validation), and a required
  * variable that is not sent is refused when the variables are read. Both are pinned below.
  */
+import type { ListData } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { tourWithStops } from "./helpers";
@@ -72,9 +74,16 @@ describe("a relation with a literal condition", () => {
         {},
         as
       );
+      const resData =
+        expectData<
+          ListData<
+            "tours",
+            { tourStops: { id: number }[]; tourStopCount: number }
+          >
+        >(res);
 
       expect(res.errors).toBeUndefined();
-      const [item] = res.data.tours.tours;
+      const [item] = resData.tours.tours;
       if (stays)
         expect(item.tourStops.map((s: { id: number }) => s.id)).toEqual(stops);
       else expect(Object.keys(item)).toEqual(["id"]);
@@ -92,9 +101,16 @@ describe("a relation with a literal condition", () => {
         {},
         as
       );
+      const resData =
+        expectData<
+          ListData<
+            "tours",
+            { tourStops: { id: number }[]; tourStopCount: number }
+          >
+        >(res);
 
       expect(res.errors).toBeUndefined();
-      const [item] = res.data.tours.tours;
+      const [item] = resData.tours.tours;
       if (stays) expect(item.tourStopCount).toBe(2);
       else expect(Object.keys(item)).toEqual(["id"]);
     }
@@ -210,9 +226,16 @@ describe("a variable that is sent", () => {
         { flag: value },
         as
       );
+      const resData =
+        expectData<
+          ListData<
+            "tours",
+            { tourStops: { id: number }[]; tourStopCount: number }
+          >
+        >(res);
 
       expect(res.errors).toBeUndefined();
-      const [item] = res.data.tours.tours;
+      const [item] = resData.tours.tours;
       if (stays)
         expect(item.tourStops.map((s: { id: number }) => s.id)).toEqual(stops);
       else expect(Object.keys(item)).toEqual(["id"]);
@@ -363,9 +386,16 @@ describe("a directive on a fragment spread and on an inline fragment", () => {
         { flag: value },
         as
       );
+      const resData =
+        expectData<
+          ListData<
+            "tours",
+            { tourStops: { id: number }[]; tourStopCount: number }
+          >
+        >(res);
 
       expect(res.errors).toBeUndefined();
-      const [item] = res.data.tours.tours;
+      const [item] = resData.tours.tours;
       if (stays)
         expect(item.tourStops.map((s: { id: number }) => s.id)).toEqual(stops);
       else expect(Object.keys(item)).toEqual(["id"]);

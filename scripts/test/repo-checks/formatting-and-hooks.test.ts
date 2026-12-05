@@ -28,7 +28,9 @@ const SOURCE_FILES = [
 ];
 
 const withHuskyHooksBlock = () =>
-  PACKAGE_JSONS.filter((p) => readRepoJson(p).husky?.hooks);
+  PACKAGE_JSONS.filter(
+    (p) => readRepoJson<{ husky?: { hooks?: unknown } }>(p).husky?.hooks
+  );
 
 // Values that differ from Biome's defaults (tab indent, trailing commas "all"), so the probe only comes out
 // as EXPECTED with the project config: 2-space indent, double quotes, the call broken over lines, and no
@@ -51,7 +53,10 @@ describe("Biome formatter config", () => {
   });
 
   it("the project config keeps the code's style: double quotes, 80 columns (owner decision)", () => {
-    const config = readRepoJson("biome.json");
+    const config = readRepoJson<{
+      formatter: { lineWidth: number; indentStyle: string };
+      javascript: { formatter: { quoteStyle: string; trailingCommas: string } };
+    }>("biome.json");
     expect(config.formatter.lineWidth).toBe(80);
     expect(config.formatter.indentStyle).toBe("space");
     expect(config.javascript.formatter.quoteStyle).toBe("double");
@@ -62,9 +67,10 @@ describe("Biome formatter config", () => {
 describe("git hooks", () => {
   it("git runs the configured hooks: core.hooksPath points to an existing directory with a pre-commit hook", () => {
     // `npm install` sets core.hooksPath through the prepare script
-    expect(readRepoJson("package.json").scripts.prepare).toContain(
-      "core.hooksPath .githooks"
-    );
+    expect(
+      readRepoJson<{ scripts: Record<string, string> }>("package.json").scripts
+        .prepare
+    ).toContain("core.hooksPath .githooks");
     const hooksPath = gitConfigGet("core.hooksPath");
     expect(hooksPath).not.toBeNull();
     if (hooksPath === null) throw new Error("core.hooksPath is not set");

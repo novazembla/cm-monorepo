@@ -3,6 +3,7 @@
  * text checks), the extension and type the server chooses, cleanup on every refusal, wrong field
  * names, size limits read per request, and the import route's answers for a file that is no CSV.
  */
+import type { ImportUploadBody } from "../data-import-export/types";
 import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
@@ -385,8 +386,10 @@ describe("/import with a file that is no CSV", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(res.json().file).toBeNull();
-    expect(res.json().initialParseResult.errors).toHaveLength(1);
+    expect(res.json<ImportUploadBody>().file).toBeNull();
+    expect(res.json<ImportUploadBody>().initialParseResult.errors).toHaveLength(
+      1
+    );
   });
 
   it("an administrator cannot upload into another editor's import: 403, the file is removed", async () => {
@@ -452,7 +455,7 @@ describe("/import with a file that is no CSV", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(res.json().file?.id).toEqual(expect.any(Number));
+    expect(res.json<ImportUploadBody>().file?.id).toEqual(expect.any(Number));
     expect(
       (await testDb().dataImport.findUniqueOrThrow({ where: { id: imp.id } }))
         .status

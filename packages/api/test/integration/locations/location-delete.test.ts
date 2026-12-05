@@ -4,6 +4,7 @@
  *
  * The images of a deleted location are covered by `housekeeping/content-delete-images.test.ts`.
  */
+import type { LocationsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -31,7 +32,7 @@ describe("locationDelete", () => {
     const editor = await api.loginAs("editor");
 
     // useDeleteByIdButton sends { id, scope }; scope is not declared by the core document
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationDeleteMutationGQL,
       { id: loc.id, scope: "backend" },
       { as: editor }
@@ -65,7 +66,7 @@ describe("locationDelete", () => {
     const own = await f.location({ ownerId: base.users.contributor.id });
     const contributor = await api.loginAs("contributor");
 
-    const denied = await api.gql(
+    const denied = await api.gql<LocationsData>(
       locationDeleteMutationGQL,
       { id: foreign.id, scope: "backend" },
       { as: contributor }
@@ -76,7 +77,7 @@ describe("locationDelete", () => {
       await testDb().location.findUnique({ where: { id: foreign.id } })
     ).not.toBeNull();
 
-    const ok = await api.gql(
+    const ok = await api.gql<LocationsData>(
       locationDeleteMutationGQL,
       { id: own.id, scope: "backend" },
       { as: contributor }
@@ -100,7 +101,7 @@ describe("locationDelete", () => {
     });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<LocationsData>(
       locationDeleteMutationGQL,
       { id: loc.id, scope: "backend" },
       { as: editor }
@@ -133,7 +134,7 @@ describe("locationDelete", () => {
     });
     const contributor = await api.loginAs("contributor");
 
-    await api.gql(
+    await api.gql<LocationsData>(
       locationDeleteMutationGQL,
       { id: own.id, scope: "backend" },
       { as: contributor }

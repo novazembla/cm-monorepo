@@ -8,6 +8,7 @@
  * Targets (file › function):
  * - packages/api/src/yoga/maskError.ts › maskError and packages/api/src/errors/index.ts › formatClientError, the `NODE_ENV === "development"` branches
  */
+import type { ResultData, UsersEmailsData } from "../auth/types";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { getBaseline } from "../../support/db";
 import { startTestApi } from "../../support/api";
@@ -22,10 +23,13 @@ afterAll(() => vi.unstubAllEnvs());
 
 const refusedReset = async () => {
   const api = await startTestApi();
-  const res = await api.gql(AUTH_PASSWORD_RESET, {
-    password: "a-long-password-1",
-    token: "garbage",
-  });
+  const res = await api.gql<ResultData<"authPasswordReset">>(
+    AUTH_PASSWORD_RESET,
+    {
+      password: "a-long-password-1",
+      token: "garbage",
+    }
+  );
   return expectFound(res.errors, "res.errors")[0] as {
     message: string;
     extensions?: { code?: string; exception?: { stacktrace?: string[] } };
@@ -58,7 +62,7 @@ describe("NODE_ENV development", () => {
       userId: getBaseline().users.editor.id,
       type: "access",
     });
-    const denied = await api.gql(USERS_EMAILS, {}, { token });
+    const denied = await api.gql<UsersEmailsData>(USERS_EMAILS, {}, { token });
     expect(denied.errors).toEqual([
       { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
     ]);

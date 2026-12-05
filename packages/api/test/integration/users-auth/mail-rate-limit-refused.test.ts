@@ -7,6 +7,7 @@
  * Targets (file › function):
  * - packages/api/src/yoga/rateLimits.ts › fieldRateLimitsPlugin (userSignup)
  */
+import type { SignupData } from "../auth/types";
 import { describe, expect, it } from "vitest";
 import { testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
@@ -23,7 +24,7 @@ describe("signup over the limit", () => {
     const api = await startTestApi({ rateLimits: "production" });
     await setPublicRegistration(true);
     const signup = (i: number) =>
-      api.gql(USER_SIGNUP, {
+      api.gql<SignupData>(USER_SIGNUP, {
         scope: "backend",
         data: {
           firstName: "Neu",

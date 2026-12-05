@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
-import { expectFound } from "../../support/graphql-result";
+import { expectData, expectFound } from "../../support/graphql-result";
 import { ImageStatus, PublishStatus } from "../../support/factories";
 
 const HOMEPAGE = "query { homepage { highlights } }";
@@ -40,7 +40,8 @@ async function homepageHighlights() {
   const api = await startTestApi();
   const res = await api.gql(HOMEPAGE);
   expect(res.errors).toBeUndefined();
-  return res.data.homepage.highlights as Highlight[];
+  return expectData<{ homepage: { highlights: Highlight[] } }>(res).homepage
+    .highlights;
 }
 
 /** A published tour with stops 1..n (in that row order unless `insertOrder` says otherwise), one location per stop. */
@@ -169,7 +170,11 @@ describe("homepage tour highlights", () => {
     const api = await startTestApi();
     const pub = await api.gql(PUBLIC_TOUR, { id: tour.id });
     expect(pub.errors).toBeUndefined();
-    expect(pub.data.tour.tourStops.map((s: Stop) => [s.id, s.number])).toEqual([
+    expect(
+      expectData<{ tour: { tourStops: Stop[] } }>(pub).tour.tourStops.map(
+        (s: Stop) => [s.id, s.number]
+      )
+    ).toEqual([
       [byNumber[1], 1],
       [byNumber[3], 2],
     ]);
@@ -177,7 +182,9 @@ describe("homepage tour highlights", () => {
     const highlights = await homepageHighlights();
 
     expect(highlights[0].tourStops.map((s: Stop) => [s.id, s.number])).toEqual(
-      pub.data.tour.tourStops.map((s: Stop) => [s.id, s.number])
+      expectData<{ tour: { tourStops: Stop[] } }>(pub).tour.tourStops.map(
+        (s: Stop) => [s.id, s.number]
+      )
     );
   });
 });

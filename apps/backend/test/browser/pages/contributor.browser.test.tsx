@@ -27,6 +27,7 @@ import {
   savedToastsAddedSince,
   textbox,
 } from "./helpers";
+import { present } from "../../support/narrow";
 
 const CONTRIBUTOR_ID = BASELINE_USERS.contributor.id;
 
@@ -126,7 +127,8 @@ describe("Pages Create: contributor", () => {
     await button("Save draft").click();
 
     await expect.poll(() => r.apollo.callsOf("pageCreate").length).toBe(1);
-    const data = r.apollo.lastCall("pageCreate")?.variables.data;
+    const data = present(r.apollo.lastCall("pageCreate"), "the pageCreate call")
+      .variables.data;
     expect(data.status).toBe(PublishStatus.DRAFT);
     expect(data.owner).toEqual({ connect: { id: CONTRIBUTOR_ID } });
     expect(data.title).toEqual({ de: "Neue Seite", en: "New page" });

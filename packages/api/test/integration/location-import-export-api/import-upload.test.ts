@@ -22,6 +22,7 @@ import {
   importState,
 } from "./helpers";
 import { expectFound } from "../../support/graphql-result";
+import type { ImportUploadBody } from "../data-import-export/types";
 
 async function editorWithLocationImport(lang: "de" | "en") {
   const api = await startTestApi();
@@ -47,13 +48,13 @@ describe("POST /import with a location import", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<ImportUploadBody>();
     expect(body.initialParseResult?.errors).toEqual([]);
     expect(body.initialParseResult?.warnings).toEqual([]);
     expect(body.file?.id).toEqual(expect.any(Number));
 
     const file = await testDb().file.findUnique({
-      where: { id: body.file.id },
+      where: { id: expectFound(body.file, "uploaded file").id },
     });
     expect(file).toMatchObject({
       ownerId: editor.user.id,
@@ -66,7 +67,7 @@ describe("POST /import with a location import", () => {
     const state = await importState(importId);
     expect(state).toMatchObject({
       status: DataImportStatus.ASSIGN,
-      fileId: body.file.id,
+      fileId: expectFound(body.file, "uploaded file").id,
       errors: [],
       warnings: [],
     });
@@ -86,7 +87,7 @@ describe("POST /import with a location import", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<ImportUploadBody>();
     expect(body.initialParseResult?.errors).toEqual([]);
     expect(body.initialParseResult?.unknownHeadersCounter).toBe(0);
     expect(body.file?.id).toEqual(expect.any(Number));
@@ -94,7 +95,7 @@ describe("POST /import with a location import", () => {
     const state = await importState(importId);
     expect(state).toMatchObject({
       status: DataImportStatus.ASSIGN,
-      fileId: body.file.id,
+      fileId: expectFound(body.file, "uploaded file").id,
       warnings: [],
     });
     expect(state?.mapping).toEqual(
@@ -116,7 +117,7 @@ describe("POST /import with a location import", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<ImportUploadBody>();
     expect(body.file?.id).toEqual(expect.any(Number));
     expect(body.initialParseResult?.errors).toEqual([]);
     const expectedWarnings = ['Required column "Street (1)" not found in CSV.'];
@@ -154,7 +155,7 @@ describe("POST /import with a location import", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<ImportUploadBody>();
     expect(body.file).toBeNull();
     expect(body.initialParseResult?.errors).toEqual(
       expect.arrayContaining([
@@ -185,7 +186,7 @@ describe("POST /import with a location import", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<ImportUploadBody>();
     expect(body.file).toBeNull();
     expect(body.initialParseResult?.errors).toEqual([
       expect.stringMatching(/^Invalid row .*Theater Süd/),

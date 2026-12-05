@@ -12,6 +12,8 @@
  * Reset and verify tokens come from `makeToken` with their row. The token delete of reset and verify is not awaited
  * by the code, so `settleTokenDeletes` waits for it before a later assertion.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ResultData } from "../auth/types";
 import { describe, expect, it } from "vitest";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
@@ -40,9 +42,14 @@ const VERIFY_FAILED = {
 const NEW_PASSWORD = "a-new-password-1";
 
 const reset = async (token: string, password = NEW_PASSWORD) =>
-  (await startTestApi()).gql(AUTH_PASSWORD_RESET, { password, token });
+  (await startTestApi()).gql<ResultData<"authPasswordReset">>(
+    AUTH_PASSWORD_RESET,
+    { password, token }
+  );
 const verify = async (token: string) =>
-  (await startTestApi()).gql(AUTH_VERIFY_EMAIL, { token });
+  (await startTestApi()).gql<ResultData<"authVerifyEmail">>(AUTH_VERIFY_EMAIL, {
+    token,
+  });
 const canLogin = async (email: string, password: string) => {
   try {
     await (await startTestApi()).login(email, password);
@@ -61,8 +68,9 @@ describe("authPasswordReset", () => {
       row: true,
     });
     const res = await settleTokenDeletes(() => reset(token));
+    const resData = expectData<ResultData<"authPasswordReset">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.authPasswordReset.result).toBe(true);
+    expect(resData.authPasswordReset.result).toBe(true);
     expect(refreshCookieHeader(res)).toMatch(/^refreshToken=;.*Max-Age=0/);
     expect(await canLogin(editor.email, NEW_PASSWORD)).toBe(true);
     expect(await canLogin(editor.email, editor.password)).toBe(false);
@@ -142,7 +150,8 @@ describe("authPasswordReset", () => {
       row: true,
     });
     const res = await settleTokenDeletes(() => reset(token));
-    expect(res.data.authPasswordReset.result).toBe(true);
+    const resData = expectData<ResultData<"authPasswordReset">>(res);
+    expect(resData.authPasswordReset.result).toBe(true);
     expect(await canLogin(banned.email, NEW_PASSWORD)).toBe(false);
     expect(await canLogin(banned.email, banned.password)).toBe(false);
   });
@@ -185,7 +194,8 @@ describe("authPasswordReset", () => {
     ]).toEqual(["Invalid password input", "BAD_USER_INPUT"]);
 
     const accepted = await settleTokenDeletes(() => reset(token, "abcdefghij"));
-    expect(accepted.data.authPasswordReset.result).toBe(true);
+    const acceptedData = expectData<ResultData<"authPasswordReset">>(accepted);
+    expect(acceptedData.authPasswordReset.result).toBe(true);
     expect(await canLogin(u.email, "abcdefghij")).toBe(true);
   });
 });
@@ -198,7 +208,9 @@ describe("authRequestEmailVerificationEmail refusals", () => {
       const { users } = getBaseline();
       const other = role === "editor" ? users.contributor : users.editor;
       const token = await makeToken({ userId: users[role].id, type: "access" });
-      const res = await api.gql(
+      const res = await api.gql<
+        ResultData<"authRequestEmailVerificationEmail">
+      >(
         AUTH_REQUEST_VERIFICATION,
         { scope: "backend", userId: other.id },
         { token }
@@ -215,10 +227,13 @@ describe("authRequestEmailVerificationEmail refusals", () => {
 
   it("an anonymous caller is refused (U-A34)", async () => {
     const api = await startTestApi();
-    const res = await api.gql(AUTH_REQUEST_VERIFICATION, {
-      scope: "backend",
-      userId: getBaseline().users.editor.id,
-    });
+    const res = await api.gql<ResultData<"authRequestEmailVerificationEmail">>(
+      AUTH_REQUEST_VERIFICATION,
+      {
+        scope: "backend",
+        userId: getBaseline().users.editor.id,
+      }
+    );
     expect(bodyOf(res)).toEqual({
       errors: [{ message: "Access Denied", code: "FORBIDDEN" }],
       data: null,
@@ -237,7 +252,7 @@ describe("authRequestEmailVerificationEmail refusals", () => {
       expired: true,
     });
     const cookie = `refreshToken=${await makeToken({ userId: editor.id, type: "refresh", row: true })}`;
-    const res = await api.gql(
+    const res = await api.gql<ResultData<"authRequestEmailVerificationEmail">>(
       AUTH_REQUEST_VERIFICATION,
       { scope: "backend", userId: editor.id },
       { token, cookie }
@@ -292,8 +307,9 @@ describe("authVerifyEmail", () => {
       row: true,
     });
     const res = await settleTokenDeletes(() => verify(token));
+    const resData = expectData<ResultData<"authVerifyEmail">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.authVerifyEmail.result).toBe(true);
+    expect(resData.authVerifyEmail.result).toBe(true);
     expect(
       (await testDb().user.findUnique({ where: { id: u.id } }))?.emailVerified
     ).toBe(true);

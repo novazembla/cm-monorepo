@@ -2,6 +2,7 @@
  * `homepage` query: highlights and the mission statement page from the homepage settings.
  * Settings rows are stored as the admin settings form stores them (`value: { json }`).
  */
+import type { Row } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -40,6 +41,13 @@ async function locationHighlight() {
   return { loc, term: tax.terms[0] };
 }
 
+interface HomepageData {
+  homepage?: {
+    missionStatementPage?: unknown;
+    highlights?: (Row & { id: number })[];
+  } | null;
+}
+
 describe("homepage", () => {
   it("returns a published mission statement page and the location highlight", async () => {
     const api = await startTestApi();
@@ -47,7 +55,7 @@ describe("homepage", () => {
     const page = await contentPage({ title: "Leitbild" });
     await contentSetting("homepage", "missionStatementPage", { id: page.id });
 
-    const res = await api.gql(HOMEPAGE);
+    const res = await api.gql<HomepageData>(HOMEPAGE);
     expect(res.errors).toBeUndefined();
     expect(res.data?.homepage?.missionStatementPage).toMatchObject({
       id: page.id,
@@ -63,7 +71,7 @@ describe("homepage", () => {
     const { loc } = await locationHighlight();
     await contentSetting("homepage", "missionStatementPage", { id: 999999 });
 
-    const res = await api.gql(HOMEPAGE);
+    const res = await api.gql<HomepageData>(HOMEPAGE);
     expect(res.errors).toBeUndefined();
     expect(res.data?.homepage?.missionStatementPage ?? null).toBeNull();
     expect(res.data?.homepage?.highlights).toEqual([
@@ -75,7 +83,7 @@ describe("homepage", () => {
     const api = await startTestApi();
     const { loc, term } = await locationHighlight();
 
-    const res = await api.gql(HOMEPAGE);
+    const res = await api.gql<HomepageData>(HOMEPAGE);
     expect(res.errors).toBeUndefined();
     const highlight = res.data?.homepage?.highlights?.find(
       (h: { id: number }) => h.id === loc.id
@@ -134,7 +142,7 @@ describe("homepage", () => {
         venue: "published",
       });
 
-      const res = await api.gql(HOMEPAGE);
+      const res = await api.gql<HomepageData>(HOMEPAGE);
       expect(res.errors).toBeUndefined();
       expect(res.data?.homepage?.highlights).toEqual([
         expect.objectContaining({
@@ -160,7 +168,7 @@ describe("homepage", () => {
         venue: "published",
       });
 
-      const res = await api.gql(HOMEPAGE);
+      const res = await api.gql<HomepageData>(HOMEPAGE);
       expect(res.errors).toBeUndefined();
       expect(res.data?.homepage?.highlights).toEqual([
         expect.objectContaining({
@@ -183,7 +191,7 @@ describe("homepage", () => {
         venue: "none",
       });
 
-      const res = await api.gql(HOMEPAGE);
+      const res = await api.gql<HomepageData>(HOMEPAGE);
       expect(res.errors).toBeUndefined();
       const [highlight] = res.data?.homepage?.highlights ?? [];
       expect(highlight).toMatchObject({
@@ -205,7 +213,7 @@ describe("homepage", () => {
         venue: "unpublished",
       });
 
-      const res = await api.gql(HOMEPAGE);
+      const res = await api.gql<HomepageData>(HOMEPAGE);
       expect(res.errors).toBeUndefined();
       const [highlight] = res.data?.homepage?.highlights ?? [];
       expect(highlight).toMatchObject({

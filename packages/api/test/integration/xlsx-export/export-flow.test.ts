@@ -3,6 +3,8 @@
  * XLS-c1–c7, c16–c18). Columns and labels: export-columns.test.ts.
  * Download: export-download.test.ts.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ImportExportData } from "../data-import-export/types";
 import { basename, join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -110,17 +112,23 @@ describe("XLSX event export: lifecycle and filters", () => {
     expect(row?.fileId).toBeTruthy();
     expect(row?.file?.ownerId).toBe(editor.user.id);
 
-    const read = await api.gql(
+    const read = await api.gql<ImportExportData>(
       dataExportReadQueryGQL,
       { id, type: "event" },
       { as: editor }
     );
     expect(read.errors).toBeUndefined();
-    expect(read.data.dataExportRead.status).toBe(DataExportStatus.PROCESSED);
-    expect(read.data.dataExportRead.file.meta.originalFileName).toBe(fileName);
+    expect(expectData<ImportExportData>(read).dataExportRead.status).toBe(
+      DataExportStatus.PROCESSED
+    );
+    expect(
+      expectData<ImportExportData>(read).dataExportRead.file.meta
+        .originalFileName
+    ).toBe(fileName);
     expect(
       new URL(
-        read.data.dataExportRead.file.meta.originalFileUrl
+        expectData<ImportExportData>(read).dataExportRead.file.meta
+          .originalFileUrl
       ).pathname.endsWith(`/${fileName}`)
     ).toBe(true);
   });
@@ -354,7 +362,7 @@ describe("the filter stored with an export", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const create = (meta: Record<string, unknown>) =>
-      api.gql(
+      api.gql<ImportExportData>(
         dataExportCreateMutationGQL,
         { data: { title: "x", lang: "en", type: "event", meta } },
         { as: editor }
@@ -385,7 +393,7 @@ describe("the filter stored with an export", () => {
 
   it("a contributor's export cannot reach other users through a relation of an own event", async () => {
     const api = await startTestApi();
-    const res = await api.gql(
+    const res = await api.gql<ImportExportData>(
       dataExportCreateMutationGQL,
       {
         data: {

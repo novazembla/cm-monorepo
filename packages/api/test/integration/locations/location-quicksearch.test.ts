@@ -55,7 +55,9 @@ const listings: Array<
   [
     "quickSearch",
     async (api, word) => {
-      const res = await api.gql(QUICK_SEARCH_LOCATIONS, {
+      const res = await api.gql<{
+        quickSearch: { module: string; items: Item[] }[];
+      }>(QUICK_SEARCH_LOCATIONS, {
         search: word,
         lang: "de",
         modules: ["location"],

@@ -4,6 +4,7 @@
  * its word breaks" (`docs/rules/contract.md`): each paragraph end, line break, list item, heading
  * and table cell becomes one space, so two sentences never run together.
  */
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
@@ -33,6 +34,15 @@ const CASES = {
   },
 };
 
+interface HomepageData {
+  homepage: {
+    highlights: { type: string; teaser: unknown; description: unknown }[];
+  };
+}
+interface QuickSearchData {
+  quickSearch: { items: { id: number; excerpt: { de: string } }[] }[];
+}
+
 describe("plain text from HTML for cards", () => {
   it("homepage highlights keep a space between paragraphs, lines and list items", async () => {
     const api = await startTestApi();
@@ -57,9 +67,10 @@ describe("plain text from HTML for cards", () => {
     ]);
 
     const res = await api.gql(HOMEPAGE);
+    const resData = expectData<HomepageData>(res);
 
     expect(res.errors).toBeUndefined();
-    const texts = res.data.homepage.highlights.map(
+    const texts = resData.homepage.highlights.map(
       (h: { type: string; teaser: unknown; description: unknown }) => ({
         type: h.type,
         text: h.type === "tour" ? h.teaser : h.description,
@@ -97,12 +108,13 @@ describe("plain text from HTML for cards", () => {
     ]);
 
     const res = await api.gql(HOMEPAGE);
+    const resData = expectData<HomepageData>(res);
 
     expect(res.errors).toBeUndefined();
     const full = Array.from({ length: 15 }, () => sentence).join(" ");
     // the 300th character falls in a word; the cut keeps that word and drops the rest
     const cut = full.slice(0, 300 + full.slice(300).search(/\s/));
-    expect(res.data.homepage.highlights[0].description).toEqual({
+    expect(resData.homepage.highlights[0].description).toEqual({
       de: cut,
       en: cut,
     });
@@ -131,10 +143,11 @@ describe("plain text from HTML for cards", () => {
       lang: "de",
       modules: ["event"],
     });
+    const resData = expectData<QuickSearchData>(res);
 
     expect(res.errors).toBeUndefined();
     const excerpts = Object.fromEntries(
-      res.data.quickSearch[0].items.map(
+      resData.quickSearch[0].items.map(
         (item: { id: number; excerpt: { de: string } }) => [
           item.id,
           item.excerpt.de,

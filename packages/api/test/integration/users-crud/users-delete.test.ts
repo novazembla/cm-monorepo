@@ -20,6 +20,8 @@
  * failure inside it are already pinned in `content/users.test.ts` and `users-delete/`; the cases
  * here add the flagged takeover user and the five tables those tests do not look at.
  */
+import type { OneData } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -133,8 +135,9 @@ describe("userDelete: where the content goes", () => {
       { scope: SCOPE, id: victim.id },
       { as: admin }
     );
+    const resData = expectData<OneData<"userDelete">>(res);
     expect(res.errors).toBeUndefined();
-    expect(res.data.userDelete).toEqual({ result: true });
+    expect(resData.userDelete).toEqual({ result: true });
     expect(
       await testDb().user.findUnique({ where: { id: victim.id } })
     ).toBeNull();

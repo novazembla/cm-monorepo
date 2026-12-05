@@ -25,8 +25,7 @@ import { print } from "graphql";
  * The variables of an operation. The tests and handlers read nested variables of every operation
  * (`variables.data.dates[0].start`), so they are not typed per operation.
  */
-// biome-ignore lint/suspicious/noExplicitAny: a type per operation would copy the schema into the tests
-export type GqlVariables = Record<string, any>;
+export type GqlVariables = Record<string, unknown>;
 
 export interface RecordedCall {
   operationName: string;

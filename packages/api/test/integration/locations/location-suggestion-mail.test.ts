@@ -8,6 +8,7 @@
  * the file passes the Mailpit config, together with the HERE geocoder stub the suggestion uses
  * (both `geoCodingProvider` keys point at it).
  */
+import type { LocationsData } from "./types";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApi, type TestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
@@ -59,7 +60,9 @@ describe("location suggestion notification mail", () => {
     expect(
       await testDb().setting.findFirst({ where: { key: "contactEmail" } })
     ).toBeNull();
-    const silent = await api.gql(LOCATION_SUGGESTION, { data: suggestion() });
+    const silent = await api.gql<LocationsData>(LOCATION_SUGGESTION, {
+      data: suggestion(),
+    });
     expect(silent.errors).toBeUndefined();
     expect(
       await testDb().location.findUnique({
@@ -70,7 +73,7 @@ describe("location suggestion notification mail", () => {
 
     // set: exactly one mail to the contact address with the admin link
     await getFactories().setting({ key: "contactEmail", json: CONTACT });
-    const res = await api.gql(LOCATION_SUGGESTION, {
+    const res = await api.gql<LocationsData>(LOCATION_SUGGESTION, {
       data: {
         ...suggestion(),
         slug: { de: "hofgalerie-2", en: "courtyard-gallery-2" },

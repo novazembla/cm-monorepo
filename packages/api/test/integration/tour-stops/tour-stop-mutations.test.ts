@@ -3,6 +3,8 @@
  * UpdateTourStop.tsx). Normal mutations run as editor; the contributor case uses a contributor
  * whose own tours hold exactly one stop, so the stop mutations' authorise step lets them through.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ToursData } from "../tours-api/types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -44,14 +46,14 @@ describe("tourStopCreate", () => {
     const target = await getFactories().location({ title: "Neuer Ort" });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       CREATE_STOP,
       { data: createPayload(tour.id, target.id, "Neuer Halt") },
       { as: editor }
     );
 
     expect(res.errors).toBeUndefined();
-    const id = res.data.tourStopCreate.id;
+    const id = expectData<ToursData>(res).tourStopCreate.id;
     expect(await testDb().tourStop.findUnique({ where: { id } })).toMatchObject(
       {
         tourId: tour.id,
@@ -74,7 +76,7 @@ describe("tourStopCreate", () => {
     const loc = await getFactories().location();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       CREATE_STOP,
       { data: createPayload(999999, loc.id, "Ins Leere") },
       { as: editor }
@@ -112,7 +114,7 @@ describe("tourStopUpdate", () => {
         { id: g1.id, alt: "Eins", credits: "C1" },
       ],
     });
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       UPDATE_STOP,
       { id: stops[1].id, data },
       { as: editor }
@@ -166,7 +168,7 @@ describe("tourStopUpdate", () => {
       title: "Halt neu",
       locationId: loc.id,
     });
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       UPDATE_STOP,
       { id: stop.id, data },
       { as: editor }
@@ -217,7 +219,11 @@ describe("tourStopUpdate: relation inputs of an own stop (contributor)", () => {
         ],
       },
     };
-    await api.gql(UPDATE_STOP, { id: stop.id, data }, { as: contributor });
+    await api.gql<ToursData>(
+      UPDATE_STOP,
+      { id: stop.id, data },
+      { as: contributor }
+    );
 
     const after = await testDb().image.findUnique({
       where: { id: foreign.id },
@@ -249,7 +255,11 @@ describe("tourStopUpdate: relation inputs of an own stop (contributor)", () => {
         },
       },
     };
-    await api.gql(UPDATE_STOP, { id: stop.id, data }, { as: contributor });
+    await api.gql<ToursData>(
+      UPDATE_STOP,
+      { id: stop.id, data },
+      { as: contributor }
+    );
 
     const after = await testDb().image.findUnique({
       where: { id: foreign.id },
@@ -283,7 +293,7 @@ describe("tourStopUpdate: nested operations on the hero image of an own stop (co
         update: { owner: { update: { role: "administrator" } } },
       },
     };
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       UPDATE_STOP,
       { id: stops[0].id, data },
       { as: contributor }
@@ -323,7 +333,7 @@ describe("tourStopUpdate: nested operations on the hero image of an own stop (co
         { id: g1.id, alt: "Eins", credits: "C1" },
       ],
     });
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       UPDATE_STOP,
       { id: stops[0].id, data },
       { as: contributor }
@@ -348,10 +358,14 @@ describe("tourStopDelete", () => {
     const { stops } = await tourWithStops(1);
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(DELETE_STOP, { id: stops[0].id }, { as: editor });
+    const res = await api.gql<ToursData>(
+      DELETE_STOP,
+      { id: stops[0].id },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopDelete).toEqual({ result: true });
+    expect(expectData<ToursData>(res).tourStopDelete).toEqual({ result: true });
     expect(
       await testDb().tourStop.findUnique({ where: { id: stops[0].id } })
     ).toBeNull();
@@ -362,7 +376,11 @@ describe("tourStopDelete", () => {
     await tourWithStops(2);
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(DELETE_STOP, { id: 999999 }, { as: editor });
+    const res = await api.gql<ToursData>(
+      DELETE_STOP,
+      { id: 999999 },
+      { as: editor }
+    );
 
     expect(res.errors?.[0]?.message).toBe("Tour stop not found");
     expect(await testDb().tourStop.count()).toBe(2);

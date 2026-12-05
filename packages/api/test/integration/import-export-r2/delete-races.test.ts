@@ -5,6 +5,7 @@
  * File delete: the interleaving helper holds `daoFileSetToDelete` inside the delete
  * mutation; the test records the File row at the moment the mutation answers.
  */
+import type { ImportExportData } from "../data-import-export/types";
 import { describe, expect, it } from "vitest";
 import {
   dataExportDeleteMutationGQL,
@@ -38,7 +39,7 @@ describe("deleting an import or export: the file delete", () => {
 
     let fileStatusWhenAnswered: number | undefined;
     const res = api
-      .gql(
+      .gql<ImportExportData>(
         dataImportDeleteMutationGQL,
         { id: imp.id, type: "event" },
         { as: editor }
@@ -80,7 +81,7 @@ describe("deleting an import or export: the file delete", () => {
 
     let fileStatusWhenAnswered: number | undefined;
     const res = api
-      .gql(
+      .gql<ImportExportData>(
         dataExportDeleteMutationGQL,
         { id: exp.id, type: "event" },
         { as: editor }

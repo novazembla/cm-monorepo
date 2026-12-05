@@ -8,6 +8,9 @@
  * What the other files of this directory pin (access per role, paging, filters, e-mail rules, passwords)
  * is not repeated here.
  */
+import type { OneData } from "./types";
+import { expectData } from "../../support/graphql-result";
+import type { SignupData } from "../auth/types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -272,11 +275,12 @@ describe("writing users", () => {
       },
       { as: admin }
     );
+    const resData = expectData<OneData<"userCreate", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    const id = res.data.userCreate.id;
+    const id = resData.userCreate.id;
     expect(res.data).toEqual({ userCreate: userAnswer(await rowOf(id)) });
-    expect(res.data.userCreate).toMatchObject({
+    expect(resData.userCreate).toMatchObject({
       __typename: "User",
       email: "char.create@example.test",
       role: "editor",
@@ -334,12 +338,13 @@ describe("writing users", () => {
       },
       { as: session }
     );
+    const resData = expectData<OneData<"userProfileUpdate">>(res);
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({
       userProfileUpdate: userAnswer(await rowOf(contributor.id)),
     });
-    expect(res.data.userProfileUpdate).toMatchObject({
+    expect(resData.userProfileUpdate).toMatchObject({
       firstName: "Neuer",
       lastName: "Profilname",
     });
@@ -469,8 +474,10 @@ describe("userSignup", () => {
       },
     };
 
-    const loggedIn = await api.gql(USER_SIGNUP, vars, { as: editor });
-    const anonymous = await api.gql(USER_SIGNUP, vars);
+    const loggedIn = await api.gql<SignupData>(USER_SIGNUP, vars, {
+      as: editor,
+    });
+    const anonymous = await api.gql<SignupData>(USER_SIGNUP, vars);
 
     expect(loggedIn.errors).toEqual(FORBIDDEN);
     expect(loggedIn.data).toBeNull();
@@ -504,9 +511,12 @@ describe("the type of the read fields", () => {
     const base = await api.gql(
       `query { __type(name: "UserBaseNode") { kind possibleTypes { name } } }`
     );
+    const baseData = expectData<{
+      __type: { kind: string; possibleTypes: { name: string }[] };
+    }>(base);
     expect({
-      kind: base.data.__type.kind,
-      types: base.data.__type.possibleTypes
+      kind: baseData.__type.kind,
+      types: baseData.__type.possibleTypes
         .map((t: { name: string }) => t.name)
         .sort(),
     }).toEqual({ kind: "INTERFACE", types: ["ProfileUser", "User"] });

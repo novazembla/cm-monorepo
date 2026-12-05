@@ -23,6 +23,7 @@ import {
   taxonomyUpdateRoute,
 } from "../../support/data";
 import { savedToasts, savedToastsAddedSince } from "../events/fixtures";
+import { present } from "../../support/narrow";
 
 const textbox = (name: string) =>
   page.getByRole("textbox", { name, exact: true });
@@ -114,7 +115,10 @@ describe("admin smoke: Pages", () => {
     await page.getByRole("button", { name: "Update", exact: true }).click();
 
     await expect.poll(() => r.apollo.callsOf("pageUpdate").length).toBe(1);
-    const { id, data } = r.apollo.lastCall("pageUpdate")?.variables ?? {};
+    const { id, data } = present(
+      r.apollo.lastCall("pageUpdate"),
+      "the pageUpdate call"
+    ).variables;
     expect(id).toBe(8);
     expect(data.owner).toEqual({ connect: { id: 2 } });
     expect(data.heroImage).toMatchObject({

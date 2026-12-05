@@ -7,6 +7,7 @@
  * - packages/api/src/services/serviceUser.ts › userRegister
  * - packages/api/src/dao/user.ts › daoUserCreate, daoUserCheckIsEmailTaken
  */
+import type { SignupData } from "../auth/types";
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
@@ -33,7 +34,10 @@ const data = (over: Record<string, unknown> = {}) => ({
 });
 
 const signup = async (d: Record<string, unknown>) =>
-  (await startTestApi()).gql(USER_SIGNUP, { scope: "backend", data: d });
+  (await startTestApi()).gql<SignupData>(USER_SIGNUP, {
+    scope: "backend",
+    data: d,
+  });
 const userCount = (email: string) => testDb().user.count({ where: { email } });
 
 beforeEach(async () => {

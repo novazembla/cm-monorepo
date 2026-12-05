@@ -2,6 +2,7 @@
  * WP0 integration smoke: container DB + URL guard, baseline, in-process API
  * with loginAs over HTTP, multipart POST /import.
  */
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, inject, it } from "vitest";
 import { assertTestDatabaseUrl } from "../../support/env";
 import {
@@ -70,6 +71,10 @@ describe("WP0 smoke: database", () => {
   });
 });
 
+interface EventsTotal {
+  events: { totalCount: number };
+}
+
 describe("WP0 smoke: in-process API", () => {
   it("loginAs('administrator') works over HTTP and the token authorises a query", async () => {
     const api = await startTestApi();
@@ -80,7 +85,7 @@ describe("WP0 smoke: in-process API", () => {
     await getFactories().event({ title: "Smoke Event", status: 1 });
     const anon = await api.gql("query { events { totalCount } }");
     expect(anon.errors).toBeUndefined();
-    expect(anon.data.events.totalCount).toBe(0);
+    expect(expectData<EventsTotal>(anon).events.totalCount).toBe(0);
 
     const res = await api.gql(
       "query { events { totalCount events { id title } } }",
@@ -88,7 +93,7 @@ describe("WP0 smoke: in-process API", () => {
       { as: admin }
     );
     expect(res.errors).toBeUndefined();
-    expect(res.data.events.totalCount).toBe(1);
+    expect(expectData<EventsTotal>(res).events.totalCount).toBe(1);
 
     const root = await api.rest.get("/");
     expect(root.text()).toBe("ok");
@@ -111,7 +116,10 @@ describe("WP0 smoke: in-process API", () => {
       as: editor,
     });
     expect(res.status).toBe(200);
-    const body = res.json();
+    const body = res.json<{
+      initialParseResult: { errors: unknown };
+      file?: unknown;
+    }>();
     expect(body).toHaveProperty("initialParseResult");
     // either accepted (file row) or rejected with parse errors – the transport works either way
     expect(Array.isArray(body.initialParseResult.errors)).toBe(true);

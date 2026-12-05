@@ -12,6 +12,8 @@
  * - `pages` and `taxonomies` with no match: content/page-api.test.ts and content/taxonomy-term-api.test.ts
  *   › taxonomies of an empty page answers totalCount 0 and an empty list
  */
+import type { ListData } from "./types";
+import { expectData } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
@@ -39,10 +41,11 @@ describe("pages: the total and the list are answered independently", () => {
     const pages = await threePages();
 
     const res = await api.gql("query { pages { pages { id } } }");
+    const resData = expectData<ListData<"pages", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(Object.keys(res.data.pages)).toEqual(["pages"]);
-    expect(sortedIds(res.data.pages.pages)).toEqual(sortedIds(pages));
+    expect(Object.keys(resData.pages)).toEqual(["pages"]);
+    expect(sortedIds(resData.pages.pages)).toEqual(sortedIds(pages));
   });
 
   it("both answer the count and the pages", async () => {
@@ -50,10 +53,11 @@ describe("pages: the total and the list are answered independently", () => {
     const pages = await threePages();
 
     const res = await api.gql("query { pages { totalCount pages { id } } }");
+    const resData = expectData<ListData<"pages", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.pages.totalCount).toBe(3);
-    expect(sortedIds(res.data.pages.pages)).toEqual(sortedIds(pages));
+    expect(resData.pages.totalCount).toBe(3);
+    expect(sortedIds(resData.pages.pages)).toEqual(sortedIds(pages));
   });
 });
 
@@ -88,10 +92,11 @@ describe("terms: the total and the list are answered independently", () => {
       "query ($taxonomyId: Int!) { terms(taxonomyId: $taxonomyId) { terms { id } } }",
       { taxonomyId: tax.id }
     );
+    const resData = expectData<ListData<"terms", { id: number }>>(res);
 
     expect(res.errors).toBeUndefined();
-    expect(Object.keys(res.data.terms)).toEqual(["terms"]);
-    expect(sortedIds(res.data.terms.terms)).toEqual(sortedIds(tax.terms));
+    expect(Object.keys(resData.terms)).toEqual(["terms"]);
+    expect(sortedIds(resData.terms.terms)).toEqual(sortedIds(tax.terms));
   });
 
   it("a taxonomy without terms answers totalCount 0 and an empty list", async () => {

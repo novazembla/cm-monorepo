@@ -15,6 +15,7 @@ import {
   updateQueryResult,
   updateRoute,
 } from "../events/fixtures";
+import { present } from "../../support/narrow";
 
 const dateInput = () =>
   page.getByRole("textbox", { name: "Date", exact: true });
@@ -191,7 +192,10 @@ describe("Event date row: picking a new day", () => {
 
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect.poll(() => r.apollo.callsOf("eventCreate").length).toBe(1);
-    const rows = r.apollo.lastCall("eventCreate")?.variables.data.dates.create;
+    const rows = present(
+      r.apollo.lastCall("eventCreate"),
+      "the eventCreate call"
+    ).variables.data.dates.create;
     expect(rows).toHaveLength(1);
     expect(new Date(rows[0].date).toDateString()).toBe(picked.toDateString());
     expect({

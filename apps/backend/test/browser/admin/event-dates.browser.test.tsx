@@ -23,6 +23,7 @@ import {
   updateQueryResult,
   updateRoute,
 } from "../events/fixtures";
+import { present } from "../../support/narrow";
 
 const okUpdate = (vars: GqlVariables) => ({
   data: { eventUpdate: { id: vars.id } },
@@ -128,7 +129,10 @@ describe("Event date rows", () => {
 
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
-    const sent = r.apollo.lastCall("eventUpdate")?.variables.data.dates;
+    const sent = present(
+      r.apollo.lastCall("eventUpdate"),
+      "the eventUpdate call"
+    ).variables.data.dates;
     expect(sent).toHaveLength(1);
     const wall = (iso: string) => {
       const d = new Date(iso);

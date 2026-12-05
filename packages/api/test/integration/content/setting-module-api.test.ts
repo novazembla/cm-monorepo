@@ -7,6 +7,8 @@
  * own test). Written against the Nexus schema and kept unchanged across the move to Pothos: the
  * answers must not change.
  */
+import type { Row } from "./types";
+import { expectData, expectFound } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -48,6 +50,13 @@ const settingRows = async () =>
     key: s.key,
     value: s.value,
   }));
+
+type FrontendTerm = Row & { id: number };
+type FrontendData = {
+  frontendSettings: Row & {
+    taxonomies: (Row & { id: number; terms: FrontendTerm[] })[];
+  };
+};
 
 describe("settings", () => {
   it("settings(scope) answers the rows of that scope for every caller, the scope column is not shown", async () => {
@@ -162,8 +171,9 @@ describe("settings", () => {
     const user = await api.loginAs("user");
 
     const res = await api.gql(FRONTEND_SETTINGS);
+    const resData = expectData<FrontendData>(res);
     expect(res.errors).toBeUndefined();
-    const fs = res.data.frontendSettings;
+    const fs = resData.frontendSettings;
     expect(fs).toMatchObject({
       suggestionsIntro: { de: "Intro", en: "Intro en" },
       suggestionsIntroEvent: { de: "Intro Ereignis" },
@@ -178,9 +188,7 @@ describe("settings", () => {
       },
       mapJsonUrl: "https://tiles.test/style.json",
     });
-    const byId = Object.fromEntries(
-      fs.taxonomies.map((t: { id: number }) => [t.id, t])
-    );
+    const byId = Object.fromEntries(fs.taxonomies.map((t) => [t.id, t]));
     expect(Object.keys(byId).sort()).toEqual(
       [String(eventTaxonomy.taxonomyId), String(tax.id)].sort()
     );
@@ -209,7 +217,10 @@ describe("settings", () => {
     const galerie = byId[tax.id].terms.find(
       (t: { id: number }) => t.id === tax.terms[1].id
     );
-    expect(galerie._count).toEqual({ locations: 0, events: 0 });
+    expect(expectFound(galerie, "term")._count).toEqual({
+      locations: 0,
+      events: 0,
+    });
     expect(byId[eventTaxonomy.taxonomyId].terms).toHaveLength(
       eventTaxonomy.terms.length
     );
@@ -249,8 +260,11 @@ describe("settings", () => {
     const query = "query { frontendSettings { eventPlaceTermId } }";
     const answer = async () => {
       const res = await api.gql(query);
+      const resData = expectData<{
+        frontendSettings: { eventPlaceTermId: unknown };
+      }>(res);
       expect(res.errors).toBeUndefined();
-      return res.data.frontendSettings.eventPlaceTermId;
+      return resData.frontendSettings.eventPlaceTermId;
     };
     const store = (json: string | number | null) =>
       testDb().setting.upsert({
@@ -295,13 +309,15 @@ describe("settings", () => {
     await connectLocationTerms(draft.id, [termId]);
 
     const res = await api.gql(FRONTEND_SETTINGS);
+    const resData = expectData<FrontendData>(res);
 
     expect(res.errors).toBeUndefined();
-    const taxonomy = res.data.frontendSettings.taxonomies.find(
+    const taxonomy = resData.frontendSettings.taxonomies.find(
       (t: { id: number }) => t.id === tax.id
     );
-    expect(taxonomy.terms).toHaveLength(1);
-    expect(taxonomy.terms[0]._count).toEqual({ locations: 1, events: 1 });
+    const { terms } = expectFound(taxonomy, "taxonomy");
+    expect(terms).toHaveLength(1);
+    expect(terms[0]._count).toEqual({ locations: 1, events: 1 });
   });
 });
 

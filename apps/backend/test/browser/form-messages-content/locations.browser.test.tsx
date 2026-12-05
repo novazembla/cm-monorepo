@@ -27,6 +27,7 @@ import {
   spin,
   textbox,
 } from "./helpers";
+import { sentVariables } from "../../support/sent";
 
 const saveDraft = () => page.getByRole("button", { name: "Save draft" });
 const updateButton = () =>
@@ -216,11 +217,11 @@ describe("Locations: CSV import", () => {
           data: {
             dataImportUpdate: {
               id: v.id,
-              title: v.data.title,
+              title: sentVariables(v).data.title,
               log: [],
               errors: [],
               mapping: [],
-              status: v.data.status,
+              status: sentVariables(v).data.status,
             },
           },
         }),

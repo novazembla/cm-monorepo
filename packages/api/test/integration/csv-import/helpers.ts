@@ -9,6 +9,7 @@
  * Setup problems throw plain Errors (not expect failures), so a broken arrange
  * step can never pass as an expected `[BUG]` assertion failure.
  */
+import type { ImportUploadBody } from "../data-import-export/types";
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,6 +58,13 @@ export interface ImportRead {
   file: { id: number; meta: unknown } | null;
 }
 
+/** The answers of the import mutations and query the setup reads. */
+export interface ImportData {
+  dataImportCreate: { id: number };
+  dataImportUpdate: { status: number };
+  dataImportRead: ImportRead;
+}
+
 export const api = (): Promise<TestApi> => startTestApi();
 
 /**
@@ -71,7 +79,7 @@ export async function prepareImport(o: {
   remap?: (mapping: MappingEntry[]) => MappingEntry[];
 }): Promise<PreparedImport> {
   const a = await api();
-  const created = await a.gql(
+  const created = await a.gql<ImportData>(
     dataImportCreateMutationGQL,
     {
       data: {
@@ -98,7 +106,7 @@ export async function prepareImport(o: {
     throw new Error(
       `setup: POST /import returned ${up.status}: ${up.text().slice(0, 300)}`
     );
-  const body = up.json();
+  const body = up.json<ImportUploadBody>();
   if (!body.file)
     throw new Error(
       `setup: POST /import rejected ${o.csv}: ${JSON.stringify(body.initialParseResult?.errors)}`
@@ -111,7 +119,7 @@ export async function prepareImport(o: {
     ? o.remap(read.mapping.map((m) => ({ ...m })))
     : read.mapping;
 
-  const updated = await a.gql(
+  const updated = await a.gql<ImportData>(
     dataImportUpdateMutationGQL,
     {
       id: importId,
@@ -164,7 +172,7 @@ export async function readImport(
   as: Session
 ): Promise<ImportRead> {
   const a = await api();
-  const res = await a.gql(
+  const res = await a.gql<ImportData>(
     dataImportReadQueryGQL,
     { id: importId, type: "event" },
     { as }

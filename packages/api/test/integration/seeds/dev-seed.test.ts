@@ -20,6 +20,16 @@ import { expectFound } from "../../support/graphql-result";
 
 type Counts = Record<string, number>;
 type LabelledItem = { id?: unknown; label?: unknown };
+type TitledRows = { title: { de: string; en: string } }[];
+type HomepageHighlight = {
+  title?: { de?: string; en?: string };
+  description?: { de?: string };
+  hasOwnPlace?: boolean;
+  lat?: number | null;
+  lng?: number | null;
+  location?: { lat?: number | null; lng?: number | null } | null;
+};
+type MapFeatures = { features?: MapFeature[] };
 type MapFeature = {
   properties?: { type?: string; color?: string; title?: { en?: string } };
 };
@@ -523,12 +533,22 @@ describe("dev seed", () => {
     // through the API: the editor logs in with the seed password, page 4 of the location list is partial, the search finds a seeded location
     const api = await startTestApi();
     const editor = await api.login("editor@user.com", "editor");
-    const page4 = await api.gql(
+    const page4 = await api.gql<{
+      locations?: {
+        totalCount?: number;
+        locations?: { title?: { de?: string } }[];
+      };
+    }>(
       locationsQueryGQL,
       { where: {}, orderBy: { id: "asc" }, pageIndex: 3, pageSize: 30 },
       { as: editor }
     );
-    const search = await api.gql(
+    const search = await api.gql<{
+      locations?: {
+        totalCount?: number;
+        locations?: { title?: { de?: string } }[];
+      };
+    }>(
       locationsQueryGQL,
       {
         where: { fullText: { contains: "Weitling" } },
@@ -549,14 +569,16 @@ describe("dev seed", () => {
       (featureTitles.has(t.replace(/^AAA /, "")) ||
         t.startsWith("AAA Location: long title"));
     for (const lang of ["de", "en"] as const) {
-      const list = await api.gql(locationsQueryGQL, {
-        where: { status: PublishStatus.PUBLISHED },
-        orderBy: [{ [`title_${lang}`]: "asc" }, { id: "asc" }],
-        pageIndex: 0,
-        pageSize: 500,
-      });
-      const rows: { title: { de: string; en: string } }[] =
-        list.data?.locations?.locations ?? [];
+      const list = await api.gql<{ locations?: { locations?: TitledRows } }>(
+        locationsQueryGQL,
+        {
+          where: { status: PublishStatus.PUBLISHED },
+          orderBy: [{ [`title_${lang}`]: "asc" }, { id: "asc" }],
+          pageIndex: 0,
+          pageSize: 500,
+        }
+      );
+      const rows: TitledRows = list.data?.locations?.locations ?? [];
       const flags = rows.map(
         (r) => isFeature(r.title.de) || isFeature(r.title.en)
       );
@@ -586,18 +608,20 @@ describe("dev seed", () => {
       },
     });
     for (const lang of ["de", "en"] as const) {
-      const list = await api.gql(eventsQueryGQL, {
-        where: { dates: { some: { date: { lt: lookAheadEnd } } } },
-        orderBy: [
-          { firstEventDate: "asc" },
-          { [`title_${lang}`]: "asc" },
-          { id: "asc" },
-        ],
-        pageIndex: 0,
-        pageSize: 500,
-      });
-      const rows: { title: { de: string; en: string } }[] =
-        list.data?.events?.events ?? [];
+      const list = await api.gql<{ events?: { events?: TitledRows } }>(
+        eventsQueryGQL,
+        {
+          where: { dates: { some: { date: { lt: lookAheadEnd } } } },
+          orderBy: [
+            { firstEventDate: "asc" },
+            { [`title_${lang}`]: "asc" },
+            { id: "asc" },
+          ],
+          pageIndex: 0,
+          pageSize: 500,
+        }
+      );
+      const rows: TitledRows = list.data?.events?.events ?? [];
       const flags = rows.map(
         (r) => isFeatureEvent(r.title.de) || isFeatureEvent(r.title.en)
       );
@@ -635,28 +659,30 @@ describe("dev seed", () => {
     };
     const filtered: Record<string, { count: number; others: string[] }> = {};
     for (const [name, [begin, end]] of Object.entries(ranges)) {
-      const res = await api.gql(eventsQueryGQL, {
-        where: {
-          AND: [
-            { dates: { some: { date: { lt: lookAheadEnd } } } },
-            {
-              dates: {
-                some: {
-                  AND: [
-                    { date: { gte: begin.toISOString() } },
-                    { date: { lt: end.toISOString() } },
-                  ],
+      const res = await api.gql<{ events?: { events?: TitledRows } }>(
+        eventsQueryGQL,
+        {
+          where: {
+            AND: [
+              { dates: { some: { date: { lt: lookAheadEnd } } } },
+              {
+                dates: {
+                  some: {
+                    AND: [
+                      { date: { gte: begin.toISOString() } },
+                      { date: { lt: end.toISOString() } },
+                    ],
+                  },
                 },
               },
-            },
-          ],
-        },
-        orderBy: [{ firstEventDate: "asc" }, { id: "asc" }],
-        pageIndex: 0,
-        pageSize: 500,
-      });
-      const rows: { title: { de: string; en: string } }[] =
-        res.data?.events?.events ?? [];
+            ],
+          },
+          orderBy: [{ firstEventDate: "asc" }, { id: "asc" }],
+          pageIndex: 0,
+          pageSize: 500,
+        }
+      );
+      const rows: TitledRows = res.data?.events?.events ?? [];
       filtered[name] = {
         count: rows.length,
         others: rows
@@ -681,12 +707,13 @@ describe("dev seed", () => {
           Object.keys(ranges).map((k) => [k, { listed: true, others: [] }])
         )
       );
-    const frontendSettings = await api.gql(
-      "query { frontendSettings { eventPlaceTermId } }",
-      {}
-    );
+    const frontendSettings = await api.gql<{
+      frontendSettings?: { eventPlaceTermId?: unknown };
+    }>("query { frontendSettings { eventPlaceTermId } }", {});
     // the second highlight has two paragraphs; its card text keeps one space between them
-    const homepage = await api.gql("query { homepage { highlights } }", {});
+    const homepage = await api.gql<{
+      homepage?: { highlights?: HomepageHighlight[] };
+    }>("query { homepage { highlights } }", {});
     const twoParagraphs = homepage.data?.homepage?.highlights?.[1];
     expect
       .soft({
@@ -776,7 +803,7 @@ describe("dev seed", () => {
       .soft([highlightEvent?.lat, highlightEvent?.lng])
       .toEqual([highlightRow?.lat, highlightRow?.lng]);
     const geojson = await api.rest.get("/geojson");
-    const mapEventTitles = (geojson.json().features ?? [])
+    const mapEventTitles = (geojson.json<MapFeatures>().features ?? [])
       .filter((f: MapFeature) => f.properties?.type === "event")
       .map((f: MapFeature) => f.properties?.title?.en);
     expect
@@ -787,7 +814,7 @@ describe("dev seed", () => {
       .toEqual([]);
     // the frontend learns the term; its colour is the event pins' colour; filtering by it shows the own-place events only
     const placeOnly = await api.rest.get(`/geojson?terms=${eventPlaceTermId}`);
-    const placeFeatures = placeOnly.json().features ?? [];
+    const placeFeatures = placeOnly.json<MapFeatures>().features ?? [];
     expect
       .soft({
         errors: frontendSettings.errors,
@@ -796,7 +823,7 @@ describe("dev seed", () => {
         ),
         eventColours: [
           ...new Set(
-            (geojson.json().features ?? [])
+            (geojson.json<MapFeatures>().features ?? [])
               .filter((f: MapFeature) => f.properties?.type === "event")
               .map((f: MapFeature) => f.properties?.color)
           ),
@@ -818,8 +845,8 @@ describe("dev seed", () => {
       .soft({
         errors: [page4.errors, search.errors],
         page4: page4.data?.locations?.locations?.length,
-        found: (search.data?.locations?.locations ?? []).some(
-          (l: { title?: { de?: string } }) => /Weitling/.test(l.title?.de ?? "")
+        found: (search.data?.locations?.locations ?? []).some((l) =>
+          /Weitling/.test(l.title?.de ?? "")
         ),
       })
       .toEqual({

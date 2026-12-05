@@ -3,6 +3,8 @@
  * every stop with its new number 1..n) and the order in which tour queries list the stops.
  * Reorders run as editor.
  */
+import { expectData } from "../../support/graphql-result";
+import type { ToursData } from "../tours-api/types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
@@ -58,7 +60,7 @@ describe("tourReorderTourStops", () => {
     const [a, b, c] = stops;
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       REORDER,
       {
         id: tour.id,
@@ -72,10 +74,14 @@ describe("tourReorderTourStops", () => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourReorderTourStops.id).toBe(tour.id);
+    expect(expectData<ToursData>(res).tourReorderTourStops.id).toBe(tour.id);
     expect(await storedNumbers(tour.id)).toEqual({ [c]: 1, [a]: 2, [b]: 3 });
-    const read = await api.gql(TOUR_STOPS, { id: tour.id }, { as: editor });
-    expect(read.data.tour.tourStops).toEqual([
+    const read = await api.gql<ToursData>(
+      TOUR_STOPS,
+      { id: tour.id },
+      { as: editor }
+    );
+    expect(expectData<ToursData>(read).tour.tourStops).toEqual([
       { id: c, number: 1 },
       { id: a, number: 2 },
       { id: b, number: 3 },
@@ -87,7 +93,7 @@ describe("tourReorderTourStops", () => {
     const { tour, stops } = await tourWithStops(1);
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       REORDER,
       { id: tour.id, data: [{ id: stops[0], number: 1 }] },
       { as: editor }
@@ -103,7 +109,7 @@ describe("tourReorderTourStops", () => {
     const [a, b, c] = stops;
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       REORDER_WITH_STOPS,
       {
         id: tour.id,
@@ -117,7 +123,7 @@ describe("tourReorderTourStops", () => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourReorderTourStops.tourStops).toEqual([
+    expect(expectData<ToursData>(res).tourReorderTourStops.tourStops).toEqual([
       { id: b, number: 1 },
       { id: c, number: 2 },
       { id: a, number: 3 },
@@ -132,7 +138,7 @@ describe("tourReorderTourStops", () => {
     const [b1, b2] = second.stops;
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(
+    const res = await api.gql<ToursData>(
       REORDER,
       {
         id: first.tour.id,
@@ -164,14 +170,14 @@ describe("order of the stops in tour queries", () => {
       const { tour, inOrder } = await tourWithStopsInsertedBackwards();
       const as = caller === "editor" ? await api.loginAs("editor") : undefined;
 
-      const res = await api.gql(
+      const res = await api.gql<ToursData>(
         TOURS_STOPS,
         { where: { id: tour.id } },
         as ? { as } : undefined
       );
 
       expect(res.errors).toBeUndefined();
-      expect(res.data.tours.tours[0].tourStops).toEqual(
+      expect(expectData<ToursData>(res).tours.tours[0].tourStops).toEqual(
         inOrder.map((id, k) => ({ id, number: k + 1 }))
       );
     }
@@ -182,13 +188,17 @@ describe("order of the stops in tour queries", () => {
     const { tour, inOrder } = await tourWithStopsInsertedBackwards();
     const editor = await api.loginAs("editor");
 
-    const asEditor = await api.gql(TOUR_STOPS, { id: tour.id }, { as: editor });
-    const asAnonymous = await api.gql(TOUR_STOPS, { id: tour.id });
+    const asEditor = await api.gql<ToursData>(
+      TOUR_STOPS,
+      { id: tour.id },
+      { as: editor }
+    );
+    const asAnonymous = await api.gql<ToursData>(TOUR_STOPS, { id: tour.id });
 
-    expect(asEditor.data.tour.tourStops).toEqual(
+    expect(expectData<ToursData>(asEditor).tour.tourStops).toEqual(
       inOrder.map((id, k) => ({ id, number: k + 1 }))
     );
-    expect(asAnonymous.data.tour.tourStops).toEqual(
+    expect(expectData<ToursData>(asAnonymous).tour.tourStops).toEqual(
       inOrder.map((id, k) => ({ id, number: k + 1 }))
     );
   });

@@ -112,7 +112,7 @@ describe("Locations Update: hero image upload", () => {
     await updateButton().click();
 
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(1);
-    expect(lastSave(r).heroImage).toMatchObject({
+    expect(lastSave(r)?.heroImage).toMatchObject({
       connect: { id: 9001 },
       update: {
         cropPosition: 0,
@@ -271,7 +271,7 @@ describe("Locations Update: hero image crop position", () => {
 
     await updateButton().click();
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(1);
-    expect(lastSave(r).heroImage).toMatchObject({
+    expect(lastSave(r)?.heroImage).toMatchObject({
       connect: { id: 301 },
       update: { cropPosition: 1 },
     });
@@ -285,7 +285,7 @@ describe("Locations Update: hero image crop position", () => {
     await updateButton().click();
 
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(2);
-    expect(lastSave(r).heroImage).toMatchObject({
+    expect(lastSave(r)?.heroImage).toMatchObject({
       connect: { id: 301 },
       update: { cropPosition: 4 },
     });

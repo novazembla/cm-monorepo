@@ -8,6 +8,7 @@
  *
  * Own file: the first startTestApi of the file passes the Mailpit config.
  */
+import type { ResultData } from "./types";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getFactories, testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
@@ -37,7 +38,7 @@ async function pendingVerification(): Promise<{
   const api = await startTestApi();
   const u = await getFactories().user({ role: "user", emailVerified: false });
   const s = await api.login(u.email, u.password);
-  const res = await api.gql(
+  const res = await api.gql<ResultData<"authRequestEmailVerificationEmail">>(
     AUTH_REQUEST_VERIFICATION,
     { scope: "backend", userId: u.id },
     { as: s }
@@ -56,7 +57,9 @@ async function verifyAndSettle(token: string) {
     await apiModule<typeof import("../../../src/dao/token")>("dao/token"),
     "daoTokenDeleteMany"
   );
-  const res = api.gql(AUTH_VERIFY_EMAIL, { token });
+  const res = api.gql<ResultData<"authVerifyEmail">>(AUTH_VERIFY_EMAIL, {
+    token,
+  });
   const settledDelete = hold.reached.then(async () => {
     hold.release();
     await hold.settled;
@@ -101,7 +104,9 @@ describe("email verification", () => {
       await apiModule<typeof import("../../../src/dao/token")>("dao/token"),
       "daoTokenDeleteMany"
     );
-    const first = api.gql(AUTH_VERIFY_EMAIL, { token: a.token });
+    const first = api.gql<ResultData<"authVerifyEmail">>(AUTH_VERIFY_EMAIL, {
+      token: a.token,
+    });
     await hold.reached;
     // after a fix the verification waits for the held delete; release it after a bounded wait instead of timing out
     if (!(await settlesWithin(first, FALLBACK_MS))) {
@@ -109,7 +114,10 @@ describe("email verification", () => {
       await hold.settled;
     }
     expect((await first).data?.authVerifyEmail?.result).toBe(true);
-    const again = await api.gql(AUTH_VERIFY_EMAIL, { token: a.token });
+    const again = await api.gql<ResultData<"authVerifyEmail">>(
+      AUTH_VERIFY_EMAIL,
+      { token: a.token }
+    );
     hold.release();
     await hold.settled;
     expect(again.data?.authVerifyEmail?.result ?? null).not.toBe(true);

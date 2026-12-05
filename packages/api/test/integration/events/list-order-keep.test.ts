@@ -3,6 +3,8 @@
  * events and locations orders, and the tours list by `orderNumber`. The data leaves no ties
  * after the given keys (or breaks them with `id` itself), so today's answer is the expected one.
  */
+import { expectData } from "../../support/graphql-result";
+import type { EventsData } from "./types";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
@@ -52,17 +54,14 @@ describe("orders that later steps keep", () => {
     });
     const [first, second] = [earlyA2, earlyA1].sort((a, b) => a.id - b.id);
 
-    const res = await api.gql(EVENTS, {
+    const res = await api.gql<EventsData>(EVENTS, {
       orderBy: [{ firstEventDate: "asc" }, { title_de: "asc" }, { id: "asc" }],
     });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.events.events.map((e: { id: number }) => e.id)).toEqual([
-      first.id,
-      second.id,
-      earlyB.id,
-      lateA.id,
-    ]);
+    expect(
+      expectData<EventsData>(res).events.events.map((e: { id: number }) => e.id)
+    ).toEqual([first.id, second.id, earlyB.id, lateA.id]);
   });
 
   it("AL0-16 locations by German title, id answer in that sequence", async () => {
@@ -76,13 +75,15 @@ describe("orders that later steps keep", () => {
     const alpha1 = await f.location({ title: "Alpha" });
     const [first, second] = [alpha2, alpha1].sort((a, b) => a.id - b.id);
 
-    const res = await api.gql(LOCATIONS, {
+    const res = await api.gql<EventsData>(LOCATIONS, {
       orderBy: [{ title_de: "asc" }, { id: "asc" }],
     });
 
     expect(res.errors).toBeUndefined();
     expect(
-      res.data.locations.locations.map((l: { id: number }) => l.id)
+      expectData<EventsData>(res).locations.locations.map(
+        (l: { id: number }) => l.id
+      )
     ).toEqual([first.id, second.id, bravo.id, charlie.id]);
   });
 
@@ -93,13 +94,13 @@ describe("orders that later steps keep", () => {
     const first = await f.tour({ orderNumber: 10 });
     const second = await f.tour({ orderNumber: 20 });
 
-    const res = await api.gql(TOURS, { orderBy: { orderNumber: "asc" } });
+    const res = await api.gql<EventsData>(TOURS, {
+      orderBy: { orderNumber: "asc" },
+    });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tours.tours.map((t: { id: number }) => t.id)).toEqual([
-      first.id,
-      second.id,
-      third.id,
-    ]);
+    expect(
+      expectData<EventsData>(res).tours.tours.map((t: { id: number }) => t.id)
+    ).toEqual([first.id, second.id, third.id]);
   });
 });

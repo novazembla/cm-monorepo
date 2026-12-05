@@ -2,6 +2,8 @@
  * `primaryTerms` selected on its own on an event (single and list) and on a location (single).
  * A query that names `primaryTerms` without `terms` still answers them, with the taxonomy id.
  */
+import type { ListData } from "./types";
+import { expectData, expectFound } from "../../support/graphql-result";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
@@ -22,7 +24,9 @@ describe("primaryTerms alone", () => {
       primaryTermIds: [ids[0]],
     });
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      event?: { primaryTerms?: { id: number }[] } | null;
+    }>(
       "query ($id: Int!) { event(id: $id) { primaryTerms { id } } }",
       { id: event.id },
       as
@@ -45,10 +49,15 @@ describe("primaryTerms alone", () => {
       {},
       as
     );
+    const resData =
+      expectData<
+        ListData<"events", { id: number; primaryTerms: { id: number }[] }>
+      >(res);
 
     expect(res.errors).toBeUndefined();
-    const item = res.data.events.events.find(
-      (e: { id: number }) => e.id === event.id
+    const item = expectFound(
+      resData.events.events.find((e: { id: number }) => e.id === event.id),
+      "item"
     );
     expect(sortedIds(item.primaryTerms)).toEqual([ids[0]]);
   });
@@ -61,7 +70,9 @@ describe("primaryTerms alone", () => {
       primaryTerms: [ids[0]],
     });
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      location?: { primaryTerms?: { id: number }[] } | null;
+    }>(
       "query ($id: Int!) { location(id: $id) { primaryTerms { id } } }",
       { id: location.id },
       as
@@ -89,7 +100,11 @@ describe("primaryTerms of the location of a tour stop", () => {
       number: 1,
     });
 
-    const res = await api.gql(
+    const res = await api.gql<{
+      tour?: {
+        tourStops?: { location?: { primaryTerms?: unknown } | null }[];
+      } | null;
+    }>(
       `query ($id: Int!) {
         tour(id: $id) {
           tourStops { location { primaryTerms { id taxonomyId } } }
