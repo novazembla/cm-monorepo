@@ -37,7 +37,6 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - A service-worker token handler (owner: not now, its own round). It would give one place for every refresh across tabs and hide the access token from page code. Costs: the worker is stopped when idle (token lost or persisted), the first load before activation, private modes without service workers, test and dev-server setup, the upload paths.
 - `AlertBox.tsx` has a dead child string ("Your browser is outdated!") inside its `Icon`; it is never rendered.
 - `FieldSelectSettings` has unused props: `onChange`, `key`, `name`, `className`, `valid`.
-- Admin places that draw stored HTML unsanitised (round `event-place`; admin-written or unreachable today, so no bug): `MultiLangHtml` (settings only), the footer contact info (a setting), and the disabled branch of `apps/backend/src/components/forms/FieldTextEditor.tsx`, which draws `defaultValue` as HTML (no caller passes `isDisabled`). Clean them, or keep them off data that contributors write, before a caller uses them for such data.
 - A dedicated admin message for a refused stale event save (owner, round `fast-track` Q16): when another editor saved the event first, the API answers "The record is being changed by someone else, please try again" (`INTERNAL_SERVER_ERROR`, `docs/rules/content.md`, "Concurrent event saves"); the event form shows its generic save error. Show a specific message with a way to reload the event.
 
 ## Tests and tooling
