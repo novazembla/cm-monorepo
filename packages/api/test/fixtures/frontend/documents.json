@@ -1,6 +1,6 @@
 {
   "about": "GraphQL documents of the public frontend (../frontend, read-only). Re-record with npm run fixtures:frontend:record; never edit by hand.",
-  "frontendCommit": "d53bb0f4b6ca581a76d113f3690cf63724769ddd",
+  "frontendCommit": "e71ca7144e84678287b7257f004a728311acf6f8",
   "frontendDocumentFilesDirty": false,
   "interpolations": { "settingsQueryPartial": "graphql/settings.ts" },
   "documents": [
