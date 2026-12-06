@@ -280,12 +280,17 @@ test.describe("Edit links @share", () => {
     try {
       const share = await context.newPage();
       // registered after the network guard, so it answers the website's address first: the website does not run in this stack
-      const posted: { method: string; ticket: string | null }[] = [];
+      const posted: {
+        method: string;
+        ticket: string | null;
+        origin: string | undefined;
+      }[] = [];
       await context.route(`${FRONTEND_URL}/api/preview`, async (route) => {
         const req = route.request();
         posted.push({
           method: req.method(),
           ticket: new URLSearchParams(req.postData() ?? "").get("ticket"),
+          origin: (await req.allHeaders()).origin,
         });
         await route.fulfill({
           status: 200,
@@ -299,6 +304,8 @@ test.describe("Edit links @share", () => {
       await expect.poll(() => posted.length).toBe(1);
 
       expect(posted[0].method).toBe("POST");
+      // the website accepts a post only from the admin app's origin, so the form in the blank tab must send it
+      expect(posted[0].origin).toBe(new URL(share.url()).origin);
       const opened = openPreviewTicket(
         posted[0].ticket ?? "",
         TEST_PREVIEW_KEY

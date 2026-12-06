@@ -43,7 +43,7 @@ Wherever the API turns rich text into plain text, words never run together acros
 `Event.locations` answers each venue's `address`, in the event list and in `event(slug)`; the public view shows published venues only. The API does not pass a venue's terms on to an event; the website does that for display.
 
 **Preview ticket**
-The admin app opens a preview by posting the field `ticket` from `previewTicket(path)` to the website's `/api/preview`. A ticket is `v1.` followed by base64url (no padding) of a 12-byte IV, the ciphertext and a 16-byte tag: AES-256-GCM with `PREVIEW_KEY` (64 hex characters, the same in API and website) and associated data `cm-preview-ticket:v1`, over JSON `{ token, path, exp }` with `exp` in Unix seconds. A new format gets a new prefix. The preview token in `AuthPayload` stays.
+The admin app opens a preview by posting the field `ticket` from `previewTicket(path)` to the website's `/api/preview`. A ticket is `v1.` followed by base64url (no padding) of a 12-byte IV, the ciphertext and a 16-byte tag: AES-256-GCM with `PREVIEW_KEY` (64 hex characters, the same in API and website) and associated data `cm-preview-ticket:v1`, over JSON `{ token, path, exp }` with `exp` in Unix seconds. A new format gets a new prefix. The website accepts the post only from the admin app's origin (its setting `PREVIEW_ORIGIN`; any other or a missing `Origin` header answers 403), so the form must be posted from a page of the admin app. The preview token in `AuthPayload` stays.
 
 **Edit links**
 New operations:
