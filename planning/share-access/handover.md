@@ -1,25 +1,25 @@
 # Handover: round `share-access`
 
-Range: `9b5b4154` to the closing commit (code ends at `ec778496`), branch `feat/share-access` (cut at the `staging` commit). Joint with the website round `share-access` (`../frontend`, `5e075af` to `474ea09`, same branch name).
+Range: `9b5b4154` to the closing commit (code ends at `544596cb`, baselines at `431bab2a`), branch `feat/share-access` (cut at the `staging` commit). Joint with the website round `share-access` (`../frontend`, `5e075af` to its closing commit, same branch name).
 Kind: upgrade (features, contract change). Plan and decisions: `planning/share-access/`. Runbook: `docs/runbook.md` §4 step 10.
 This file is self-contained: it cites nothing in `work/`. After the round closes it is read from the tag `round/share-access`.
 
 ## 1. Result in one table
 No baseline was run (D2: the owner stated both repos green at the `staging` commit); the ledger baseline is the empty bug list.
 
-| | Baseline (before the round) | Now (`ec778496`) |
+| | Baseline (before the round) | Now (`431bab2a`) |
 |---|---|---|
-| Normal tests passed | not run (D2) | 5091 (Vitest 502 files, 4988 tests; e2e 103) |
+| Normal tests passed | not run (D2) | 5119 (unit 1690, integration 2211, browser 1115, e2e 103), 0 failed, 0 skipped |
 | `[BUG]` tests failing by assertion | 0 (empty list) | 0 |
 | Regressions | – | 0 |
-| Visual screenshots | not run | full visual suite on `891810b6`: 78 passed, 1 failed (SH-V2: the column headers follow the dates of the masked row; header row masked too and baseline retaken in `a7fd806a`, SH-V1–SH-V5 then passed twice); the new dev-seed records moved no shot; 5 new (`shv1`–`shv5`) await approval |
-| `check-bugs --final` | – | 0 `[BUG]` tests, 0 entries, 0 errors, 0 warnings |
-| `verify:step`, `verify:build` | not run | `verify:step` RESULT OK (incl. `verify:schema`); `verify:build` passed |
+| Visual screenshots | not run | full admin suite on `544596cb`: 74 passed, 5 failed, each explained by an owner change and retaken (`v14`, `hv3`, `hv4`, `shv1`, `shv2`); 4 new (`shv6`–`shv9`); then 83 passed twice. All 12 baselines of the round approved by the owner |
+| `check-bugs --final` (with the gate's reports) | – | 0 `[BUG]` tests, 0 entries, 0 errors, 0 warnings |
+| `verify:step`, `verify:build` | not run | `verify:step` RESULT OK (run `share-access-final`, incl. `verify:schema`, 0 flakes, 0 retries); `verify:build` passed |
 | `fallow:dead-code` | not run | no issues |
-| `npm run lint`, `security-view --check` | – | clean, no warning; up to date |
-| Website `verify:step`, `test:e2e` | not run | `verify:step` RESULT OK (2595) on `474ea09`; `test:e2e` RESULT OK (24) against `ec778496`; website visual suite 131 passed, nothing moved |
+| `npm run lint`, contract tests | – | clean with `--error-on-warnings`; contract 196 passed |
+| Website `verify:step`, `test:e2e`, `test:visual` | not run | `verify:step` RESULT OK (2595) on `474ea09`; `test:e2e` RESULT OK (24) against `431bab2a`; visual 131 passed, nothing moved (website `6185468`) |
 
-Commits after the last full run, and what was re-run for them: only the closing commit (handover, question answers); no code. The owner's website commit `fea2155` (`.env.example` only) came after the website runs.
+Commits after the last full run, and what was re-run for them: only the closing commit (handover, leads, orchestrator lesson); no code. The website's later commits `fea2155` and `6185468` (owner, `.env.example` only) need no run.
 
 ## 2. Security
 ### Closed
@@ -56,7 +56,15 @@ None. No `[BUG]` test was added; no product bug was found.
 | WP6 | `891810b6` | SH-E3 checks the preview post's `Origin`; contract and deploy notes (`PREVIEW_ORIGIN`, admin host's `Referrer-Policy`) |
 | docs | `2a800546` | READMEs name the preview settings of both sides and that edit links are built from `BASE_URL_BACKEND` (owner) |
 | WP7 | `a7fd806a`, `ec778496` | SH-V2 masks the header row, baseline retaken; `documents.json` from website `474ea09` (only the commit pin) |
-| close | (this commit) | handover, question answers |
+| close | `43ccefdf` | handover, question answers |
+| WP8 | `fe3bf840` | a created link's expiry cannot be changed (`shareLinkReplace` and "New link with this date" removed, D15); the link in Chakra's Clipboard field; D15, D16 and WP8, WP9 recorded |
+| WP9 | `a249d771` | Preview with unsaved changes asks to save first (D16); Preview disabled during an image upload |
+| dev | `565aeb10` | `npm run package:api:db:reset:dev`: drops every table, applies all migrations, regenerates the Prisma client and runs the dev seed; refuses a non-local database (owner) |
+| fix | `2386d2a0` | homepage highlights: no required error on a new row until a save is refused; choosing an item clears the row's error (owner report) |
+| WP10 | `682d9834` | owner feedback (D17): expiry in the app's calendar (range, year in the header), house-purple copy button, red trash revoke, confirm dialogs with the least dangerous answer as main button, in-app leave dialog |
+| fix | `544596cb` | the "changed through an edit link" notice goes away after an editor's save without a reload (owner report) |
+| visual | `431bab2a` | 5 baselines retaken, 4 new (`shv6`–`shv9`); all 12 of the round approved by the owner |
+| close | (this commit) | handover |
 | website WP0–WP2 | `9a318d9`, `df01681`, `e71ca71` | set-up; `/api/preview` by POST with a ticket; world re-recorded from `2354355` (only the commit pin) |
 | website WP6, WP7 | `a2f922b`, `474ea09` | origin check on `/api/preview`; world re-recorded from `891810b6` (only the commit pin) |
 
@@ -68,10 +76,12 @@ No dependency added or changed (`node:crypto` only).
 - **Edit links (S1–S19, D7–D11):** editors and administrators create links for locations and events (1 hour to 90 days, default 14 days); the holder edits one record in share mode; every save, upload and image removal sends it to review; a link ends with expiry, revoke, trash or delete of its record, or when its creator is no longer an active editor or administrator. `docs/rules/permissions.md`, `auth.md`, `uploads.md`, `content.md`, `contract.md`, `admin-app.md`.
 - **Preview origin (D12):** the website accepts the ticket post only from the admin app's origin. Website `docs/rules/contract.md`, monorepo `docs/rules/contract.md`.
 - **Dev seed (D13):** edit-link records and links in the dev seed only (seed README and DESIGN).
-- **Contract (D10):** `owner` is optional in `LocationUpsertInput` and `EventUpsertInput`; new mutations and types; the roles list gains `share`.
+- **Edit-link dialog after the owner's review (D15, D17):** a created link's expiry cannot be changed (create a new link and revoke the old one); expiry in the app's calendar; copy field; red trash revoke. `docs/rules/admin-app.md`, `contract.md`.
+- **Preview with unsaved changes (D16)** and **confirm dialogs and the in-app leave dialog (D17):** `docs/rules/admin-app.md`.
+- **Contract (D10, D15):** `owner` is optional in `LocationUpsertInput` and `EventUpsertInput`; new mutations and types; the roles list gains `share`. `shareLinkReplace` was added in WP2 and removed again in WP8 before any release, so it is not part of the change.
 
 ## 9. Review list of test changes (runbook §10)
-Monorepo: 48 test files touched (35 new), 0 tests deleted, 0 skips; snapshot updates: `schema.graphql` (new types and mutations, optional `owner`), `roles.test.ts.snap` (role `share`); 5 new visual baselines.
+Monorepo (against `staging`): 57 test and e2e files touched (30 new), 0 tests deleted that `staging` had, 0 skips; snapshot updates: `schema.graphql` (new types and mutations, optional `owner`), `roles.test.ts.snap` (role `share`); 9 new visual baselines (`shv1`–`shv9`) and 3 changed (`v14`, `hv3`, `hv4`).
 - `[BUG] ID` removed on closure: none.
 - harness, support or config: `packages/api/test/support/env.ts` (`PREVIEW_KEY`, D5; preview secret removed), `e2e/serve-api.ts` (`PREVIEW_KEY`), new `support/preview-ticket.ts`, `support/share.ts`, `support/tokens.ts` (share token), `support/rate-limits.ts`, `support/README.md`, `scripts/test/bug-scopes.mjs` and `repo-checks/check-bugs.test.ts` (round scopes), `fixtures/frontend/documents.json` (commit pin).
 - selector or setup changes with unchanged assertions: `apps/backend/test/browser/shell/routes.browser.test.tsx` (the `/share` route); `packages/api/test/support/share.ts` (a `fallow-ignore-file duplicate-export` line); `e2e/tests/visual/share.visual.spec.ts` SH-V2 masks the header row too (its widths follow the run's dates), baseline retaken.
@@ -82,7 +92,13 @@ Monorepo: 48 test files touched (35 new), 0 tests deleted, 0 skips; snapshot upd
 
 Website: `test/server-routes/preview-secret.test.ts` replaced by `preview-key.test.ts`; origin check (D12): `preview.test.ts`, `preview-key.test.ts`, the preview browser specs and e2e R9 post from the admin origin, new 403 cases (R9-3 posts from another origin), harness `PREVIEW_ORIGIN` in `playwright.config.ts`, `test/e2e/*`, `scripts/test/run-build.mjs`; `preview.test.ts`, the three preview browser specs, `next-config.spec.ts` and e2e `r9-preview` rewritten for the posted ticket (P2, P4); harness `playwright.config.ts`, `test/e2e/env.ts`, `test/e2e/playwright.config.ts` (`PREVIEW_KEY`), new `test/support/previewTicket.ts`; the world's `_meta.json` (commit pin).
 
-To confirm by the owner: the five visual baselines (Q4); D7, D10 and D11 are accepted.
+After the first handover (WP8 to the visual commit):
+- new: `apps/backend/test/browser/admin/leave-dialog`, `admin/preview-unsaved`, `dashboard/highlight-errors`, `locations/update-preview`, `share/single-date-picker` (`.browser.test.tsx`).
+- owner-decided behaviour changes: `packages/api/test/integration/share/links.test.ts` loses the tests of `shareLinkReplace` (operation removed, D15), `schema.graphql` snapshot (the operation gone); `share-dialog.browser.test.tsx`, `share-mode.browser.test.tsx`, e2e `share/share-links.spec.ts` (Clipboard field, calendar, trash revoke with confirm, save before preview); `events-dates/date-keyboard.browser.test.tsx` (the calendar header shows month and year); e2e `admin/routing.spec.ts` and the `events`, `locations`, `tours` edit specs (leaving with unsaved changes answers the app's dialog instead of the browser's).
+- additions: `share-dialog.browser.test.tsx` and `integration/share/saves.test.ts` (the notice after an editor's save), `events/update-save.browser.test.tsx`, `locations/helpers.ts` (support).
+- visual: `e2e/tests/visual/share.visual.spec.ts` gains SH-V6–SH-V9; 5 baselines retaken (`v14`, `hv3`, `hv4`, `shv1`, `shv2`), each explained by an owner change.
+
+D7, D10 and D11 are accepted; the owner approved all 12 baselines of the round (Q4).
 
 ## 10. Deploy notes for the owner
 In `planning/backlog/todo-on-deploy.md` (round `share-access` items). In short:
@@ -97,21 +113,20 @@ In `planning/backlog/todo-on-deploy.md` (round `share-access` items). In short:
 ## 11. Flakes and noise
 - The WP3 full browser run once failed 11 files with import and iframe timeouts under load; the full re-run passed (133 files). Not reproduced since.
 - FLAKE-11 (browser setup file fails to import, `Unexpected token '}'`) three times in this round: the WP3 browser run, the first T4 `verify:step` (119 files) and the browser project alone right after it while an `npm ci` ran elsewhere; the browser project alone on an idle machine and the next full run loaded every file. Recorded in `docs/testing/flaky-tests.md`.
-- The second T4 run (`ec778496`) saw no FLAKE-11 and no retry.
+- The second T4 run (`ec778496`) and the final run (`431bab2a`) saw no FLAKE-11 and no retry.
 - The first T4 run also failed one real test: `e2e/tests/events/contributor.spec.ts` still looked for Preview as a link; fixed in `c2736c94` (P2).
 
 ## 12. Open points for the owner
-Answered on 2026-12-06: Q1–Q3 (a, D7, D10, D11 kept), Q5 (the check is in this round, D12), Q6 (a, later round, D14).
-### Q4 Visual baselines `shv1`–`shv5`
-- **Context:** the dialog (empty, created), the share shell, the saved notice, the invalid-link page. `shv2` was retaken after its header row was masked.
-- **Options:** approve, or name changes.
-- **Recommendation:** approve.
+Answered on 2026-12-06: Q1–Q3 (a, D7, D10, D11 kept), Q4 (all 12 baselines approved), Q5 (the check is in this round, D12), Q6 (a, later round, D14). Left open when the owner asked to close: Q7 (calendar's selected day in the house purple) and Q8 (SH-V2 hides the copy button) are leads; Q9 (keep the "within 90 days" message, reachable only when the dialog stays open across the day's end) keeps the code as it is.
 
 ## 13. Leads for the next round
-- Edit-link address in the e2e stack (D14, `planning/backlog/leads.md`).
+- Edit-link address in the e2e stack (D14), the date picker's selected day in the house purple (Q7), SH-V2's mask over the copy button (Q8); all in `planning/backlog/leads.md`.
+- `npm run package:api:db:reset:dev` was tested only for its guard (a non-local database is refused); a full reset was not run here, because it would wipe the owner's dev database.
 - WP4 had no separate reviewer: it changed no production code (e2e spec and documents only); the orchestrator read the diff.
 
 ## 14. Not verified for this handover
 - No manual check in a real browser against a production-like proxy (the share cookie behind the reverse proxy is a deploy check in `todo-on-deploy.md`).
-- The full visual suites are not part of `verify:step`: the monorepo's ran on `891810b6` (then SH-V1–SH-V5 on `a7fd806a`), the website's on `474ea09`.
+- The full visual suites are not part of `verify:step`: the monorepo's last ran on `544596cb` (baselines `431bab2a`), the website's on `6185468`.
+- The website's `verify:step` last ran on `474ea09`; its later commits change only `.env.example` and the handover.
+- `npm run package:api:db:reset:dev` end to end (only its guard was tested).
 - The origin check in Firefox and Safari (argued from the specs; Chromium runs in e2e).

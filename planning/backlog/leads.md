@@ -44,6 +44,8 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - **Admin event form types (round `lint-recommended`):** `EventQueryResult` (`apps/backend/src/types/gql.ts`) types `address`, `organiser`, `ticketFee`, `directions`, `lat` and `lng` without `| null`, although the API can send null, because `FieldTextEditor` and `LocationPicker` do not accept null. Casts that only keep the compiler quiet remain in `Events/Create.tsx` (slug on the whitelist spread) and `Events/Index.tsx` (`new Date(value as string)`).
 - In the Pages, Events and Locations `ModuleForm`, a missing record renders the hidden owner input instead of failing (unreachable today; round `lint-recommended`).
 
+- **Date picker, selected day in the house purple** (round `share-access`, owner question Q7, left open at the close): the chosen day in `SingleDatePicker`'s calendar uses a lighter purple than the house purple of the solid buttons; the style predates the round and holds for every date field. Recommendation was to use the house purple everywhere.
+
 ## Tests and tooling
 - `scripts/test/record-frontend-documents.mjs`: the check "contains Bearer but no recognised block" works per file, so a second, unrecognised Bearer call in a file that already has a recognised one goes unnoticed; the error for a block without a query identifier still names only `.query({…})` (round `event-place`).
 - The stored visual baselines of the location create form still show the label "Twitter": the change to "Bluesky" stays within the tolerance of `e2e/tests/visual/locations.visual.spec.ts` (`maxDiffPixelRatio: 0.001`). Refresh them on the next visual pass (`--update-snapshots=all` for that spec, reviewed on the page) so a baseline shows the current label (round `joint-1`, open point not answered by the owner).
@@ -61,6 +63,8 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - **Admin multi-language fields, shared default (round `lint-recommended`):** in `FieldMultiLangInput` and `FieldMultiLangTextarea`, `fieldProps.defaultValue` is shared across the loop over languages, so a language without its own default may show the previous language's default. Check with a field that has a default in one language only.
 - **Admin `FieldInput` auto-resize (round `lint-recommended`):** the clamp uses `Math.min(autoResize.min, …)` and never reads `autoResize.max`, so the textarea may not grow as meant. No caller passes `autoResize` today, so it has no effect yet; fix it or drop the option.
 - `renderWithProviders` (`apps/backend/test/support`) could accept `ReactElement | null`; that would remove the `noUselessFragments` ignore in `shell/route-error.browser.test.tsx` (round `lint-recommended`).
+
+- **Edit-link visual shot hides the copy button** (round `share-access`, owner question Q8, left open at the close): `e2e/tests/visual/share.visual.spec.ts` SH-V2 masks the whole link field so the random link does not change the picture, and the copy button is masked with it. Mask only the input text and retake `shv2-share-dialog-created`.
 
 ## Unchecked suspicions (from the retired cross-cutting register)
 Each is a suspicion, not a bug: check it first; once it is confirmed it gets a `[BUG]` test and an entry in `docs/known-bugs/` (policy §3.1).
