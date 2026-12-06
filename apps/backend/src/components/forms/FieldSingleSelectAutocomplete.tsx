@@ -28,6 +28,8 @@ export interface FieldSingleSelectAutocompleteSettings {
   placeholder?: string;
   hideLabel?: boolean;
   onItemChange?: (item: FieldSingleSelectAutocompleteItem | undefined) => void;
+  // a row that was just added shows no error until its form is submitted or the editor chooses an item
+  hideError?: boolean;
 }
 
 type SearchResultRow = { id: number; title: Record<string, string> | string };
@@ -79,6 +81,8 @@ export const FieldSingleSelectAutocomplete = ({
     register,
     watch,
     setValue,
+    getFieldState,
+    trigger,
   } = useFormContext();
 
   const findItemsButChill = useDebouncedCallback((text: string) => {
@@ -168,11 +172,14 @@ export const FieldSingleSelectAutocomplete = ({
   }, [currentValue, currentItem]);
 
   const flattenedErrors = flattenErrors(errors);
+  const errorMessage = settings?.hideError
+    ? undefined
+    : flattenedErrors[name]?.message;
 
   return (
     <Field.Root
       id={id}
-      invalid={!!flattenedErrors[name]?.message}
+      invalid={!!errorMessage}
       required={!!isRequired}
       disabled={!!isDisabled}
     >
@@ -266,6 +273,9 @@ export const FieldSingleSelectAutocomplete = ({
 
             if (typeof settings?.onItemChange === "function")
               settings?.onItemChange.call(null, selected);
+
+            // a message from an earlier refusal goes away as soon as the choice makes the field valid
+            if (getFieldState(name).error) void trigger(name);
           }}
         >
           <Combobox.Control>
@@ -345,14 +355,14 @@ export const FieldSingleSelectAutocomplete = ({
       </Box>
 
       <input
-        {...{ valid: !flattenedErrors[name]?.message ? "valid" : undefined }}
+        {...{ valid: !errorMessage ? "valid" : undefined }}
         type="hidden"
         defaultValue={currentItem?.id}
         {...register(name, {
           required: isRequired,
         })}
       />
-      <FieldErrorMessage error={flattenedErrors[name]?.message} />
+      <FieldErrorMessage error={errorMessage} />
     </Field.Root>
   );
 };

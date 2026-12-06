@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
@@ -137,6 +137,27 @@ export const DashBoard = () => {
     keyName: "fieldId",
   });
 
+  // Rows added since the last refused save. RHF re-validates the whole list after an insert once
+  // the form was submitted, which would mark the new empty row as wrong before the editor touched it.
+  const addedRowAt = useRef<number | undefined>(undefined);
+  const [freshRowIds, setFreshRowIds] = useState<ReadonlySet<string>>(
+    new Set()
+  );
+  useEffect(() => {
+    const at = addedRowAt.current;
+    if (at === undefined) return;
+    addedRowAt.current = undefined;
+    const fieldId = fields[at]?.fieldId;
+    if (fieldId) setFreshRowIds((prev) => new Set(prev).add(fieldId));
+  }, [fields]);
+  const markRowChosen = (fieldId: string) =>
+    setFreshRowIds((prev) => {
+      if (!prev.has(fieldId)) return prev;
+      const next = new Set(prev);
+      next.delete(fieldId);
+      return next;
+    });
+
   useEffect(() => {
     if (
       !data?.settings ||
@@ -270,7 +291,10 @@ export const DashBoard = () => {
       />
       <FormProvider {...formMethods}>
         <FormScrollInvalidIntoView />
-        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <form
+          noValidate
+          onSubmit={handleSubmit(onSubmit, () => setFreshRowIds(new Set()))}
+        >
           <fieldset disabled={disableForm}>
             <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
             <ModulePage isLoading={loading} isError={!!error}>
@@ -389,11 +413,13 @@ export const DashBoard = () => {
                                 searchQueryDataKey={`${currentType}s`}
                                 settings={{
                                   hideLabel: true,
+                                  hideError: freshRowIds.has(f.fieldId),
                                   placeholder: t(
                                     "module.homepage.field.autocomplete",
                                     "Please enter a search phrase"
                                   ),
                                   onItemChange: (item) => {
+                                    if (item) markRowChosen(f.fieldId);
                                     setValue(`highlights.${index}.item`, item);
                                     setValue(
                                       `highlights.${index}.id`,
@@ -471,6 +497,7 @@ export const DashBoard = () => {
                                   w="50px"
                                   fontSize="xl"
                                   onClick={() => {
+                                    addedRowAt.current = index + 1;
                                     insert(index + 1, {
                                       id: undefined,
                                       item: undefined,
@@ -506,6 +533,7 @@ export const DashBoard = () => {
                   <Flex justifyContent="flex-end">
                     <Button
                       onClick={() => {
+                        addedRowAt.current = fields.length;
                         append({
                           id: undefined,
                           type: defaultType,
