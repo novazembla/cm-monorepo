@@ -25,6 +25,8 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 
 - `dao/model.ts › create` with a transaction client still runs the slug check (`checkSlug` via `d.delegate()`) and the link checks (`link.ts › delegateOf`) through the global client: same result for committed rows, but a second pool connection per write and blind to rows of the open transaction (round `admin-lists`).
 - Slugs have no unique constraint, so two creates (or two event copies of different sources sharing a base slug) at the same moment can both pass the check-then-insert slug test (round `admin-lists`).
+- `filteredOutputByWhitelist` returns `T`, not `Partial<T>`, so its callers see fields it may have removed; four resolvers break with `Partial` (round `lint-recommended`).
+- `sessionApiUser` answers 500 for a missing user on the upload routes (unreachable in practice; round `lint-recommended`).
 
 ## Admin app
 - **Sorting of the event list** (owner, 2026-11-29; found by reading the code, not yet tested). ID, Last update, First date, Status and Title can be sorted by clicking, and a third click removes the sort. Points still open (the tie-breaker, the filter page, Reset and the first-date column were done in round `admin-lists`):
@@ -38,6 +40,8 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - `AlertBox.tsx` has a dead child string ("Your browser is outdated!") inside its `Icon`; it is never rendered.
 - `FieldSelectSettings` has unused props: `onChange`, `key`, `name`, `className`, `valid`.
 - A dedicated admin message for a refused stale event save (owner, round `fast-track` Q16): when another editor saved the event first, the API answers "The record is being changed by someone else, please try again" (`INTERNAL_SERVER_ERROR`, `docs/rules/content.md`, "Concurrent event saves"); the event form shows its generic save error. Show a specific message with a way to reload the event.
+- **Admin event form types (round `lint-recommended`):** `EventQueryResult` (`apps/backend/src/types/gql.ts`) types `address`, `organiser`, `ticketFee`, `directions`, `lat` and `lng` without `| null`, although the API can send null, because `FieldTextEditor` and `LocationPicker` do not accept null. Casts that only keep the compiler quiet remain in `Events/Create.tsx` (slug on the whitelist spread) and `Events/Index.tsx` (`new Date(value as string)`).
+- In the Pages, Events and Locations `ModuleForm`, a missing record renders the hidden owner input instead of failing (unreachable today; round `lint-recommended`).
 
 ## Tests and tooling
 - `scripts/test/record-frontend-documents.mjs`: the check "contains Bearer but no recognised block" works per file, so a second, unrecognised Bearer call in a file that already has a recognised one goes unnoticed; the error for a block without a query identifier still names only `.query({…})` (round `event-place`).
@@ -55,6 +59,7 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - **Admin app, list screens:** clicking the sidebar link of the screen that is already open sends no new list query, so a list does not refresh that way (seen in e2e: the events list kept the result from before the test's inserts). Whether it should refresh is an owner decision.
 - **Admin multi-language fields, shared default (round `lint-recommended`):** in `FieldMultiLangInput` and `FieldMultiLangTextarea`, `fieldProps.defaultValue` is shared across the loop over languages, so a language without its own default may show the previous language's default. Check with a field that has a default in one language only.
 - **Admin `FieldInput` auto-resize (round `lint-recommended`):** the clamp uses `Math.min(autoResize.min, …)` and never reads `autoResize.max`, so the textarea may not grow as meant. Check what the callers pass and what the field should do.
+- `renderWithProviders` (`apps/backend/test/support`) could accept `ReactElement | null`; that would remove the `noUselessFragments` ignore in `shell/route-error.browser.test.tsx` (round `lint-recommended`).
 
 ## Unchecked suspicions (from the retired cross-cutting register)
 Each is a suspicion, not a bug: check it first; once it is confirmed it gets a `[BUG]` test and an entry in `docs/known-bugs/` (policy §3.1).
