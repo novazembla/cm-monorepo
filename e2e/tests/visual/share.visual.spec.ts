@@ -6,7 +6,9 @@
  * field starts at today plus 14 days, so it is masked), SH-V2 the dialog after "Create link" (the address
  * is random, so the text area is masked), SH-V3 the share shell: the location's edit form at `/share#<token>`
  * (no menu, no owner and status, Preview and Update; map area masked), SH-V4 the same after a save (the review
- * notice), SH-V5 the page of a link that does not work.
+ * notice), SH-V5 the page of a link that does not work, SH-V6 the dialog with the expiry calendar open (the browser clock
+ * is fixed before the edit screen opens, so the month and the preselected day are the same on every run), SH-V7 the confirm
+ * before a link is revoked, SH-V8 the "Unsaved changes" confirm before Preview, SH-V9 the in-app leave dialog.
  *
  * Stability as in locations.visual.spec.ts: viewport 1280×900, en-GB, Europe/Berlin; browser clock fixed once the
  * screen is loaded; fonts awaited; mouse parked in a corner.
@@ -16,13 +18,21 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";
 import { e2eDb, resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
-import { mapCanvas, settle, shoot } from "../../support/visual";
+import {
+  SHOT,
+  mapCanvas,
+  settle,
+  shoot,
+  shootElement,
+} from "../../support/visual";
 import { PublishStatus } from "../../../packages/api/test/support/factories";
 import {
   ADDRESS,
   locationTypeTaxonomy,
   openLocationForEdit,
   seededAt,
+  sidebarLink,
+  titleDe,
 } from "../locations/helpers";
 
 /** 43 base64url characters, as the API makes them. */
@@ -166,5 +176,61 @@ test.describe("Edit link screenshots @share @visual", () => {
       page.getByRole("heading", { name: "This link does not work" })
     ).toBeVisible();
     await shoot(page, "shv5-share-invalid.png");
+  });
+  test("share dialog with the calendar open (SH-V6)", async ({ page }) => {
+    const { loc } = await seedLocation();
+    await loginAs(page, "editor");
+    // the default day and the allowed range come from the clock when the edit screen is built, so the
+    // clock is fixed after the login and before the screen opens
+    await settle(page);
+    await openLocationForEdit(page, "Kulturhaus Mitte", loc.id);
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    await expect(dialog(page)).toBeVisible();
+    await dialog(page).getByRole("textbox", { name: "Valid until" }).click();
+    await expect(dialog(page).getByRole("grid")).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot("shv6-share-dialog-calendar.png", {
+      ...SHOT,
+      mask: [mapCanvas(page)],
+    });
+  });
+
+  test("confirm before a link is revoked (SH-V7)", async ({ page }) => {
+    const { base, loc } = await seedLocation();
+    await seedLink(loc.id, base.users.editor.id, {
+      token: TOKEN,
+      note: "Museum office",
+    });
+    await openShareDialog(page, "Kulturhaus Mitte", loc.id);
+    await dialog(page)
+      .getByRole("button", { name: "Revoke link", exact: true })
+      .click();
+    const confirm = page.getByRole("alertdialog", {
+      name: "Revoke this link?",
+    });
+    await expect(confirm).toBeVisible();
+    await shootElement(page, confirm, "shv7-revoke-confirm.png");
+  });
+
+  test("Unsaved changes confirm before Preview (SH-V8)", async ({ page }) => {
+    const { loc } = await seedLocation();
+    await loginAs(page, "editor");
+    await openLocationForEdit(page, "Kulturhaus Mitte", loc.id);
+    await titleDe(page).fill("Kulturhaus Mitte neu");
+    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    const confirm = page.getByRole("alertdialog", { name: "Unsaved changes" });
+    await expect(confirm).toContainText("Save now and open the preview?");
+    await shootElement(page, confirm, "shv8-preview-unsaved-confirm.png");
+  });
+
+  test("in-app leave dialog (SH-V9)", async ({ page }) => {
+    const { loc } = await seedLocation();
+    await loginAs(page, "editor");
+    await openLocationForEdit(page, "Kulturhaus Mitte", loc.id);
+    await titleDe(page).fill("Kulturhaus Mitte neu");
+    await sidebarLink(page, "Events").click();
+    const leave = page.getByRole("alertdialog", { name: "Unsaved changes" });
+    await expect(leave).toContainText("Leave without saving?");
+    await shootElement(page, leave, "shv9-leave-dialog.png");
   });
 });
