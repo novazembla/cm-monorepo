@@ -1,3 +1,4 @@
+// fallow-ignore-file duplicate-export -- the tests name the share cookie and the share login on their own, so a change in the API shows up as a failing test
 /**
  * Edit links and share sessions for tests.
  *

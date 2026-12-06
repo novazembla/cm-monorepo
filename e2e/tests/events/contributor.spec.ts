@@ -55,7 +55,7 @@ test.describe("Events as contributor @events", () => {
     await expect(
       page.getByRole("combobox", { name: "Publish status" })
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Preview" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Preview" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Update", exact: true })
     ).toBeVisible({ timeout: 2_000 });
