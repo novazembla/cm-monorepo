@@ -1,6 +1,6 @@
 # To do on the next deploy (production)
 
-Status: open. Collected from the `api`, `admin-deps`, `build-tools`, `fast-track` and `event-place` rounds. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
+Status: open. Collected from the `api`, `admin-deps`, `build-tools`, `fast-track`, `event-place` and `share-access` rounds. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
 
 The general deploy steps are in the root `README.md` (section "Deploy notes for the owner") and `apps/api/README.md`. This list holds only what is new or one-off for this release.
 
@@ -18,6 +18,14 @@ The general deploy steps are in the root `README.md` (section "Deploy notes for 
 
 - **Two migrations of round `fast-track`** (added here in round `event-place`; the list missed them): `20261126000000_user_email_lower_unique` (a unique index on `lower(email)`: it stops and lists the addresses when two stored ones differ only in letter case) and `20261126010000_tour_stop_location_id` (the column `loactionId` of a tour stop is renamed in place to `locationId`, values kept).
 - **Event place (round `event-place`):** two more migrations, `20261127000000_event_full_address` (events get `fullAddress` and `directions`) and `20261127010000_event_own_place` (`hasOwnPlace`, `lat`, `lng`, the table `_eventPlaceTerms`); existing events keep working (no own place, empty full address). The public suggestion API refuses the old event `address` and requires `fullAddress`: **deploy the API and the website (`../frontend`, branch `chore/upgrade`) together**, never the API alone. `/geojson` gets event pins, coloured by the "Veranstaltungsort" term (else the config value `eventPinColor`, default `#7A4FD6`).
+
+- **Share access (round `share-access`):**
+  - **Edit links:** editors can hand out a link (`/share#<token>`) to a location or an event; the holder edits that one record without an account, and every save goes to review.
+  - **Preview:** the admin app no longer builds a preview address with a secret. It asks the API for a sealed ticket and posts it to the website's `/api/preview`, which accepts **POST only**; the old GET preview link is gone. Open preview tabs and links sent before the deploy stop working.
+  - **Migration** `20261206120000_share_links` (the tables `ShareLink` and `ShareSession`; nothing existing is rewritten). The API now answers the role `share` and a second refresh cookie.
+  - **Share cookie:** `shareRefreshToken` is set next to `refreshToken`, with the same flags (`httpOnly`; `Secure` and `SameSite=None` unless `BASE_URL_API` contains `localhost`) and no `Domain` or `Path` of its own. The setting that decides is `BASE_URL_API` in the API's `.env`; the reverse proxy must pass both cookies on `/graphql` and must not rewrite or drop `Set-Cookie`.
+  - **Admin host:** `/share` must be answered by the admin app's SPA fallback, like every other route (the same rewrite rule as for `/login`).
+  - **Rate limit:** `graphqlRateLimit.authShareLogin` (default 10 per window and client address) is new in `culturemap.js`; setting it is optional.
 
 ## Before the deploy
 
@@ -38,6 +46,12 @@ The general deploy steps are in the root `README.md` (section "Deploy notes for 
 - [ ] **`CRON_JOBS_DISABLED`:** production must not set it (not in `.env` of either checkout, not in the process environment). When it is `true` or `1` the API creates no cron job: no housekeeping, no image conversion, no sitemaps, no calendar import. The frontend e2e entry point sets it; a developer may set it locally.
 - [ ] `DATABASE_URL`: no change needed (local database, no `sslmode`).
 - [ ] **`${VAR}` references in `.env`** of **both** checkouts: replace each `${…}` reference with its literal value (e.g. `MAIL_FROM_NAME="${APP_NAME}"` → the app name). `grep -n '\${' .env` lists them.
+
+- [ ] **`PREVIEW_KEY` (round `share-access`):** required. 64 hex characters, made with `openssl rand -hex 32`. The **same value** goes into the API's `.env` (both checkouts, `cm-api-build` and `cm-api-live`) and into the website's environment. **The API refuses to start without it** (or with a malformed one), so set it before the deploy.
+- [ ] **Remove the old preview secrets:** `APP_PREVIEW_SECRET` from the monorepo `.env` (the admin build) and `PREVIEW_SECRET` from the website's environment. Nothing reads them any more.
+- [ ] **Your own local `.env`** in both repos (this monorepo and `../frontend`) needs `PREVIEW_KEY` too, with the same value in both, or `npm run dev` stops.
+- [ ] **Share cookie behind the reverse proxy:** check that the login of an edit link keeps its cookie (see "What this release changes"), and that the admin host serves `/share` through its SPA fallback.
+- [ ] **Deploy the API, the admin app and the website together** (round `share-access`): the new admin app needs the new API's `previewTicket`, and the new website's `/api/preview` takes only the posted ticket.
 
 - [ ] **Deploy API and website together** (round `event-place`): the website's `chore/upgrade` sends the new event suggestion input; the old website's suggestions would be refused by the new API, and the new website's by the old API.
 
