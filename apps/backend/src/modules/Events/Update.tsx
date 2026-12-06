@@ -30,6 +30,7 @@ import { ModuleEventUpdateSchema, ModuleEventShareSchema } from "./forms";
 import { useEventUpdateMutation } from "./hooks";
 import {
   useAuthentication,
+  usePreviewWithSave,
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
@@ -75,7 +76,6 @@ import {
   mapDataToGroupOptions,
   mapDataToPrimaryTerms,
   mapPrimaryTermsToData,
-  getMultilangValue,
 } from "~/utils";
 
 const eventAndContentAuthorsQueryGQL = gql`
@@ -279,7 +279,7 @@ export const EventsUpdate = () => {
   const share = useShareMode();
   const router = useRouter();
   const config = useConfig();
-  const [appUser, { openPreview }] = useAuthentication();
+  const [appUser] = useAuthentication();
   const { t } = useTranslation();
   const successToast = useSuccessfullySavedToast();
 
@@ -440,7 +440,16 @@ export const EventsUpdate = () => {
     baseSchema,
   ]);
 
-  const onSubmit = async (newData: FieldValues) => {
+  const { requestPreview, previewDialog } = usePreviewWithSave({
+    isDirty,
+    pathPrefix: "/event",
+    slug: data?.event?.slug,
+  });
+
+  const onSubmit = async (
+    newData: FieldValues,
+    onSaved?: (slug: Record<string, string> | null | undefined) => void
+  ) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     setSavedForReview(false);
@@ -566,6 +575,7 @@ export const EventsUpdate = () => {
 
         if (!errors) {
           successToast();
+          onSaved?.(saved?.eventUpdate?.slug ?? data?.event?.slug);
           if (share) setSavedForReview(true);
           // the API decides the stored status (an owner's save of a published event goes back to review):
           // the form holds it before it takes the saved values as its defaults
@@ -646,12 +656,15 @@ export const EventsUpdate = () => {
     {
       type: "button",
       onClick: () =>
-        void openPreview(`/event/${getMultilangValue(data?.event?.slug)}`),
+        requestPreview((onSaved) =>
+          handleSubmit((newData) => onSubmit(newData, onSaved))()
+        ),
       isLoading: false,
       label: t("module.button.preview", "Preview"),
       userCan: share ? "canPreview" : "pageReadOwn",
       isDisabled:
         !!error ||
+        activeUploadCounter > 0 ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
           parseInt(watch("status") ?? "0", 10)
         ),
@@ -669,6 +682,7 @@ export const EventsUpdate = () => {
 
   return (
     <>
+      {previewDialog}
       <FormNavigationBlock
         shouldBlock={
           (isDirty && !isSubmitting && !isNavigatingAway) ||
@@ -677,7 +691,10 @@ export const EventsUpdate = () => {
       />
       <FormProvider {...formMethods}>
         <FormScrollInvalidIntoView />
-        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <form
+          noValidate
+          onSubmit={handleSubmit((newData) => onSubmit(newData))}
+        >
           <fieldset disabled={disableForm}>
             <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
             <ModulePage isLoading={loading || placeLoading} isError={!!error}>

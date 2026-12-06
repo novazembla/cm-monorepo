@@ -21,6 +21,7 @@ import { ModuleLocationUpdateSchema } from "./forms";
 import { useLocationUpdateMutation } from "./hooks";
 import {
   useAuthentication,
+  usePreviewWithSave,
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
@@ -67,7 +68,6 @@ import {
   mapPrimaryTermsToData,
   mapDataToGroupOptions,
   fieldImagesParseIncomingImages,
-  getMultilangValue,
 } from "~/utils";
 
 import { MultiLangValue } from "~/components/ui";
@@ -226,7 +226,7 @@ export const LocationsUpdate = () => {
   const share = useShareMode();
   const router = useRouter();
   const config = useConfig();
-  const [appUser, { openPreview }] = useAuthentication();
+  const [appUser] = useAuthentication();
   const { t } = useTranslation();
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
@@ -369,7 +369,16 @@ export const LocationsUpdate = () => {
     );
   }, [reset, data, config.activeLanguages, baseSchema]);
 
-  const onSubmit = async (newData: FieldValues) => {
+  const { requestPreview, previewDialog } = usePreviewWithSave({
+    isDirty,
+    pathPrefix: "/location",
+    slug: data?.location?.slug,
+  });
+
+  const onSubmit = async (
+    newData: FieldValues,
+    onSaved?: (slug: Record<string, string> | null | undefined) => void
+  ) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     setSavedForReview(false);
@@ -515,6 +524,7 @@ export const LocationsUpdate = () => {
 
         if (!errors) {
           successToast();
+          onSaved?.(saved?.locationUpdate?.slug ?? data?.location?.slug);
           if (share) setSavedForReview(true);
 
           // the API decides the stored status (an owner's save of a published location goes back to review):
@@ -591,14 +601,15 @@ export const LocationsUpdate = () => {
     {
       type: "button",
       onClick: () =>
-        void openPreview(
-          `/location/${getMultilangValue(data?.location?.slug)}`
+        requestPreview((onSaved) =>
+          handleSubmit((newData) => onSubmit(newData, onSaved))()
         ),
       isLoading: false,
       label: t("module.button.preview", "Preview"),
       userCan: share ? "canPreview" : "pageReadOwn",
       isDisabled:
         !!error ||
+        activeUploadCounter > 0 ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
           parseInt(watch("status") ?? "0", 10)
         ),
@@ -614,6 +625,7 @@ export const LocationsUpdate = () => {
 
   return (
     <>
+      {previewDialog}
       <FormNavigationBlock
         shouldBlock={
           (isDirty && !isSubmitting && !isNavigatingAway) ||
@@ -622,7 +634,10 @@ export const LocationsUpdate = () => {
       />
       <FormProvider {...formMethods}>
         <FormScrollInvalidIntoView hasFormError={hasFormError} />
-        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <form
+          noValidate
+          onSubmit={handleSubmit((newData) => onSubmit(newData))}
+        >
           <fieldset disabled={disableForm}>
             <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
             <ModulePage isLoading={loading} isError={!!error}>

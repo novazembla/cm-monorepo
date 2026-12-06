@@ -28,7 +28,13 @@ export const useLocationCreateMutation = () => {
 
 export const useLocationUpdateMutation = () => {
   const [mutation, mutationResults] = useMutation<
-    { locationUpdate: { id: number; status: number } },
+    {
+      locationUpdate: {
+        id: number;
+        status: number;
+        slug?: Record<string, string> | null;
+      };
+    },
     { id: number; data: Record<string, unknown> }
   >(locationUpdateMutationGQL, {
     // onCompleted: (data) => {},

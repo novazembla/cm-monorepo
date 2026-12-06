@@ -361,6 +361,64 @@ describe("Share mode", () => {
       }
     });
 
+    it("Preview with unsaved changes asks first; Save and preview saves for review, then posts the ticket with the share token", async () => {
+      const tab = {
+        document: document.implementation.createHTMLDocument(""),
+        opener: window as Window | null,
+        close: vi.fn(),
+      };
+      const open = vi
+        .spyOn(window, "open")
+        .mockReturnValue(tab as unknown as Window);
+      const posted: string[][] = [];
+      const submit = vi
+        .spyOn(HTMLFormElement.prototype, "submit")
+        .mockImplementation(function (this: HTMLFormElement) {
+          posted.push([...new FormData(this).values()].map(String));
+        });
+      try {
+        session.setHandlers({
+          ...baseHandlers(),
+          authShareLogin: shareSessionAnswer("authShareLogin"),
+          previewTicket: {
+            data: {
+              previewTicket: {
+                __typename: "PreviewTicket",
+                ticket: "v1.sealed",
+                expires: "2030-01-01T00:00:00.000Z",
+              },
+            },
+          },
+        });
+
+        await openShared();
+        await expect.element(titleDe()).toHaveValue("Haus am See");
+        await titleDe().fill("Haus am Teich");
+        await page.getByRole("button", { name: "Preview" }).click();
+        await page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: "Save and preview" })
+          .click();
+
+        await vi.waitFor(() => expect(posted).toEqual([["v1.sealed"]]));
+        expect(open).toHaveBeenCalledTimes(1);
+        await expect
+          .element(page.getByText(/The entry now waits for review/))
+          .toBeVisible();
+        const update = session.lastCall("locationUpdate");
+        expect(update?.authorization).toBe("Bearer share-access-1");
+        expect(update?.variables.data).toMatchObject({
+          status: PublishStatus.FORREVIEW,
+        });
+        expect(session.lastCall("previewTicket")?.authorization).toBe(
+          "Bearer share-access-1"
+        );
+      } finally {
+        open.mockRestore();
+        submit.mockRestore();
+      }
+    });
+
     it("arms the leave guard while the form has unsaved changes", async () => {
       session.setHandlers({
         ...baseHandlers(),

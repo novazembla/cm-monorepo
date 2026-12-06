@@ -7,12 +7,15 @@ const sizeByBreakpoint = { base: "sm", t: "md" } as const;
 
 /**
  * A plain Yes/Cancel question for an action that is not destructive (no typed
- * confirmation, not delete-styled). While `isLoading` the Yes button is busy and Cancel is
- * disabled; Escape and a click outside do nothing.
+ * confirmation, not delete-styled). The Yes button's text can be replaced by
+ * `yesLabel`. Escape and a click outside count as Cancel. While `isLoading`
+ * the Yes button is busy, Cancel is disabled and Escape and a click outside do
+ * nothing.
  */
 export const ConfirmDialog = ({
   title,
   message,
+  yesLabel,
   isOpen,
   isLoading = false,
   onNo,
@@ -20,6 +23,7 @@ export const ConfirmDialog = ({
 }: {
   title: string;
   message?: string;
+  yesLabel?: string;
   isOpen: boolean;
   isLoading?: boolean;
   onNo: () => void;
@@ -67,7 +71,7 @@ export const ConfirmDialog = ({
                 ml={3}
                 loading={isLoading}
               >
-                {t("confirmdialog.button.yes", "Yes")}
+                {yesLabel ?? t("confirmdialog.button.yes", "Yes")}
               </Button>
             </Dialog.Footer>
           </Dialog.Content>

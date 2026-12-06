@@ -358,6 +358,7 @@
       "preview": "Vorschau",
       "save": "Speichern",
       "savedraft": "Entwurf speichern",
+      "savepreview": "Speichern und Vorschau",
       "update": "Aktualisieren"
     },
     "event": {
@@ -719,6 +720,10 @@
         }
       },
       "title": "Seiten"
+    },
+    "previewunsaved": {
+      "message": "Die Vorschau zeigt nur gespeicherte Inhalte. Jetzt speichern und die Vorschau öffnen?",
+      "title": "Ungespeicherte Änderungen"
     },
     "profile": {
       "button": {

@@ -358,6 +358,7 @@
       "preview": "Preview",
       "save": "Save",
       "savedraft": "Save draft",
+      "savepreview": "Save and preview",
       "update": "Update"
     },
     "event": {
@@ -719,6 +720,10 @@
         }
       },
       "title": "Pages"
+    },
+    "previewunsaved": {
+      "message": "The preview shows only saved content. Save now and open the preview?",
+      "title": "Unsaved changes"
     },
     "profile": {
       "button": {

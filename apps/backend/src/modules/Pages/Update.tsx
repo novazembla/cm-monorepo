@@ -21,6 +21,7 @@ import { ModulePageUpdateSchema } from "./forms";
 import { usePageUpdateMutation } from "./hooks";
 import {
   useAuthentication,
+  usePreviewWithSave,
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
@@ -48,7 +49,6 @@ import {
   multiLangSlugUniqueError,
   multiLangTranslationsJsonRHFormData,
   multiLangImageMetaRHFormDataToJson,
-  getMultilangValue,
 } from "~/utils";
 
 const pageAndContentAuthorsQueryGQL = gql`
@@ -85,7 +85,7 @@ const pageAndContentAuthorsQueryGQL = gql`
 export const PagesUpdate = () => {
   const router = useRouter();
   const config = useConfig();
-  const [appUser, { openPreview }] = useAuthentication();
+  const [appUser] = useAuthentication();
   const { t } = useTranslation();
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
@@ -146,7 +146,16 @@ export const PagesUpdate = () => {
     );
   }, [reset, data, config.activeLanguages]);
 
-  const onSubmit = async (newData: FieldValues) => {
+  const { requestPreview, previewDialog } = usePreviewWithSave({
+    isDirty,
+    pathPrefix: "/page",
+    slug: data?.page?.slug,
+  });
+
+  const onSubmit = async (
+    newData: FieldValues,
+    onSaved?: (slug: Record<string, string> | null | undefined) => void
+  ) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
 
@@ -200,6 +209,7 @@ export const PagesUpdate = () => {
 
         if (!errors) {
           successToast();
+          onSaved?.(saved?.pageUpdate?.slug ?? data?.page?.slug);
           // the API decides the stored status (an owner's save of a published page goes back to review):
           // the form holds it before it takes the saved values as its defaults
           const savedStatus = saved?.pageUpdate?.status ?? newData.status;
@@ -250,12 +260,15 @@ export const PagesUpdate = () => {
     {
       type: "button",
       onClick: () =>
-        void openPreview(`/page/${getMultilangValue(data?.page?.slug)}`),
+        requestPreview((onSaved) =>
+          handleSubmit((newData) => onSubmit(newData, onSaved))()
+        ),
       isLoading: false,
       label: t("module.button.preview", "Preview"),
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||
+        activeUploadCounter > 0 ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
           parseInt(watch("status") ?? "0", 10)
         ),
@@ -271,6 +284,7 @@ export const PagesUpdate = () => {
 
   return (
     <>
+      {previewDialog}
       <FormNavigationBlock
         shouldBlock={
           (isDirty && !isSubmitting && !isNavigatingAway) ||
@@ -279,7 +293,10 @@ export const PagesUpdate = () => {
       />
       <FormProvider {...formMethods}>
         <FormScrollInvalidIntoView />
-        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <form
+          noValidate
+          onSubmit={handleSubmit((newData) => onSubmit(newData))}
+        >
           <fieldset disabled={disableForm}>
             <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
             <ModulePage isLoading={loading} isError={!!error}>

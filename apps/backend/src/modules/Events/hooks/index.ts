@@ -35,6 +35,7 @@ export const useEventUpdateMutation = () => {
         dates?:
           | { id: number; date: string; begin: string; end: string }[]
           | null;
+        slug?: Record<string, string> | null;
       };
     },
     { id: number; data: Record<string, unknown> }

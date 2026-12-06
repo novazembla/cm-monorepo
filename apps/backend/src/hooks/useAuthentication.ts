@@ -55,8 +55,15 @@ export const useAuthentication = () => {
    * allow it. The ticket is posted to the website by a form written into that
    * tab's own document: the post then does not depend on finding the tab by its
    * name after its `opener` is gone, and the ticket never appears in an address.
+   *
+   * Instead of a path, a function can be given that runs once the tab is open
+   * (a save that must come first). It answers the path to show, or null when
+   * there is nothing to show: the tab is then closed without an error message,
+   * because whatever went wrong is already shown elsewhere.
    */
-  const openPreview = async (path: string): Promise<void> => {
+  const openPreview = async (
+    target: string | (() => Promise<string | null>)
+  ): Promise<void> => {
     const tab = window.open("", "_blank");
     if (!tab) {
       showPreviewError();
@@ -65,6 +72,11 @@ export const useAuthentication = () => {
     tab.opener = null;
 
     try {
+      const path = typeof target === "string" ? target : await target();
+      if (path === null) {
+        tab.close();
+        return;
+      }
       const { data, errors } = await previewTicketMutation(path);
       const ticket = data?.previewTicket?.ticket;
       if (errors || !ticket) throw new Error("no preview ticket");

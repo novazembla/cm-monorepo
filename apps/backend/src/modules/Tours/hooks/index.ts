@@ -11,7 +11,11 @@ import { withGraphQLErrors } from "~/utils/mutationResult";
 
 type TourVariables = { id: number; data: Record<string, unknown> };
 type TourCreateVariables = { data: Record<string, unknown> };
-type TourWriteResult = { id: number; status?: number };
+type TourWriteResult = {
+  id: number;
+  status?: number;
+  slug?: Record<string, string> | null;
+};
 
 export const useTourCreateMutation = () => {
   const [mutation, mutationResults] = useMutation<
