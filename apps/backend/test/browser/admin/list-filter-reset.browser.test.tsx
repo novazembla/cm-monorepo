@@ -199,12 +199,12 @@ describe("Events list filters and Reset", () => {
     });
   });
 
-  it("Reset restores first date ascending and the first page", async () => {
+  it("Reset restores last update, newest first, and the first page", async () => {
     const r = renderEvents(27);
     await expect
       .element(page.getByRole("row", { name: /Jazz night/ }))
       .toBeVisible();
-    expect(vars(r)()?.orderBy).toEqual({ firstEventDate: "asc" });
+    expect(vars(r)()?.orderBy).toEqual({ updatedAt: "desc" });
 
     await page.getByRole("columnheader", { name: "Title" }).click();
     await expect.poll(() => vars(r)()?.orderBy).toEqual({ title_en: "asc" });
@@ -215,12 +215,12 @@ describe("Events list filters and Reset", () => {
 
     await expect
       .poll(vars(r))
-      .toMatchObject({ pageIndex: 0, orderBy: { firstEventDate: "asc" } });
+      .toMatchObject({ pageIndex: 0, orderBy: { updatedAt: "desc" } });
     // and it stays there once the table has settled
     await new Promise((ok) => setTimeout(ok, 400));
     expect(vars(r)()).toMatchObject({
       pageIndex: 0,
-      orderBy: { firstEventDate: "asc" },
+      orderBy: { updatedAt: "desc" },
     });
   });
 });

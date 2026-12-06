@@ -80,7 +80,7 @@ describe("Admin lists", () => {
       expect(listVariables).toEqual({
         pageIndex: 0,
         pageSize: 30,
-        orderBy: { firstEventDate: "asc" },
+        orderBy: { updatedAt: "desc" },
       });
 
       await page

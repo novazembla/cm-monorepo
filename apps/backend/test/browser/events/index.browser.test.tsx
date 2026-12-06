@@ -117,7 +117,7 @@ describe("Events list", () => {
     expect(lastEventsVars(r)).toEqual({
       pageIndex: 0,
       pageSize: 30,
-      orderBy: { firstEventDate: "asc" },
+      orderBy: { updatedAt: "desc" },
     });
   });
 
@@ -171,17 +171,17 @@ describe("Events list", () => {
         .toBeVisible();
     });
 
-    it("opens sorted by first date ascending, and a click on the header sorts ascending, then descending", async () => {
+    it("opens sorted by last update, newest first, and a click on the First date header sorts ascending, then descending", async () => {
       const r = renderIndex({ events: datedRows, totalCount: 63 });
       await expect
         .element(page.getByRole("row", { name: /Jazz night/ }))
         .toBeVisible();
-      expect(lastEventsVars(r)?.orderBy).toEqual({ firstEventDate: "asc" });
+      expect(lastEventsVars(r)?.orderBy).toEqual({ updatedAt: "desc" });
       await expect
         .element(
           page
-            .getByRole("columnheader", { name: "First date" })
-            .getByLabelText("Sorted ascending")
+            .getByRole("columnheader", { name: /Last update/ })
+            .getByLabelText("Sorted descending")
         )
         .toBeVisible();
 
@@ -203,11 +203,11 @@ describe("Events list", () => {
 
     it("ignores a table state saved under the old key of the list", async () => {
       window.localStorage.setItem(
-        "/events/Index",
+        "/events/Index/firstDateSort",
         JSON.stringify({
           pageIndex: 0,
           pageSize: 10,
-          sortBy: [{ id: "updatedAt", desc: true }],
+          sortBy: [{ id: "firstEventDate", desc: false }],
           filterKeyword: "",
           statusFilter: [],
           taxFilter: [],
@@ -221,7 +221,7 @@ describe("Events list", () => {
       expect(lastEventsVars(r)).toEqual({
         pageIndex: 0,
         pageSize: 30,
-        orderBy: { firstEventDate: "asc" },
+        orderBy: { updatedAt: "desc" },
       });
     });
 
@@ -477,7 +477,7 @@ describe("Events list", () => {
           lang: "en",
           type: "event",
           meta: {
-            orderBy: { firstEventDate: "asc" },
+            orderBy: { updatedAt: "desc" },
             where: { fullText: { contains: "jazz", mode: "insensitive" } },
           },
         },

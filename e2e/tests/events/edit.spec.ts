@@ -73,7 +73,7 @@ test.describe("Events create and edit @events", () => {
       has: page.getByRole("cell", { name: String(id), exact: true }),
     });
     await expect(newRow.getByText("Draft", { exact: true })).toBeVisible();
-    await expect(page.getByRole("row").nth(1)).toContainText(String(id)); // first row of the list's first-date sort (the existing event is dated 2030)
+    await expect(page.getByRole("row").nth(1)).toContainText(String(id)); // first row: the list opens by last update, newest first
     const row = await e2eDb().event.findUnique({ where: { id } });
     expect(row).toMatchObject({
       title_de: "Neues Sommerfest",

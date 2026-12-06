@@ -130,7 +130,7 @@ async function ownersAndHeroes(
   }
 }
 
-/** 90 published filler events "Archivevent nnn", all dated after eventsList35 (pages 2–5 of the list, which opens by first date). */
+/** 90 published filler events "Archivevent nnn", all updated before and dated after eventsList35 (pages 2–5 of the list, by last update or by first date). */
 async function olderEvents(f: Factories, base: Baseline) {
   const pad3 = (n: number) => String(n).padStart(3, "0");
   for (let n = 1; n <= 90; n++) {

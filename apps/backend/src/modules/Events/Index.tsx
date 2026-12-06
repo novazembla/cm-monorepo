@@ -113,8 +113,8 @@ const intitalTableState: AdminTableState = {
   pageSize: config.defaultPageSize ?? 30,
   sortBy: [
     {
-      id: "firstEventDate",
-      desc: false,
+      id: "updatedAt",
+      desc: true,
     },
   ],
   filterKeyword: "",
@@ -176,10 +176,10 @@ export const EventsIndex = () => {
   const successToast = useSuccessfullySavedToast();
   const router = useRouter();
 
-  // The key changed with the default sort (first date), so a state saved under the old key,
-  // which still holds "last update", is ignored once.
+  // The key changes whenever the default sort changes, so a state saved under an earlier key,
+  // which may still hold the old default (first date), is ignored once.
   const [tableState, setTableState] = useLocalStorage(
-    `${moduleRootPath}/Index/firstDateSort`,
+    `${moduleRootPath}/Index/lastUpdateSort`,
     intitalTableState
   );
 
