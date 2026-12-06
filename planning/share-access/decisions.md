@@ -41,7 +41,7 @@
 - A link holder's preview shows the one shared record in any status except trashed or deleted, plus published content.
 
 ### D2 No baseline run (round)
-- **What:** WP0 runs no baseline. The owner states (2026-12-06) that the last bug-fix round proved both repos green and that `feat/share-access` is at the `staging` commit. The first full gate is WP9's; the ledger baseline is the empty bug list.
+- **What:** WP0 runs no baseline. The owner states (2026-12-06) that the last bug-fix round proved both repos green and that `feat/share-access` is at the `staging` commit. The first full gate is WP4's; the ledger baseline is the empty bug list.
 - **Alternatives:** the runbook's baseline run (about an hour of rig time).
 - **Who:** owner. **Undo:** run `verify:step` on the round's start commit.
 
@@ -51,10 +51,14 @@
 - **Who:** orchestrator (technical, within P1). **Undo:** a new version prefix.
 
 ### D4 Who may ask for a preview ticket (rule, orchestrator; within P1)
-- **What:** `previewTicket` needs a valid access token of a contributor, editor or administrator (the roles whose preview shows more than published content), or later a share session (WP4). Role `user` is refused, although it holds `canPreview` through the role `preview`. The ticket's token is a fresh preview token with the caller's read permissions, as `authLogin` issues today.
+- **What:** `previewTicket` needs a valid access token of a contributor, editor or administrator (the roles whose preview shows more than published content), or later a share session (WP2). Role `user` is refused, although it holds `canPreview` through the role `preview`. The ticket's token is a fresh preview token with the caller's read permissions, as `authLogin` issues today.
 - **Alternatives:** gate on `canPreview` (lets role `user` in).
 - **Who:** orchestrator. **Undo:** change the guard.
 
 ### D5 Shared test key (round)
 - **What:** the test value of `PREVIEW_KEY` is `7e577e577e577e577e577e577e577e577e577e577e577e577e577e577e577e57` in both repos (monorepo `packages/api/test/support/env.ts` and `e2e/serve-api.ts`; website `playwright.config.ts` and its test env). Neither repo reads the other's files.
 - **Who:** orchestrator. **Undo:** change both.
+
+### D6 Five steps (round)
+- **What:** the owner asked to keep the steps compact (2026-12-06). The plan merges the preview API and admin parts (WP1), the share grant, session and link API (WP2), the admin modal and share mode (WP3), and e2e, world, deploy notes and verification (WP4).
+- **Who:** owner. **Undo:** split a step in the plan.

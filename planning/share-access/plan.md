@@ -17,11 +17,11 @@ Runbook: `docs/runbook.md`
 |---|---|---|
 | Preview URL is used on Location and Event only | `getPreviewUrl` has four call sites: Locations, Events, Tours, Pages `Update.tsx` | WP2 changes all four |
 | A missing secret stops the API | `safeGuardVariable` only logs; real start-up throws are `assertUploadConfig`, CORS origins, rate-limit config | WP1 adds an explicit start-up check for `PREVIEW_KEY` |
-| Sessions have their own table | Sessions are `Token` rows (`type` VarChar(16), `userId` required FK to `User`) | share sessions need their own storage or a nullable link (design note WP4) |
+| Sessions have their own table | Sessions are `Token` rows (`type` VarChar(16), `userId` required FK to `User`) | share sessions need their own storage or a nullable link (design note WP2) |
 | The owner of an upload comes from the token | `Image.ownerId` is a required FK to `User`; a link holder has no user | upload owner = link creator (S8), resolved on the server from the link |
 | The refresh cookie has a path | `refreshToken` cookie has no `path` (defaults to `/`) | the share cookie gets its own name; the admin cookie stays untouched |
 | Event galleries can be edited through the record | `Event.images` is not in `allowlist.Event.relations` (only `heroImage`) | share mode edits what the contributor form edits today; no new relation |
-| The upload re-tries after a refresh | `FieldImageUploader` sends the current token and has no 401 retry | share mode refreshes before an upload when the token is near expiry (WP7) |
+| The upload re-tries after a refresh | `FieldImageUploader` sends the current token and has no 401 retry | share mode refreshes before an upload when the token is near expiry (WP3) |
 | The world recorder needs `staging` | `record-world.mjs` and `run-e2e.mjs` accept `--allow-commit <sha>` | the world is recorded from this branch's committed HEAD |
 
 ## 3. Dependency map
@@ -29,76 +29,59 @@ No new runtime dependency. AES-256-GCM, SHA-256 and random bytes come from `node
 
 ## 4. Steps
 
-Rule changes go into `docs/rules/` in the same commit as the code they govern (runbook §5). ID blocks: WPn uses `block(240 + n)`.
+Kept compact on the owner's request (D6): five steps. Rule changes go into `docs/rules/` in the same commit as the code they govern (runbook §5). ID blocks: WPn uses `block(240 + n)`.
 
 ### WP0 Round set-up
 - **Kind:** harness
-- **Changes:** `CURRENT_ROUND = "share-access"` and scopes `share-access-wp0..wp9` in `scripts/test/bug-scopes.mjs` (+ its comments), the `wpScope` expectation in `scripts/test/repo-checks/check-bugs.test.ts`, the round line in `packages/api/test/support/README.md`.
-- **Baseline:** none run. The owner states both repos are green at the `staging` commit after the last bug-fix round (D2). The first full gate of the round is WP9's.
-- **Gate:** `vitest run scripts/test/repo-checks/check-bugs.test.ts`.
+- **Changes:** `CURRENT_ROUND = "share-access"` and scopes `share-access-wp0..wp4` in `scripts/test/bug-scopes.mjs` (+ its comments), the `wpScope` expectation in `scripts/test/repo-checks/check-bugs.test.ts`, the round line in `packages/api/test/support/README.md`; the same in the website.
+- **Baseline:** none run (D2). The first full gate is WP4's.
+- **Gate:** the repo checks of `bug-scopes`.
 
-### WP1 Preview ticket in the API
+### WP1 Sealed preview (API and admin app; website WP1 alongside)
+- **Kind:** groundwork (design note `work/share-access/design-WP1.md` for the API part)
+- **API:** config `PREVIEW_KEY` (64 hex characters), checked at start-up (the API refuses to start without it or with a malformed one); `previewTicket(path: String!): PreviewTicket!` (`{ ticket, expires }`) per D4; ticket per D3, lifetime 120 s, the token a fresh preview token of the caller; path check as the website's plus a length cap. Every place that sets `JWT_SECRET` for a test or e2e API also sets the key (D5).
+- **Admin app:** `getPreviewUrl` gives way to `openPreview(path)`: opens a blank tab synchronously on click (popup blockers), sets its `opener` to null, asks for a ticket, submits a hidden `<form method="post" action="<frontend>/api/preview">` with one field `ticket` into that tab; on a failed ticket request the tab closes and the general error shows. Used by the four update screens (Locations, Events, Tours, Pages). `VITE_PREVIEW_SECRET`/`APP_PREVIEW_SECRET` leave `config.ts`, root `package.json` scripts, `apps/backend/README.md`, root `README.md`, `.env.example`, `packages/api/test/support/env.ts`, the dev-seed README.
+- **Tests:** API unit and integration (round trip, tamper, wrong key or version, expiry, roles, paths, start-up refusal); admin browser test U-UI29 rewritten as the posted form (owner decision P2 changes this assertion) plus the failure path.
+- **Rules:** `docs/rules/auth.md` (preview ticket), `docs/rules/contract.md`, `docs/rules/admin-app.md` (preview opens by a posted form).
+- **Website (its WP1):** `../frontend/planning/share-access/plan.md` (POST only, 303, `PREVIEW_SECRET` gone, e2e R9 with a ticket from this API).
+- **Contract impact:** additive mutation; website route changes (D1 P2, P4).
+- **Gate tier:** T2 (`unit`, `integration`, `browser`), `verify:schema`, the `verify:types:*` scripts; website `verify:step` and e2e R9 against this branch (`--allow-commit`).
+
+### WP2 Share links in the API (grant, session, link operations, uploads)
 - **Kind:** groundwork (design note first)
-- **Changes:** config `PREVIEW_KEY` (32 bytes, 64 hex characters), checked at start-up (the API refuses to start without it or with a malformed one); `previewTicket(path: String!): PreviewTicket!` (`{ ticket, expires }`) for callers with `canPreview` and a valid access token; ticket `v1.<base64url(iv ‖ ciphertext ‖ tag)>`, AES-256-GCM over JSON `{ token, path, exp }` with associated data naming the version, expiry 120 s, the token a fresh preview token of the caller; path check as the website's (`/^\/(?![/\\])[^\u0000-\u001f]*$/`, plus a length cap). Test env (`packages/api/test/support/env.ts`), `e2e/serve-api.ts`, `.env.example`, `apps/api/README.md`.
-- **Owns:** `packages/api/src/config/index.ts`, `packages/api/src/app.ts` (start-up check), new `packages/api/src/services/servicePreviewTicket.ts`, new schema field in `packages/api/src/schema/auth.ts` (or own file), `packages/api/graphql/schema.graphql`, contract snapshot, `packages/api/test/support/env.ts`, `e2e/serve-api.ts`, `.env.example`, `apps/api/README.md`, new tests under `packages/api/test/{unit,integration}/auth/`, `docs/rules/auth.md`, `docs/rules/contract.md`.
-- **Tests:** round trip; tampered ticket, wrong key and wrong version fail; expired ticket recognisable; anonymous and role `user` refused; bad paths refused; start-up refuses a missing or short key.
-- **Contract impact:** additive mutation (D1).
-- **Gate tier:** T2 (`unit` + `integration`), `verify:schema`.
+- **Changes:** Prisma `ShareLink` + migration (subject `Location`|`Event`, record id, SHA-256 token hash, created by, created at, expires at, revoked at, last used at, last saved at, optional note); share sessions bound to their link (S18, S19); token type `share` and role `share` (not assignable to users); share refresh cookie with its own name (never touches the admin cookie, and the reverse); `defineAbilityFor` share grant (read and update of the one record by id, the images attached to it whoever owns them, no create or delete of records, no `status`/`ownerId`/`isImported`, contributor fields; S3–S5, S7, S9, S10); saves force FORREVIEW (S4) and record "last saved"; the stale-save refusal also applies; a ticket asked in a share session carries a preview token limited to the grant (shared record in any status except trashed or deleted, plus published content).
+- **Operations:** for editors and above: create a link (subject, record, expiry, note; answers the URL once, S14), list a record's links (no token), revoke (ends its sessions), change expiry (revoke + new URL, S12). Public `authShareLogin(token)` (rate-limited; one answer for unknown, expired and revoked), share refresh and logout. A link ends on trash or delete of its record (S15). Upload routes accept a share token for the shared record (`connectWith` only the shared record, owner = the link's creator, S8). Removing an image in share mode deletes it unless other records use it (S9). The record answers whether its last change came through a share link (S17).
+- **Rules:** `docs/rules/permissions.md`, `auth.md`, `uploads.md`, `content.md`, `contract.md`.
+- **Contract impact:** new mutations and types, roles snapshot gains `share` (D1).
+- **Gate tier:** T3 checkpoint (core changes reach all Vitest projects), `verify:migrations`, `verify:schema`.
 
-### WP2 Admin app: hidden-form preview
+### WP3 Admin app: share modal and share mode
 - **Kind:** implementing
-- **Changes:** `getPreviewUrl` gives way to `openPreview(path)` (asks for a ticket, submits a hidden `<form method="post" target="_blank" action="<frontend>/api/preview">` with one field `ticket`); the window is opened synchronously on click so the popup blocker allows it, then the form targets it; a failed ticket request shows the general error. `ModuleSubNav` gets a button entry for it on the four update screens. `VITE_PREVIEW_SECRET`/`APP_PREVIEW_SECRET` leave `config.ts`, root `package.json` scripts, `apps/backend/README.md`, root `README.md`, `.env.example`, `packages/api/test/support/env.ts`, the dev-seed README.
-- **Owns:** `apps/backend/src/hooks/useAuthentication.ts`, new `apps/backend/src/hooks/useOpenPreview.ts` (or `services/preview.ts`), `apps/backend/src/config/config.ts`, `apps/backend/src/components/modules/ModuleSubNav*` (if needed), the four `modules/*/Update.tsx`, the GraphQL document for `previewTicket`, `apps/backend/test/browser/shell/routes.browser.test.tsx` (U-UI29 rewritten as the posted form: owner decision P2 changes this assertion), new browser test, docs listed.
-- **Gate tier:** T2 (`browser` + `unit`), `verify:types:admin*`, visual of the four update screens only if the button changed look.
+- **Modal and list** (Location and Event update screens, editors and above): expiry (default 14 days), textarea with the link, copy button; a new date makes a new link and revokes the one shown (S12); list of active links (note, created by, expires, last used, last saved) with Revoke; the record shows that its last change came through a share link (S17).
+- **Share mode:** public route `/share#<token>`; one exchange, the token removed from the address bar and the history entry; session restored by the share cookie on reload and in new tabs (S18); kept apart from the admin session (no token exchange with admin tabs, not part of the admin refresh lock, admin `loginStatus` events ignored, and the reverse); a shell with only the edit form, Save and Preview, owner and status controls hidden; a save notice that the entry now waits for review; refresh before a save or an upload when the token is near expiry; leave guard; clear pages for an expired, revoked or unknown link and for an ended session.
+- **Rules:** `docs/rules/admin-app.md`.
+- **Gate tier:** T2 (`browser`, `unit`), `verify:types:*`; new visual shots of the modal and the share shell (owner approves).
 
-### WP3 Website (website round `share-access`, its WP1)
-- See `../frontend/planning/share-access/plan.md`. POST only, ticket decrypted with `PREVIEW_KEY`, expiry and path checked, preview data stored, **303** to the path; GET and `PREVIEW_SECRET` go (P4). Website tests and its e2e R9 move to the ticket (ticket from the API's `previewTicket`).
-- **Gate:** website `npm run verify:step`; website e2e R9 against this branch's API (`--allow-commit`).
-
-### WP4 Share grant and share session (API)
-- **Kind:** groundwork (design note first)
-- **Changes:** Prisma `ShareLink` + migration; share sessions bound to their link (S18, S19); token type `share` and role `share` (not assignable to users); share refresh cookie with its own name; `defineAbilityFor` share grant (read and update of the one record by id, images attached to it, no create/delete of records, no `status`/`ownerId`/`isImported`, contributor fields, S3–S5, S7, S9, S10); saves force FORREVIEW (S4); a preview ticket in a share session carries a preview token limited to the grant; the stale-save refusal also applies.
-- **Owns:** decided in the design note (expected: `packages/api/prisma/*`, `packages/core/src/{roles,ability}`, `packages/api/src/{auth,services,dao,schema}` for share, roles snapshot, tests).
-- **Contract impact:** roles snapshot gains `share` (D1).
-- **Gate tier:** T3 checkpoint (core changes reach all three Vitest projects), `verify:migrations`, `verify:schema`.
-
-### WP5 Link API
-- **Kind:** implementing
-- **Changes:** link mutations for editors and above (create → URL once; list; revoke ends sessions; change expiry = revoke + new URL); public `authShareLogin(token)` (rate-limited, one answer for unknown, expired and revoked), share refresh and logout; link ends on trash or delete of its record (S15); upload routes accept a share token for the shared record (`connectWith` only the shared record, owner = link creator, S8); removing an image in share mode deletes it unless other records use it (S9).
-- **Gate tier:** T2 (`unit` + `integration`), `verify:schema`.
-
-### WP6 Admin app: share modal and link list
-- **Kind:** implementing
-- **Changes:** on the Location and Event update screens, for editors and above: modal (expiry default 14 days, textarea with the link, copy button; a new date makes a new link and revokes the one shown, S12); list of active links (note, created by, expires, last used, last saved) with Revoke; the record shows that its last change came through a share link (S17).
-- **Gate tier:** T2 (`browser`), new visual shots for the modal (owner approves).
-
-### WP7 Admin app: share mode
-- **Kind:** implementing
-- **Changes:** public route `/share#<token>`; one exchange, token removed from address bar and history; session restored by the share cookie on reload and in new tabs; kept apart from the admin session (own channel/lock names or none, no token exchange with admin tabs, the admin `loginStatus` storage events ignored); shell with only the edit form, Save and Preview; owner and status controls hidden; save notice "waiting for review"; refresh before save and upload when near expiry; leave guard; pages for expired, revoked, unknown link and ended session.
-- **Gate tier:** T2 (`browser`) + new e2e specs of WP9 run here targeted; visual shots of the share shell (owner approves).
-
-### WP8 Deploy notes and backlog
-- `planning/backlog/todo-on-deploy.md` (`PREVIEW_KEY` in API and website, remove old secrets, migration, share cookie behind the reverse proxy, deploy API, admin app and website together); the line in `planning/backlog/planned-contract-changes.md` moves to "Done"; `docs/architecture.md` one or two sentences if the share session changes the architecture. Rules files were updated by their steps.
-
-### WP9 End to end, world and verification
-- e2e specs (editor creates link → fresh browser edits, uploads, removes image, reloads, saves → FORREVIEW → preview shows the draft only; revoke ends the open tab; editor login and share tab in one browser do not touch each other).
-- **Website world:** `node scripts/test/record-world.mjs --monorepo <cm-monorepo> --allow-commit <this branch HEAD>` in `../frontend`, diff reviewed like a snapshot; `check-fixtures --strict`; the monorepo's `documents.json` re-recorded from the website's committed HEAD (`npm run fixtures:frontend:record`), contract tests green.
-- Full gate here (`verify:step`, T4), website `verify:step` and website e2e against this API.
+### WP4 End to end, world, deploy notes and verification
+- **e2e:** an editor creates a link; a fresh browser opens it, edits, uploads and removes an image, reloads (the session survives) and saves; the record is FORREVIEW; the preview shows the draft and no other draft. The editor revokes the link; the open share tab is refused at its next request; the link no longer opens. One browser with an editor login and a share tab: neither session changes the other.
+- **World:** in `../frontend` `node scripts/test/record-world.mjs --monorepo <cm-monorepo> --allow-commit <this branch HEAD>`, diff reviewed like a snapshot, `check-fixtures --strict`; `documents.json` re-recorded here from the website's committed HEAD (`npm run fixtures:frontend:record`); contract tests green.
+- **Deploy notes and backlog:** `planning/backlog/todo-on-deploy.md` (`PREVIEW_KEY` in API and website, remove the old secrets, the owner's local `.env` needs the key, the migration, the share cookie behind the reverse proxy, deploy API, admin app and website together); the line in `planning/backlog/planned-contract-changes.md` moves to "Done"; `docs/architecture.md` a sentence on share sessions.
+- **Gate:** T4 `verify:step` here, `verify:build`, `check-bugs --final`, `fallow:dead-code`; website `verify:step` and `test:e2e` against this API.
 
 ## 5. Harness changes and seams
 | File | Change | Why | Smoke |
 |---|---|---|---|
 | `packages/api/test/support/env.ts` | `PREVIEW_KEY` test value; `VITE_PREVIEW_SECRET` removed | API refuses to start without the key | any integration test starts |
 | `e2e/serve-api.ts`, e2e stack env | `PREVIEW_KEY` | the website e2e and admin e2e start the API | `e2e:serve-api` health |
-| `packages/api/test/support/tokens.ts`, `api.ts` | share token type, a share login helper | tests of WP4/WP5 | their own tests |
+| `packages/api/test/support/tokens.ts`, `api.ts` | share token type, a share login helper | tests of WP2 | their own tests |
 
 ## 6. Owner questions
 None open. All behaviour questions were answered on 2026-12-06 (backlog plan §2, now decisions D1). Technical choices made by the orchestrator are logged as round decisions.
 
 ## 7. Orchestration
-- **Order:** WP0 → WP1 → (WP2 ‖ WP3: disjoint repos) → WP4 → WP5 → (WP6 ‖ WP7 only if owned paths are disjoint; else WP6 then WP7) → WP8 → WP9.
+- **Order:** WP0 → WP1 (website WP1 after the API part is in the tree) → WP2 → WP3 → WP4.
 - **Run alone:** migrations' verification, e2e, visual, full gates; the test-rig lock is taken for each.
-- **Agents:** `worker` implements; `design-note` before WP1 and WP4; one `reviewer` per step (security focus on WP1, WP4, WP5, WP7); `runner` for gates.
+- **Agents:** `worker` implements; `design-note` before WP1 and WP2; one `reviewer` per step (security focus on WP1, WP2, WP3); `runner` for gates.
 - **At most** two working agents at a time.
 
 ## 8. Definition of done
