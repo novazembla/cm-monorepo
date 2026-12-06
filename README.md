@@ -89,7 +89,8 @@ Where each setting lives:
 | Database URL, pool and TLS (`sslmode`), Prisma CLI | `DATABASE_URL` | [apps/api/README.md](apps/api/README.md#database) |
 | Site config of the API (upload limits, rate limits, page sizes, geocoding) | `apps/api/culturemap.js` – not in git; copy `apps/api/culturemap.example.js`. On the server each checkout (`cm-api-build`, `cm-api-live`) keeps its own copy | [apps/api/README.md](apps/api/README.md#site-config-appsapiculturemapjs) |
 | Reverse proxy and CORS | web server config, `CORS_ALLOWED_ORIGINS` | [Reverse proxy and CORS](#reverse-proxy-and-cors) |
-| Admin app build variables (`VITE_*`, preview secret) and app settings | shell or `.env` at build time, `apps/backend/src/config/tmpappconfig.ts` | [apps/backend/README.md](apps/backend/README.md#build-time-variables) |
+| Preview settings of the website (`PREVIEW_KEY`, the same value as the API's; `PREVIEW_ORIGIN`, the admin app's origin, i.e. the origin of `BASE_URL_BACKEND`) | the website's environment | the website repo's `README.md` (environment variables) |
+| Admin app build variables (`VITE_*`, public only; no preview secret any more) and app settings | shell or `.env` at build time, `apps/backend/src/config/tmpappconfig.ts` | [apps/backend/README.md](apps/backend/README.md#build-time-variables) |
 
 Do not copy real values into the repository. `.env.example` has example values only.
 
@@ -100,7 +101,7 @@ The deploy scripts are `scripts/cm_api_deploy.sh` and `scripts/cm_backend_deploy
 **API deploy**
 
 1. Back up the database.
-2. Check `.env`: `DATABASE_URL` (including `sslmode`), `CORS_ALLOWED_ORIGINS`, `BASE_URL_*`, `JWT_SECRET`, `PREVIEW_KEY` (64 hex characters, the same value as the website's; the API does not start without it), mail settings. See [apps/api/README.md](apps/api/README.md#environment-variables).
+2. Check `.env`: `DATABASE_URL` (including `sslmode`), `CORS_ALLOWED_ORIGINS`, `BASE_URL_*`, `JWT_SECRET`, `PREVIEW_KEY` (64 hex characters, the same value as the website's; the API does not start without it), mail settings. `BASE_URL_BACKEND` must be the admin app's public URL: edit links (`/share#<token>`) are built from it. The website needs `PREVIEW_KEY` (same value) and `PREVIEW_ORIGIN` (the origin of `BASE_URL_BACKEND`), or every preview is refused. See [apps/api/README.md](apps/api/README.md#environment-variables).
 3. Prepare the site config in the build checkout: `cm-api-build/apps/api/culturemap.js` (start from the live copy, `cm-api-live/apps/api/culturemap.js`, and add what the release needs; `culturemap.example.js` shows every key). The live copy is not touched, so a failed deploy leaves the running API with its config. The deploy stops if the file is missing.
 4. Run the deploy script. It does, in order: `git pull`, checks the site config and shows how it differs from the live one, `npm ci` at the repo root, `npm run build:api` (generates the Prisma client and builds), `prisma migrate deploy` (applies every pending migration; after the build, so a failed build migrates nothing), stops the service, swaps the build folders, starts the service, regenerates the sitemaps.
 5. Check `logs/error.log` after the restart.
