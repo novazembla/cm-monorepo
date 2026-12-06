@@ -32,6 +32,8 @@ export const eventUpdateMutationGQL = gql`
         begin
         end
       }
+      lastSavedByShareLink
+      updatedAt
     }
   }
 `;

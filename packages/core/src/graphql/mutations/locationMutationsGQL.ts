@@ -24,6 +24,8 @@ export const locationUpdateMutationGQL = gql`
       slug
       status
       description
+      lastSavedByShareLink
+      updatedAt
     }
   }
 `;

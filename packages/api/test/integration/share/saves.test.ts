@@ -329,6 +329,99 @@ describe("Location.lastSavedByShareLink and Event.lastSavedByShareLink", () => {
     expect(await read()).toBe(false);
   });
 
+  it("is false in the answer of an editor's save that publishes a location a link holder changed, and in the next read", async () => {
+    const { api, loc, as } = await sharedLocation(PublishStatus.PUBLISHED);
+    const editor = await api.loginAs("editor");
+    await api.gql(
+      LOCATION_UPDATE,
+      { id: loc.id, data: await locationData(loc.id, PublishStatus.FORREVIEW) },
+      as
+    );
+    const read = async () =>
+      expectData<{ location: { lastSavedByShareLink: boolean | null } }>(
+        await api.gql(SAVED_BY_LINK_LOCATION, { id: loc.id }, { as: editor })
+      ).location.lastSavedByShareLink;
+    expect(await read()).toBe(true);
+
+    const ownerId = (
+      await testDb().location.findUniqueOrThrow({ where: { id: loc.id } })
+    ).ownerId;
+    const published = await api.gql<{
+      locationUpdate: { status: number; lastSavedByShareLink: boolean | null };
+    }>(
+      "mutation ($id: Int!, $data: LocationUpsertInput!) { locationUpdate(id: $id, data: $data) { id status lastSavedByShareLink updatedAt } }",
+      {
+        id: loc.id,
+        data: {
+          ...(await locationData(loc.id, PublishStatus.PUBLISHED)),
+          owner: { connect: { id: ownerId } },
+        },
+      },
+      { as: editor }
+    );
+
+    expect(
+      expectData<typeof published.data & object>(published).locationUpdate
+    ).toMatchObject({
+      status: PublishStatus.PUBLISHED,
+      lastSavedByShareLink: false,
+    });
+    expect(await read()).toBe(false);
+  });
+
+  it("is false in the answer of an editor's save that publishes an event a link holder changed, and in the next read", async () => {
+    const api = await startTestApi();
+    const contributorId = getBaseline().users.contributor.id;
+    const ev = await getFactories().event({
+      status: PublishStatus.PUBLISHED,
+      ownerId: contributorId,
+      dates: [{ day: "2030-05-01" }],
+    });
+    const link = await createShareLink("Event", ev.id);
+    const session = await shareLogin(api, link.token);
+    const editor = await api.loginAs("editor");
+    const { owner: _owner, ...holderData } = updatePayload({
+      ...(await formStateOf(ev.id)),
+      title: { de: "Vom Link", en: "From the link" },
+    }) as { owner: unknown };
+    expect(
+      (
+        await api.gql(
+          eventUpdateMutationGQL,
+          { id: ev.id, data: holderData },
+          { token: session.accessToken }
+        )
+      ).errors
+    ).toBeUndefined();
+    const read = async () =>
+      expectData<{ event: { lastSavedByShareLink: boolean | null } }>(
+        await api.gql(SAVED_BY_LINK_EVENT, { id: ev.id }, { as: editor })
+      ).event.lastSavedByShareLink;
+    expect(await read()).toBe(true);
+
+    const published = await api.gql<{
+      eventUpdate: { status: number; lastSavedByShareLink: boolean | null };
+    }>(
+      "mutation ($id: Int!, $data: EventUpsertInput!) { eventUpdate(id: $id, data: $data) { id status lastSavedByShareLink updatedAt } }",
+      {
+        id: ev.id,
+        data: updatePayload({
+          ...(await formStateOf(ev.id)),
+          status: PublishStatus.PUBLISHED,
+        }),
+      },
+      { as: editor }
+    );
+
+    expect(
+      expectData<typeof published.data & object>(published).eventUpdate
+    ).toMatchObject({
+      status: PublishStatus.PUBLISHED,
+      lastSavedByShareLink: false,
+    });
+    expect(await read()).toBe(false);
+  });
+
   it("is null for a contributor and for the link holder, and answers an event too", async () => {
     const { api, loc, as } = await sharedLocation(PublishStatus.DRAFT);
     const contributor = await api.loginAs("contributor");

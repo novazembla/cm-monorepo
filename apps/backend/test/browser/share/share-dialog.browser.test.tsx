@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { PublishStatus } from "@culturemap/core";
 import { EventsUpdate } from "~/modules/Events/Update";
 import { LocationsUpdate } from "~/modules/Locations/Update";
 import {
@@ -19,7 +20,7 @@ import {
   locationUpdateRoute,
 } from "../../support/data";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import type { GqlHandlers } from "../../support/apollo";
+import type { GqlHandlers, GqlVariables } from "../../support/apollo";
 import {
   eventFixture,
   updateQueryResult,
@@ -577,6 +578,92 @@ describe("Notice that the last change came through an edit link", () => {
     expect(
       page.getByText("Changed through an edit link").elements()
     ).toHaveLength(0);
+  });
+});
+
+describe("Notice that the last change came through an edit link: after the editor saved", () => {
+  const noticeText = "Changed through an edit link";
+  const updateButton = () => page.getByRole("button", { name: "Update" });
+
+  it("is gone from the location screen after a successful save, without a reload", async () => {
+    mockWindowFetch();
+    const r = renderWithProviders(<LocationsUpdate />, {
+      ...locationUpdateRoute(),
+      user: "editor",
+      handlers: {
+        ...locationHandlers({
+          location: locationFixture({
+            __typename: "Location",
+            lastSavedByShareLink: true,
+          }),
+        }),
+        ...shareHandlers(),
+        // the API answers false: the editor's save is the latest change
+        locationUpdate: (v: GqlVariables) => ({
+          data: {
+            locationUpdate: {
+              __typename: "Location",
+              id: v.id,
+              ownerId: 2,
+              title: { de: "Haus am See", en: "House by the lake" },
+              slug: { de: "haus-am-see", en: "house-by-the-lake" },
+              status: PublishStatus.PUBLISHED,
+              description: { de: "", en: "" },
+              lastSavedByShareLink: false,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        }),
+      },
+      config: NO_MAP,
+    });
+    await expect.element(page.getByText(noticeText)).toBeVisible();
+
+    await updateButton().click();
+
+    await expect.poll(() => r.apollo.callsOf("locationUpdate")).toHaveLength(1);
+    await expect
+      .poll(() => page.getByText(noticeText).elements())
+      .toHaveLength(0);
+  });
+
+  it("is gone from the event screen after a successful save, without a reload", async () => {
+    mockWindowFetch();
+    const r = renderWithProviders(<EventsUpdate />, {
+      ...updateRoute(),
+      user: "editor",
+      config: { mapStyleUrl: "" },
+      handlers: {
+        event: updateQueryResult(
+          eventFixture({ __typename: "Event", lastSavedByShareLink: true })
+        ),
+        ...shareHandlers(),
+        eventUpdate: (v: GqlVariables) => ({
+          data: {
+            eventUpdate: {
+              __typename: "Event",
+              id: v.id,
+              ownerId: 2,
+              title: { de: "Konzert", en: "Concert" },
+              slug: { de: "konzert", en: "concert" },
+              status: PublishStatus.PUBLISHED,
+              description: { de: "", en: "" },
+              socialMedia: {},
+              lastSavedByShareLink: false,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        }),
+      },
+    });
+    await expect.element(page.getByText(noticeText)).toBeVisible();
+
+    await updateButton().click();
+
+    await expect.poll(() => r.apollo.callsOf("eventUpdate")).toHaveLength(1);
+    await expect
+      .poll(() => page.getByText(noticeText).elements())
+      .toHaveLength(0);
   });
 });
 
