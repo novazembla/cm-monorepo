@@ -4,6 +4,13 @@ Status: **collecting, not scheduled.** Started 2026-11-23 (owner, API-D34). A co
 
 Rules for that round: the frontend fixture (`packages/api/test/fixtures/frontend/documents.json`) and the contract tests C1/C7 are updated in the same step as the API; the frontend change is made and deployed together with the API.
 
+## Open
+
+- Share access (owner, 2026-12-06, not scheduled; `plan-share-access.md`):
+  - a sealed preview ticket from the API, posted to the website's `/api/preview`, replaces the preview secret in the admin app;
+  - edit links for locations and events: new auth operation and link mutations.
+  - Deploy together with the website.
+
 ## Done
 
 - `AuthUser.roles` and `AuthUser.permissions` removed (owner, 2026-11-23, API-D34; no client selected them).
