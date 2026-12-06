@@ -58,6 +58,9 @@ const SERVE_ENV: Record<string, string> = {
   BASE_URL_BACKEND: "http://127.0.0.1:9",
   CORS_ALLOWED_ORIGINS: FRONTEND_ORIGIN,
   JWT_SECRET: "test-secret-0123456789abcdef0123456789abcdef",
+  // the same value as the website's e2e API
+  PREVIEW_KEY:
+    "7e577e577e577e577e577e577e577e577e577e577e577e577e577e577e577e57",
   CRON_JOBS_DISABLED: "1",
 };
 

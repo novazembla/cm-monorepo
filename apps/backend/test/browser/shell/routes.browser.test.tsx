@@ -1,6 +1,6 @@
 /**
  * App shell without the session singletons: route guards, the sidebar per role, the header menu, and
- * `useAuthentication`'s preview URL and logged-in rule. (Tab-wide login reload and the session code have their own files.)
+ * `useAuthentication`'s preview opener and logged-in rule. (Tab-wide login reload and the session code have their own files.)
  *
  * Targets:
  * - apps/backend/src/components/app/RoutePrivate.tsx › RoutePrivate
@@ -8,18 +8,18 @@
  * - apps/backend/src/components/app/RouteHome.tsx › RouteHome
  * - apps/backend/src/components/app/Sidebar.tsx › Sidebar (links per permission, active link, mobile toggle)
  * - apps/backend/src/components/app/Header.tsx › Header (avatar menu, profile link)
- * - apps/backend/src/hooks/useAuthentication.ts › useAuthentication (getPreviewUrl, isLoggedIn)
+ * - apps/backend/src/hooks/useAuthentication.ts › useAuthentication (openPreview, isLoggedIn)
+ * - apps/backend/src/hooks/mutations/useAuthPreviewTicketMutation.ts › useAuthPreviewTicketMutation
  * - apps/backend/src/components/modules/ModulePageAccessDenied.tsx › ModulePageAccessDenied
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { Sidebar } from "~/components/app/Sidebar";
 import { Header } from "~/components/app/Header";
 import { useAuthentication } from "~/hooks";
-import { authentication, user } from "~/services";
+import { user } from "~/services";
 import { renderAppRoutes } from "../../support/routes";
 import { renderWithProviders } from "../../support/render";
-import { fakeAuthTokens } from "../../support/tokens";
 import { eventListHandlers } from "../events/fixtures";
 import { userHandlers, userListItem, type Role } from "../../support/data";
 
@@ -345,35 +345,152 @@ describe("Header", () => {
 });
 
 describe("useAuthentication", () => {
-  let observed: { url: string; loggedIn: boolean } | null = null;
+  let observed: { loggedIn: boolean } | null = null;
   const Probe = ({ slug }: { slug: string }) => {
-    const [, { getPreviewUrl, isLoggedIn }] = useAuthentication();
-    observed = { url: getPreviewUrl(slug), loggedIn: isLoggedIn() };
-    return <p>probe</p>;
+    const [, { openPreview, isLoggedIn }] = useAuthentication();
+    observed = { loggedIn: isLoggedIn() };
+    return (
+      <>
+        <p>probe</p>
+        <button
+          type="button"
+          onClick={() => void openPreview(`/event/${slug}`)}
+        >
+          Preview
+        </button>
+      </>
+    );
+  };
+
+  /** A stand-in for the new tab: a document of its own, an opener to be cleared, and a close spy. */
+  const fakeTab = () => ({
+    document: document.implementation.createHTMLDocument(""),
+    opener: window as Window | null,
+    close: vi.fn(),
+  });
+
+  /** Records the forms the app submits instead of leaving the page. */
+  const spyOnFormSubmit = () => {
+    const posted: {
+      method: string;
+      action: string;
+      fields: [string, string][];
+    }[] = [];
+    vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(function (
+      this: HTMLFormElement
+    ) {
+      posted.push({
+        method: this.method,
+        action: this.action,
+        fields: [...new FormData(this).entries()].map(([k, v]) => [
+          k,
+          String(v),
+        ]),
+      });
+    });
+    return posted;
   };
 
   afterEach(() => {
     observed = null;
-    authentication.removePreviewToken();
+    vi.restoreAllMocks();
     user.setRefreshing(false);
   });
 
-  it("the preview URL carries the frontend URL, the preview secret, the preview token and the slug (U-UI29)", async () => {
-    const tokens = fakeAuthTokens("editor");
-    authentication.setPreviewToken(tokens.preview);
-    renderWithProviders(<Probe slug="a-page" />, {
+  it("Preview opens a blank tab at once, asks for a ticket and posts only the ticket to the website's preview route in that tab (U-UI29)", async () => {
+    const tab = fakeTab();
+    const open = vi
+      .spyOn(window, "open")
+      .mockReturnValue(tab as unknown as Window);
+    const posted = spyOnFormSubmit();
+    let answer: (v: { data: unknown }) => void = () => undefined;
+    const r = renderWithProviders(<Probe slug="a-page" />, {
       route: "/",
       user: "editor",
-      config: {
-        frontendUrl: "https://front.test",
-        frontendPreviewSecret: "s3cret",
+      config: { frontendUrl: "https://front.test" },
+      handlers: {
+        previewTicket: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
       },
     });
 
-    await expect.element(page.getByText("probe")).toBeVisible();
-    expect(observed?.url).toBe(
-      `https://front.test/api/preview?secret=s3cret&token=${tokens.preview.token}&slug=a-page`
+    await page.getByRole("button", { name: "Preview" }).click();
+
+    // the tab is opened on the click, before the ticket arrives, and has no link to the admin app
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith("", "_blank");
+    expect(tab.opener).toBeNull();
+    await vi.waitFor(() =>
+      expect(r.apollo.callsOf("previewTicket")).toHaveLength(1)
     );
+    expect(r.apollo.lastCall("previewTicket")?.variables).toEqual({
+      path: "/event/a-page",
+    });
+    expect(posted).toEqual([]);
+
+    answer({
+      data: {
+        previewTicket: {
+          __typename: "PreviewTicket",
+          ticket: "v1.sealed",
+          expires: "2030-01-01T00:00:00.000Z",
+        },
+      },
+    });
+
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual({
+      method: "post",
+      action: "https://front.test/api/preview",
+      fields: [["ticket", "v1.sealed"]],
+    });
+    expect(tab.close).not.toHaveBeenCalled();
+    // no token or secret in any address of this document
+    expect(window.location.href).not.toContain("v1.sealed");
+  });
+
+  it("when the ticket request fails the tab is closed, nothing is posted and the general error shows (U-UI29)", async () => {
+    const tab = fakeTab();
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const posted = spyOnFormSubmit();
+    renderWithProviders(<Probe slug="a-page" />, {
+      route: "/",
+      user: "editor",
+      handlers: {
+        previewTicket: () => ({
+          errors: [
+            { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+          ],
+        }),
+      },
+    });
+
+    await page.getByRole("button", { name: "Preview" }).click();
+
+    await vi.waitFor(() => expect(tab.close).toHaveBeenCalledTimes(1));
+    expect(posted).toEqual([]);
+    await expect
+      .element(page.getByText(/could not be processed/))
+      .toBeVisible();
+  });
+
+  it("when the browser blocks the new tab no ticket is asked for and the general error shows (U-UI29)", async () => {
+    vi.spyOn(window, "open").mockReturnValue(null);
+    const posted = spyOnFormSubmit();
+    const r = renderWithProviders(<Probe slug="a-page" />, {
+      route: "/",
+      user: "editor",
+    });
+
+    await page.getByRole("button", { name: "Preview" }).click();
+
+    await expect
+      .element(page.getByText(/could not be processed/).first())
+      .toBeVisible();
+    expect(r.apollo.callsOf("previewTicket")).toHaveLength(0);
+    expect(posted).toEqual([]);
   });
 
   it("a logged-out user is not logged in, but is while a token refresh is running (U-UI29)", async () => {

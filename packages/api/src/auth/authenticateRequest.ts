@@ -29,6 +29,8 @@ export interface RequestAuth {
     tokenType?: string;
     token?: string;
     expires?: Date;
+    /** the token version of an accepted token */
+    tokenVersion?: number;
   };
   /** from an accepted bearer only */
   apiUser: AuthenticatedApiUser | null;
@@ -124,6 +126,7 @@ export const authenticateRequest = async (
             auth.bearer.outcome = "revoked";
           } else {
             auth.bearer.outcome = "accepted";
+            auth.bearer.tokenVersion = state.tokenVersion;
             auth.apiUser = apiUser;
           }
         }

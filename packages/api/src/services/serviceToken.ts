@@ -5,6 +5,7 @@ import {
   roles,
   type RoleNames,
   type JwtPayloadAuthenticatedApiUser,
+  type AuthenticatedApiUser,
 } from "@culturemap/core";
 import type { Response } from "express";
 
@@ -253,6 +254,29 @@ export const tokenGenerateAuthTokens = async (
     },
   };
   return authPayload;
+};
+
+/**
+ * A fresh preview token of an accepted caller: read permissions only, the
+ * lifetime of the preview token of a login. Nothing is stored. The token
+ * version must be the one of the caller's access token, or the preview reads
+ * count the token as revoked.
+ */
+export const tokenGeneratePreviewToken = (
+  apiUser: AuthenticatedApiUser,
+  tokenVersion: number
+): { token: string; expires: Date } => {
+  const expires = addMinutes(new Date(), getApiConfig().jwt.expiration.preview);
+  const token = generateToken(
+    apiUser.scope,
+    { id: apiUser.id },
+    apiUser.role,
+    expires,
+    TokenTypes.PREVIEW,
+    undefined,
+    tokenVersion
+  );
+  return { token, expires };
 };
 
 export const tokenGenerateResetPasswordToken = async (

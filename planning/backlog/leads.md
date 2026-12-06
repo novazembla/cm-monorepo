@@ -26,6 +26,7 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - Slugs have no unique constraint, so two creates (or two event copies of different sources sharing a base slug) at the same moment can both pass the check-then-insert slug test (round `admin-lists`).
 - `filteredOutputByWhitelist` returns `T`, not `Partial<T>`, so its callers see fields it may have removed; four resolvers break with `Partial` (round `lint-recommended`).
 - `sessionApiUser` answers 500 for a missing user on the upload routes (unreachable in practice; round `lint-recommended`).
+- Cross-site preview posting: any site can auto-post a fresh preview ticket minted with the poster's own contributor account to the website's `/api/preview`. A visitor then browses the real site in preview mode for 15 minutes and sees that contributor's drafts (phishing risk). Not a regression (the old secret sat in the admin bundle). An `Origin` check against the admin origin on the website route would block it; whether to add it is an owner decision (round `share-access`).
 
 ## Admin app
 - **Sorting of the event list** (owner, 2026-11-29; found by reading the code, not yet tested). ID, Last update, First date, Status and Title can be sorted by clicking, and a third click removes the sort. Points still open (the tie-breaker, the filter page, Reset and the first-date column were done in round `admin-lists`):

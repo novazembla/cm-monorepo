@@ -200,7 +200,7 @@ const withSavedIds = <T extends FormDateRow>(
 export const EventsUpdate = () => {
   const router = useRouter();
   const config = useConfig();
-  const [appUser, { getPreviewUrl }] = useAuthentication();
+  const [appUser, { openPreview }] = useAuthentication();
   const { t } = useTranslation();
   const successToast = useSuccessfullySavedToast();
 
@@ -511,10 +511,11 @@ export const EventsUpdate = () => {
       ...backButtonAccessRules("Event", data?.event),
     },
     {
-      type: "link",
-      href: getPreviewUrl(`/event/${getMultilangValue(data?.event?.slug)}`),
+      type: "button",
+      onClick: () =>
+        void openPreview(`/event/${getMultilangValue(data?.event?.slug)}`),
+      isLoading: false,
       label: t("module.button.preview", "Preview"),
-      targetBlank: true,
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||

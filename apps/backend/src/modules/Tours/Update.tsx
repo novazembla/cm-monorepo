@@ -110,7 +110,7 @@ const tourAndContentAuthorsQueryGQL = gql`
 export const ToursUpdate = () => {
   const router = useRouter();
   const config = useConfig();
-  const [appUser, { getPreviewUrl }] = useAuthentication();
+  const [appUser, { openPreview }] = useAuthentication();
   const { t } = useTranslation();
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
@@ -319,10 +319,11 @@ export const ToursUpdate = () => {
       ...backButtonAccessRules("Tour", data?.tour),
     },
     {
-      type: "link",
-      href: getPreviewUrl(`/tour/${getMultilangValue(data?.tour?.slug)}`),
+      type: "button",
+      onClick: () =>
+        void openPreview(`/tour/${getMultilangValue(data?.tour?.slug)}`),
+      isLoading: false,
       label: t("module.button.preview", "Preview"),
-      targetBlank: true,
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||

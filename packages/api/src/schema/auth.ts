@@ -1,5 +1,10 @@
 import type { AppScopes } from "@culturemap/core";
 
+import httpStatus from "http-status";
+
+import { getPreviewKey } from "../config/index.js";
+import type { ResolverContext } from "./context.js";
+
 import { apiGraphQLError, authorizationRejected } from "../errors/index.js";
 import {
   authLoginUserWithEmailAndPassword,
@@ -11,10 +16,17 @@ import {
   authVerifyEmail,
 } from "../services/serviceAuth.js";
 import {
+  tokenGeneratePreviewToken,
   tokenProcessRefreshToken,
   tokenClearRefreshToken,
 } from "../services/serviceToken.js";
 import { authorizeApiUser, isCurrentApiUser } from "./helpers/index.js";
+import {
+  PREVIEW_TICKET_SECONDS,
+  isPreviewPath,
+  sealPreviewTicket,
+} from "../services/servicePreviewTicket.js";
+import { ApiError } from "../utils/index.js";
 import { logger } from "../services/serviceLogging.js";
 import type {
   AuthPayload as AuthPayloadShape,
@@ -59,6 +71,36 @@ export const AuthPayload = builder
       tokens: t.field({ type: AuthPayloadTokens, resolve: (p) => p.tokens }),
     }),
   });
+
+const PreviewTicket = builder
+  .objectRef<{ ticket: string; expires: Date }>("PreviewTicket")
+  .implement({
+    fields: (t) => ({
+      ticket: t.exposeString("ticket", { nullable: false }),
+      expires: t.field({
+        type: "DateTime",
+        nullable: false,
+        resolve: (p) => p.expires,
+      }),
+    }),
+  });
+
+/**
+ * Only a contributor, editor or administrator with an accepted access token
+ * gets a ticket. Role user holds the preview permission but is refused.
+ */
+const mayAskForPreviewTicket = (ctx: ResolverContext): boolean => {
+  authorizeApiUser(ctx, "canPreview");
+  if (!ctx.apiUser?.has("contributor")) throw authorizationRejected();
+  return true;
+};
+
+/** The version of the caller's access token, so the new preview token is not counted as revoked. */
+const previewTokenFor = (ctx: ResolverContext) => {
+  const apiUser = ctx.apiUser;
+  if (!apiUser) throw authorizationRejected();
+  return tokenGeneratePreviewToken(apiUser, ctx.auth.bearer.tokenVersion ?? 0);
+};
 
 builder.mutationFields((t) => ({
   // the resolver refuses a failed login itself
@@ -222,6 +264,32 @@ builder.mutationFields((t) => ({
       const result = await authVerifyEmail(args.token);
 
       return { result };
+    },
+  }),
+
+  previewTicket: t.field({
+    type: PreviewTicket,
+    nullable: false,
+    args: {
+      path: t.arg.string({ required: true }),
+    },
+    authScopes: (_parent, _args, ctx) => ({
+      rule: () => mayAskForPreviewTicket(ctx),
+    }),
+    resolve: (_root, args, ctx) => {
+      if (!isPreviewPath(args.path))
+        throw new ApiError(
+          httpStatus.UNPROCESSABLE_ENTITY,
+          "Invalid preview path"
+        );
+
+      const { token } = previewTokenFor(ctx);
+      const exp = Math.floor(Date.now() / 1000) + PREVIEW_TICKET_SECONDS;
+      const ticket = sealPreviewTicket(
+        { token, path: args.path, exp },
+        getPreviewKey()
+      );
+      return { ticket, expires: new Date(exp * 1000) };
     },
   }),
 }));

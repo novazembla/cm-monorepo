@@ -70,6 +70,15 @@ export const authRefreshMutationGQL = gql`
   }
 `;
 
+export const authPreviewTicketMutationGQL = gql`
+  mutation previewTicket($path: String!) {
+    previewTicket(path: $path) {
+      ticket
+      expires
+    }
+  }
+`;
+
 export const authRequestEmailVerificationEmailMutationGQL = gql`
   mutation authRequestEmailVerificationEmail($scope: String!, $userId: Int!) {
     authRequestEmailVerificationEmail(scope: $scope, userId: $userId) {

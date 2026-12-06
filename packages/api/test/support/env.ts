@@ -65,6 +65,9 @@ export const TEST_ENV: Record<string, string> = {
   MAIL_FROM_NAME: "CultureMap Test",
 
   JWT_SECRET: "test-secret-0123456789abcdef0123456789abcdef",
+  // 64 hex characters; the website tests use the same value
+  PREVIEW_KEY:
+    "7e577e577e577e577e577e577e577e577e577e577e577e577e577e577e577e57",
   JWT_ACCESS_EXPIRATION_MINUTES: "10",
   JWT_REFRESH_EXPIRATION_DAYS: "30",
   JWT_RESET_PASSWORD_EXPIRATION_MINUTES: "240",
@@ -89,7 +92,6 @@ export const TEST_ENV: Record<string, string> = {
 export const TEST_VITE_ENV: Record<string, string> = {
   VITE_API_URL: BLACKHOLE,
   VITE_FRONTEND_URL: BLACKHOLE,
-  VITE_PREVIEW_SECRET: "test-preview-secret",
   VITE_MAP_JSON: `${BLACKHOLE}/map-style.json`,
   VITE_DEFAULT_LANGUAGE: "en",
 };

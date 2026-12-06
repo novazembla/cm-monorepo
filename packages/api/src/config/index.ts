@@ -303,6 +303,40 @@ const cronJobsDisabled = ["true", "1"].includes(
 
 export const getCronJobsDisabled = (): boolean => cronJobsDisabled;
 
+const PREVIEW_KEY_PATTERN = /^[0-9a-fA-F]{64}$/;
+
+/**
+ * The key that seals preview tickets: 64 hex characters (32 bytes). The
+ * messages never contain the value.
+ */
+export const parsePreviewKey = (value: string | undefined): Buffer => {
+  if (value === undefined || value === "")
+    throw new Error(
+      "PREVIEW_KEY is missing: set 64 hex characters (32 bytes), the same value as the website's"
+    );
+  if (!PREVIEW_KEY_PATTERN.test(value))
+    throw new Error(
+      "PREVIEW_KEY is malformed: expected 64 hex characters (32 bytes)"
+    );
+  return Buffer.from(value, "hex");
+};
+
+// Read once when the config loads. Loading never throws, so scripts and seeds that
+// do not serve requests keep working; the API refuses to start instead.
+let previewKey: Buffer | undefined;
+let previewKeyError: unknown;
+try {
+  previewKey = parsePreviewKey(process.env.PREVIEW_KEY);
+} catch (err) {
+  previewKeyError = err;
+}
+
+/** The preview key parsed at load; throws the parse error when it was missing or malformed. */
+export const getPreviewKey = (): Buffer => {
+  if (!previewKey) throw previewKeyError;
+  return previewKey;
+};
+
 export const assertUploadConfig = (
   uploads: Record<ApiUploadKind, ApiUploadRule>
 ): void => {

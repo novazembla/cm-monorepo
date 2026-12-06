@@ -145,7 +145,7 @@ const locationAndContentAuthorsQueryGQL = gql`
 export const LocationsUpdate = () => {
   const router = useRouter();
   const config = useConfig();
-  const [appUser, { getPreviewUrl }] = useAuthentication();
+  const [appUser, { openPreview }] = useAuthentication();
   const { t } = useTranslation();
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
@@ -453,12 +453,13 @@ export const LocationsUpdate = () => {
       userCan: "locationReadOwn",
     },
     {
-      type: "link",
-      href: getPreviewUrl(
-        `/location/${getMultilangValue(data?.location?.slug)}`
-      ),
+      type: "button",
+      onClick: () =>
+        void openPreview(
+          `/location/${getMultilangValue(data?.location?.slug)}`
+        ),
+      isLoading: false,
       label: t("module.button.preview", "Preview"),
-      targetBlank: true,
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||

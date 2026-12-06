@@ -452,18 +452,34 @@ describe("Locations Update: status options, owner select and buttons by role", (
       .toBeDisabled();
   });
 
-  it("a contributor on an own location sees the Preview link to the location", async () => {
-    renderUpdate({
+  it("a contributor on an own location sees the Preview button, and clicking it asks for a ticket for the location path", async () => {
+    // a stand-in for the new tab, so no real tab opens (the ticket request itself is unanswered here)
+    const tab = {
+      document: document.implementation.createHTMLDocument(""),
+      opener: window as Window | null,
+      close: vi.fn(),
+    };
+    const open = vi
+      .spyOn(window, "open")
+      .mockReturnValue(tab as unknown as Window);
+    const r = renderUpdate({
       user: "contributor",
       location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
     });
     await expect.element(titleDe()).toHaveValue("Haus am See");
-    const preview = page.getByRole("link", { name: "Preview" });
+    const preview = page.getByRole("button", { name: "Preview" });
     await expect.element(preview).toBeVisible();
-    // the slug of the UI language (English here)
-    expect(preview.element().getAttribute("href")).toMatch(
-      /\/api\/preview\?.*slug=\/location\/house-by-the-lake$/
+
+    await preview.click();
+
+    expect(open).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      // the slug of the UI language (English here)
+      expect(r.apollo.lastCall("previewTicket")?.variables).toEqual({
+        path: "/location/house-by-the-lake",
+      })
     );
+    open.mockRestore();
   });
 });
 

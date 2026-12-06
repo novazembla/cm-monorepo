@@ -6,13 +6,12 @@ All configuration is fixed at build time. Changing a value means building again.
 
 ## Build-time variables
 
-Vite puts `VITE_*` variables into the built files, so they are public. Do not put anything secret in them (see the note on the preview secret).
+Vite puts `VITE_*` variables into the built files, so they are public. Do not put anything secret in them.
 
 | Variable                | Used for                                                            | Notes                                                                                                                                                           |
 | ----------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VITE_API_URL`          | URL of the API. The GraphQL endpoint is `VITE_API_URL` + `/graphql` | Must be the public `BASE_URL_API` of the API, no trailing slash                                                                                                 |
-| `VITE_FRONTEND_URL`     | URL of the public website. Used for the preview links               | Same value as `BASE_URL_FRONTEND` of the API                                                                                                                    |
-| `VITE_PREVIEW_SECRET`   | Put in the preview link `<frontend>/api/preview?secret=...`         | Must be the same secret the frontend checks. The API does not read it. It ends up in the built files, so everyone who can load the app can read it              |
+| `VITE_FRONTEND_URL`     | URL of the public website. Used for the preview                     | Same value as `BASE_URL_FRONTEND` of the API                                                                                                                    |
 | `VITE_MAP_JSON`         | URL of the map style JSON (`mapStyleUrl`)                           | If unset the app uses the text `undefined` as the URL, so set it. For development against the local `cm-map` container: `http://127.0.0.1:4590/culturemap.json` |
 | `VITE_DEFAULT_LANGUAGE` | Default language                                                    | Optional, default `de`                                                                                                                                          |
 
@@ -29,12 +28,11 @@ The deploy script uses `build:backend-read-env`. (`app:backend:build` and `app:b
 
 Mapping of `build:backend-read-env`:
 
-| `.env` entry         | becomes               |
-| -------------------- | --------------------- |
-| `BASE_URL_API`       | `VITE_API_URL`        |
-| `BASE_URL_FRONTEND`  | `VITE_FRONTEND_URL`   |
-| `APP_PREVIEW_SECRET` | `VITE_PREVIEW_SECRET` |
-| `APP_MAP_JSON`       | `VITE_MAP_JSON`       |
+| `.env` entry        | becomes             |
+| ------------------- | ------------------- |
+| `BASE_URL_API`      | `VITE_API_URL`      |
+| `BASE_URL_FRONTEND` | `VITE_FRONTEND_URL` |
+| `APP_MAP_JSON`      | `VITE_MAP_JSON`     |
 
 The script reads each line with `grep '^NAME' .env | cut -d '=' -f2`. This means:
 
@@ -68,7 +66,6 @@ The `.env` file of the admin build can be the same file as the API's, so the API
 | `VITE_API_URL`                    | `BASE_URL_API` (the API must be reachable there from the browser)                            |
 | the origin the app is served from | listed in `CORS_ALLOWED_ORIGINS`, or equal to `BASE_URL_BACKEND` when that variable is empty |
 | `VITE_FRONTEND_URL`               | `BASE_URL_FRONTEND`                                                                          |
-| `VITE_PREVIEW_SECRET`             | the preview secret of the public frontend (not an API setting)                               |
 | `scope` `backend`                 | sent as the `scope` variable of the session refresh (`authRefresh`)                          |
 | `activeLanguages`                 | `activeLanguages` in `apps/api/culturemap.js`                                                |
 
@@ -94,10 +91,10 @@ Nothing in this repository configures the web server.
 
 Checklist for every admin app deploy:
 
-1. The `.env` in the checkout has `BASE_URL_API`, `BASE_URL_FRONTEND`, `APP_PREVIEW_SECRET` and `APP_MAP_JSON`.
+1. The `.env` in the checkout has `BASE_URL_API`, `BASE_URL_FRONTEND` and `APP_MAP_JSON`.
 2. The values match the API (table above). If the API URL changed, also update `CORS_ALLOWED_ORIGINS` of the API.
 3. The web server falls back to `index.html`.
-4. After the swap, open the app, log in and check that a preview link opens the frontend.
+4. After the swap, open the app, log in and check that the Preview button of an edit screen opens the frontend in a new tab.
 
 ## Development
 
@@ -106,7 +103,7 @@ npm run dev:backend   # API and admin app, in watch mode
 npm run dev           # API and admin app together
 ```
 
-`npm run app:backend:dev` starts only the Vite dev server. It reads `DEV_BACKEND_PORT`, `BASE_URL_API`, `BASE_URL_FRONTEND`, `APP_PREVIEW_SECRET` and `APP_MAP_JSON` from `.env` (same mapping as above). In the repo `.env.example` the dev ports are `DEV_BACKEND_PORT=4001` and `DEV_API_PORT=4002`; the Vite config itself defaults to port 4001.
+`npm run app:backend:dev` starts only the Vite dev server. It reads `DEV_BACKEND_PORT`, `BASE_URL_API`, `BASE_URL_FRONTEND` and `APP_MAP_JSON` from `.env` (same mapping as above). In the repo `.env.example` the dev ports are `DEV_BACKEND_PORT=4001` and `DEV_API_PORT=4002`; the Vite config itself defaults to port 4001.
 
 Other commands:
 
@@ -121,4 +118,3 @@ npm run test:browser            # browser tests
 ## Not verified
 
 - The web server settings of the production host.
-- Whether the frontend reads the preview secret from an environment variable of its own; it is in the frontend repository, which was not looked at.

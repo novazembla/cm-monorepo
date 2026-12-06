@@ -100,7 +100,7 @@ The deploy scripts are `scripts/cm_api_deploy.sh` and `scripts/cm_backend_deploy
 **API deploy**
 
 1. Back up the database.
-2. Check `.env`: `DATABASE_URL` (including `sslmode`), `CORS_ALLOWED_ORIGINS`, `BASE_URL_*`, `JWT_SECRET`, mail settings. See [apps/api/README.md](apps/api/README.md#environment-variables).
+2. Check `.env`: `DATABASE_URL` (including `sslmode`), `CORS_ALLOWED_ORIGINS`, `BASE_URL_*`, `JWT_SECRET`, `PREVIEW_KEY` (64 hex characters, the same value as the website's; the API does not start without it), mail settings. See [apps/api/README.md](apps/api/README.md#environment-variables).
 3. Prepare the site config in the build checkout: `cm-api-build/apps/api/culturemap.js` (start from the live copy, `cm-api-live/apps/api/culturemap.js`, and add what the release needs; `culturemap.example.js` shows every key). The live copy is not touched, so a failed deploy leaves the running API with its config. The deploy stops if the file is missing.
 4. Run the deploy script. It does, in order: `git pull`, checks the site config and shows how it differs from the live one, `npm ci` at the repo root, `npm run build:api` (generates the Prisma client and builds), `prisma migrate deploy` (applies every pending migration; after the build, so a failed build migrates nothing), stops the service, swaps the build folders, starts the service, regenerates the sitemaps.
 5. Check `logs/error.log` after the restart.
@@ -116,7 +116,7 @@ Rules for the API:
 
 **Admin app deploy**
 
-1. Check the build values in `.env`: `BASE_URL_API`, `BASE_URL_FRONTEND`, `APP_PREVIEW_SECRET`, `APP_MAP_JSON`. They must match the API and the frontend. See [apps/backend/README.md](apps/backend/README.md#what-must-match-the-api).
+1. Check the build values in `.env`: `BASE_URL_API`, `BASE_URL_FRONTEND`, `APP_MAP_JSON`. They must match the API and the frontend. See [apps/backend/README.md](apps/backend/README.md#what-must-match-the-api).
 2. Run the deploy script. It pulls, runs `npm ci`, runs `npm run build:backend-read-env` and swaps the build folders. The result is static files, no restart is needed.
 3. The web server must serve `index.html` for every path that is not a file.
 

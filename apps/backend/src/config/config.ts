@@ -11,7 +11,6 @@ export type AppConfigSettings = {
   appName?: string | undefined;
   apiUrl?: string | undefined;
   frontendUrl?: string | undefined;
-  frontendPreviewSecret?: string | undefined;
   apiGraphQLUrl?: string | undefined;
   scope?: string | undefined;
   enableOpenRegistration?: boolean;
@@ -31,7 +30,6 @@ export type AppConfig = Complete<AppConfigSettings>;
 const configDefault: AppConfig = {
   appName: "CultureMap",
   apiUrl: `${import.meta.env.VITE_API_URL}`,
-  frontendPreviewSecret: `${import.meta.env.VITE_PREVIEW_SECRET}`,
   frontendUrl: `${import.meta.env.VITE_FRONTEND_URL}`,
   apiGraphQLUrl: `${import.meta.env.VITE_API_URL}/graphql`,
   scope: "backend",

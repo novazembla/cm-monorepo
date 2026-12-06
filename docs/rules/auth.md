@@ -22,3 +22,6 @@ After 10 wrong logins for one e-mail within a minute, the next attempt is refuse
 
 **Public registration is a site-config choice**
 `enablePublicRegistration` decides whether visitors can sign up. The code default is `true`. The live site sets it to `false` in its own `culturemap.js`.
+
+**Preview tickets**
+The admin app holds no preview secret. `previewTicket(path)` answers a ticket that only the website server can open, valid for 120 seconds. It carries a new preview token of the caller (read permissions only, the same lifetime as the preview token of a login) and the site path. Only a contributor, editor or administrator with a valid access token gets one. Role `user` and anonymous callers get `FORBIDDEN` "Access Denied", and a caller who must refresh gets the refresh answer. A preview or refresh token sent as Bearer is refused before execution. A path starts with a single `/` (not `//` or `/\`), has printable ASCII characters only (no control characters, no DEL, nothing above `~`) and is at most 512 characters long; any other path answers `BAD_USER_INPUT`. The API does not start without a well-formed `PREVIEW_KEY`.

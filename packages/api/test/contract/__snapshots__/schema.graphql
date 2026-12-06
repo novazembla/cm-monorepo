@@ -388,6 +388,7 @@ type Mutation {
   pageCreate(data: PageUpsertInput!): Page!
   pageDelete(id: Int!): BooleanResult!
   pageUpdate(data: PageUpsertInput!, id: Int!): Page!
+  previewTicket(path: String!): PreviewTicket!
   settingsUpdate(data: [SettingsUpdateInput!]): BooleanResult!
   suggestion(data: LocationSuggestionInput!): Location!
   taxonomyCreate(data: TaxonomyUpsertInput!): Taxonomy!
@@ -452,6 +453,11 @@ input PageUpsertInput {
   slug: JSON!
   status: Int!
   title: JSON!
+}
+
+type PreviewTicket {
+  expires: DateTime!
+  ticket: String!
 }
 
 type ProfileUser implements UserBaseNode {

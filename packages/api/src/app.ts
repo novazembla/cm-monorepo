@@ -7,6 +7,7 @@ import {
   getApiConfig,
   getCorsAllowedOrigins,
   assertUploadConfig,
+  getPreviewKey,
 } from "./config/index.js";
 import {
   errorConvert404ToApiError,
@@ -34,6 +35,9 @@ import {
 export const app: Application = express();
 
 export const initializeExpressApp = () => {
+  // first, so a refused start registers nothing on the shared app
+  getPreviewKey();
+
   const apiConfig = getApiConfig();
 
   assertUploadConfig(apiConfig.uploads);

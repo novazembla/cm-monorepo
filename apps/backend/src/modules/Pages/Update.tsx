@@ -85,7 +85,7 @@ const pageAndContentAuthorsQueryGQL = gql`
 export const PagesUpdate = () => {
   const router = useRouter();
   const config = useConfig();
-  const [appUser, { getPreviewUrl }] = useAuthentication();
+  const [appUser, { openPreview }] = useAuthentication();
   const { t } = useTranslation();
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
@@ -248,10 +248,11 @@ export const PagesUpdate = () => {
       ...backButtonAccessRules("Page", data?.page),
     },
     {
-      type: "link",
-      href: getPreviewUrl(`/page/${getMultilangValue(data?.page?.slug)}`),
+      type: "button",
+      onClick: () =>
+        void openPreview(`/page/${getMultilangValue(data?.page?.slug)}`),
+      isLoading: false,
       label: t("module.button.preview", "Preview"),
-      targetBlank: true,
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||

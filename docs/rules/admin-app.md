@@ -72,3 +72,6 @@ The column-mapping selects of an import are disabled once the import is past the
 
 **Venue social links**
 The location form has the social links website, Facebook, Instagram, Bluesky and YouTube; each takes any URL. There is no Twitter field: a `socialMedia.twitter` value already stored stays in the data, is neither shown nor edited, and survives a save. No migration moves it.
+
+**Preview**
+The Preview button of the Location, Event, Tour and Page screens opens the website in a new tab by posting a form with one field, the ticket the API answers for the page's path, to the website's preview route. The tab opens at once on the click and has no link to the admin app (`opener` is null); when the API refuses the ticket, the tab closes and the usual general error shows. The admin app holds no preview secret and puts no token in an address.
