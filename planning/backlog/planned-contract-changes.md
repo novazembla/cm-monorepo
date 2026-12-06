@@ -6,7 +6,7 @@ Rules for that round: the frontend fixture (`packages/api/test/fixtures/frontend
 
 ## Open
 
-Nothing open.
+- Event gallery (change request, 2026-12-06; plan `plan-event-gallery.md`, not scheduled): `Event.images`, `EventUpsertInput.images`, upload `connectWith` may name `events`. Additive. The website reads `images` on its event page, so `documents.json` is re-recorded and the website re-records its world. `EventSuggestionInput` stays as it is (owner, 2026-12-06: no galleries on suggestions). Location and event galleries hold at most ten images: a save or upload that goes over is refused (`BAD_USER_INPUT` on `images`, 400 on `/image`). This affects the admin app; the website does not write galleries.
 
 ## Done
 

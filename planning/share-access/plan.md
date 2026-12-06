@@ -85,11 +85,11 @@ None open. All behaviour questions were answered on 2026-12-06 (backlog plan §2
 - **At most** two working agents at a time.
 
 ## 8. Definition of done
-- [ ] every step committed, one commit per step
-- [ ] full run RESULT OK (both repos), 0 regressions; ledger = baseline (empty) + new bugs
-- [ ] `check-bugs --final`, `verify:build`, `fallow:dead-code` (no new findings)
-- [ ] every new visual shot approved by the owner
-- [ ] every test change classified and on the handover review list
-- [ ] every rule decision in `docs/rules/` (both repos)
-- [ ] website world and `documents.json` re-recorded from committed heads
-- [ ] handover written
+- [x] every step committed, one commit per step (WP4 in three: the website recorder needs a committed monorepo tree, and the gate fixes came after the first T4 run)
+- [x] full run RESULT OK (both repos), 0 regressions; ledger = baseline (empty) + new bugs
+- [x] `check-bugs --final`, `verify:build`, `fallow:dead-code` (no new findings)
+- [ ] every new visual shot approved by the owner (Q4 in the handover)
+- [x] every test change classified and on the handover review list
+- [x] every rule decision in `docs/rules/` (both repos)
+- [x] website world and `documents.json` re-recorded from committed heads
+- [x] handover written
