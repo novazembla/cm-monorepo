@@ -55,6 +55,7 @@ import { HiOutlineTrash } from "react-icons/hi";
 import { MdPlusOne } from "react-icons/md";
 
 import { useAbility, abilityAllows } from "~/hooks";
+import { useShareMode } from "~/share/ShareModeContext";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 import { SingleDatePicker } from "~/components/forms/SingleDatePicker";
 import {
@@ -99,7 +100,9 @@ export type EventQueryResult = TaxonomyQueryResult & {
       suggestionImageRightsConfirmation?: boolean;
     } | null;
     socialMedia?: Record<string, string | undefined> | null;
-    ownerId: number;
+    /** not read for the holder of an edit link */
+    ownerId?: number;
+    lastSavedByShareLink?: boolean | null;
     terms?: AdminTerm[];
     primaryTerms?: AdminTerm[];
     dates?: { id?: number; date: string; begin: string; end: string }[] | null;
@@ -150,6 +153,8 @@ export const ModuleForm = ({
   placeTaxonomiesFailed?: boolean;
 }) => {
   const ability = useAbility();
+  // the holder of an edit link sees the fields of a contributor's own record, without status and owner
+  const share = useShareMode();
 
   const { t, i18n: i18nHook } = useTranslation();
 
@@ -173,27 +178,31 @@ export const ModuleForm = ({
   });
 
   if (action === "update") {
-    if (data?.adminUsers && event) {
+    if ((data?.adminUsers || share) && event) {
       updateActions = (
         <>
-          <Separator mt="10" />
-          <TwoColFieldRow>
-            <FieldRow>
-              <FieldPublishStatusSelect
-                ownerId={event.ownerId}
-                module="event"
-                status={event.status}
-              />
-            </FieldRow>
-            <FieldRow>
-              <FieldOwnerSelect
-                subject="Event"
-                record={event}
-                users={data.adminUsers}
-                isRequired={yupIsFieldRequired("ownerId", validationSchema)}
-              />
-            </FieldRow>
-          </TwoColFieldRow>
+          {!share && data?.adminUsers && (
+            <>
+              <Separator mt="10" />
+              <TwoColFieldRow>
+                <FieldRow>
+                  <FieldPublishStatusSelect
+                    ownerId={event.ownerId ?? 0}
+                    module="event"
+                    status={event.status}
+                  />
+                </FieldRow>
+                <FieldRow>
+                  <FieldOwnerSelect
+                    subject="Event"
+                    record={event}
+                    users={data.adminUsers}
+                    isRequired={yupIsFieldRequired("ownerId", validationSchema)}
+                  />
+                </FieldRow>
+              </TwoColFieldRow>
+            </>
+          )}
           <Separator mt="10" />
 
           <FieldSingleImage

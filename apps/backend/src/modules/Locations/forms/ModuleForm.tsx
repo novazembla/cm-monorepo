@@ -29,6 +29,7 @@ import type {
   TaxonomyQueryResult,
 } from "~/types/gql";
 import { yupIsFieldRequired } from "~/validation";
+import { useShareMode } from "~/share/ShareModeContext";
 
 /** What the location update query returns (the create form only reads the taxonomies). */
 export type LocationQueryResult = TaxonomyQueryResult & {
@@ -60,7 +61,9 @@ export type LocationQueryResult = TaxonomyQueryResult & {
     eventLocationId?: string | number | null;
     agency?: string | null;
     status: PublishStatus;
-    ownerId: number;
+    /** not read for the holder of an edit link */
+    ownerId?: number;
+    lastSavedByShareLink?: boolean | null;
     terms?: AdminTerm[];
     primaryTerms?: AdminTerm[];
     events?: { id: number; title: MultiLangText }[] | null;
@@ -87,6 +90,8 @@ export const ModuleForm = ({
 }) => {
   const { t } = useTranslation();
   const { register } = useFormContext();
+  // the holder of an edit link sees the fields of a contributor's own record, without status and owner
+  const share = useShareMode();
 
   let updateActions: ReactNode;
 
@@ -103,27 +108,31 @@ export const ModuleForm = ({
     alternativeLocations = features;
 
   if (action === "update") {
-    if (data?.adminUsers && location) {
+    if ((data?.adminUsers || share) && location) {
       updateActions = (
         <>
-          <Separator mt="10" />
-          <TwoColFieldRow>
-            <FieldRow>
-              <FieldPublishStatusSelect
-                ownerId={location.ownerId}
-                module="location"
-                status={location.status}
-              />
-            </FieldRow>
-            <FieldRow>
-              <FieldOwnerSelect
-                subject="Location"
-                record={location}
-                users={data.adminUsers}
-                isRequired={yupIsFieldRequired("ownerId", validationSchema)}
-              />
-            </FieldRow>
-          </TwoColFieldRow>
+          {!share && data?.adminUsers && (
+            <>
+              <Separator mt="10" />
+              <TwoColFieldRow>
+                <FieldRow>
+                  <FieldPublishStatusSelect
+                    ownerId={location.ownerId ?? 0}
+                    module="location"
+                    status={location.status}
+                  />
+                </FieldRow>
+                <FieldRow>
+                  <FieldOwnerSelect
+                    subject="Location"
+                    record={location}
+                    users={data.adminUsers}
+                    isRequired={yupIsFieldRequired("ownerId", validationSchema)}
+                  />
+                </FieldRow>
+              </TwoColFieldRow>
+            </>
+          )}
 
           <Separator mt="10" />
           <FieldSingleImage

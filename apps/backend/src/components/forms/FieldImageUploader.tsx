@@ -34,6 +34,7 @@ import { FieldErrorMessage, flattenErrors } from ".";
 import { ApiImage, type ApiImageProps } from "~/components/ui";
 
 import { authentication } from "~/services";
+import { useShareMode } from "~/share/ShareModeContext";
 
 const humanFileSize = (size: number | undefined, decimalPlaces = 0): string => {
   if (!size || size === 0) return "0";
@@ -146,6 +147,8 @@ export const FieldImageUploader = ({
   objectPosition?: ApiImageProps["objectPosition"];
 }) => {
   const [appUser] = useAuthentication();
+  // the holder of an edit link uploads with the token of the share session
+  const share = useShareMode();
   const { t } = useTranslation();
   const config = useConfig();
   const { createNewCancelToken, isCancel, getCancelToken, getCanceler } =
@@ -203,11 +206,17 @@ export const FieldImageUploader = ({
           setIsUploading(true);
           setIsUploadError(false);
 
+          // a token that is about to end is renewed before it is sent: the upload has no second try
+          await share?.ensureFresh();
+
           const formData = new FormData();
           formData.append("image", files[0]);
           formData.append("ownerId", `${appUser.id}`);
           formData.append("connectWith", JSON.stringify(connectWith));
 
+          const accessToken = share
+            ? share.getToken()
+            : authentication.getAuthToken();
           const cancelToken = createNewCancelToken();
 
           if (setActiveUploadCounter)
@@ -219,12 +228,8 @@ export const FieldImageUploader = ({
               url: `${config.apiUrl}/${route}`,
               headers: {
                 "Content-Type": "multipart/form-data",
-                ...(authentication.getAuthToken()
-                  ? {
-                      authorization: `Bearer ${
-                        authentication.getAuthToken()?.token
-                      }`,
-                    }
+                ...(accessToken
+                  ? { authorization: `Bearer ${accessToken.token}` }
                   : {}),
               },
               cancelToken,

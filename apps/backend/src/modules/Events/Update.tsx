@@ -20,13 +20,13 @@ import {
   FormScrollInvalidIntoView,
 } from "~/components/forms";
 
-import { ModuleEventUpdateSchema } from "./forms";
 import {
   isValidDate,
   startOfDay,
   withEndOnItsDay,
   withEndsOnTheirDays,
 } from "./forms/eventDateRows";
+import { ModuleEventUpdateSchema, ModuleEventShareSchema } from "./forms";
 import { useEventUpdateMutation } from "./hooks";
 import {
   useAuthentication,
@@ -37,6 +37,14 @@ import {
 } from "~/hooks";
 
 import { Separator } from "@chakra-ui/react";
+import { useShareMode } from "~/share/ShareModeContext";
+import { ShareLinksDialog } from "~/share/ShareLinksDialog";
+import {
+  ShareImageRefusedNotice,
+  ShareReviewNotice,
+  ShareSavedNotice,
+} from "~/share/ShareNotices";
+import { imageChanged, isForbiddenAnswer } from "~/share/shareImageChanges";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
 import { gql } from "@apollo/client";
@@ -95,6 +103,7 @@ const eventAndContentAuthorsQueryGQL = gql`
       meta
       socialMedia
       ownerId
+      lastSavedByShareLink
       createdAt
       updatedAt
       terms {
@@ -130,6 +139,75 @@ const eventAndContentAuthorsQueryGQL = gql`
       id
       firstName
       lastName
+    }
+    moduleTaxonomies(key: "event") {
+      id
+      name
+      collectPrimaryTerm
+      isRequired
+      terms {
+        id
+        name
+      }
+    }
+  }
+`;
+
+// the form of an edit link holder: no list of users and no owner
+const eventShareQueryGQL = gql`
+  query event($id: Int!) {
+    event(id: $id) {
+      id
+      title
+      slug
+      description
+      metaDesc
+      status
+      address
+      fullAddress
+      directions
+      hasOwnPlace
+      lat
+      lng
+      placeTerms {
+        id
+      }
+      organiser
+      isFree
+      ticketFee
+      isImported
+      meta
+      socialMedia
+      createdAt
+      updatedAt
+      terms {
+        id
+        name
+        slug
+      }
+      primaryTerms {
+        id
+        name
+        slug
+      }
+      dates {
+        id
+        date
+        begin
+        end
+      }
+      locations {
+        id
+        title
+      }
+      heroImage {
+        id
+        meta
+        status
+        alt
+        credits
+        cropPosition
+      }
     }
     moduleTaxonomies(key: "event") {
       id
@@ -198,6 +276,7 @@ const withSavedIds = <T extends FormDateRow>(
 };
 
 export const EventsUpdate = () => {
+  const share = useShareMode();
   const router = useRouter();
   const config = useConfig();
   const [appUser, { openPreview }] = useAuthentication();
@@ -206,14 +285,20 @@ export const EventsUpdate = () => {
 
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
+  const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
+  const [savedForReview, setSavedForReview] = useState(false);
+  const [imageRefused, setImageRefused] = useState(false);
+  // the holder of an edit link has no owner to choose
+  const baseSchema = share ? ModuleEventShareSchema : ModuleEventUpdateSchema;
   const [extendedValidationSchema, setExtendedValidationSchema] =
-    useState<AnyObjectSchema>(ModuleEventUpdateSchema);
+    useState<AnyObjectSchema>(baseSchema);
+  const recordId = share?.recordId ?? parseInt(router.query.id, 10);
 
   const { data, loading, error } = useQuery<EventQueryResult>(
-    eventAndContentAuthorsQueryGQL,
+    share ? eventShareQueryGQL : eventAndContentAuthorsQueryGQL,
     {
       variables: {
-        id: parseInt(router.query.id, 10),
+        id: recordId,
       },
     }
   );
@@ -246,7 +331,7 @@ export const EventsUpdate = () => {
     setValue,
     getValues,
     watch,
-    formState: { isSubmitting, isDirty },
+    formState: { isSubmitting, isDirty, defaultValues },
   } = formMethods;
 
   // what the form was last filled from: an answer that only changes the cached event (the save answers
@@ -286,7 +371,7 @@ export const EventsUpdate = () => {
 
       if (Object.keys(requiredModules).length > 0) {
         setExtendedValidationSchema(
-          ModuleEventUpdateSchema.concat(
+          baseSchema.concat(
             object().shape({
               // t("validation.array.minOneItem", "Please select at least one item")
               ...requiredModules,
@@ -346,13 +431,44 @@ export const EventsUpdate = () => {
       },
       resetOnLoadOptions
     );
-  }, [reset, data, config.activeLanguages, placeTaxonomies, placeLoading]);
+  }, [
+    reset,
+    data,
+    config.activeLanguages,
+    placeTaxonomies,
+    placeLoading,
+    baseSchema,
+  ]);
 
   const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
+    setSavedForReview(false);
+    setImageRefused(false);
+    let sentImageUpdates = false;
     try {
       if (appUser) {
+        // a token that is about to end is renewed before it is sent
+        await share?.ensureFresh();
+
+        const heroUpdateOf = (values: FieldValues) => ({
+          cropPosition: values.heroImage_cropPosition
+            ? parseInt(values.heroImage_cropPosition, 10)
+            : 0,
+          ...multiLangImageMetaRHFormDataToJson(
+            values,
+            "heroImage",
+            ["alt", "credits"],
+            config.activeLanguages
+          ),
+        });
+        // the holder of an edit link sends the hero image's texts and crop only when they changed
+        const initialValues = defaultValues as FieldValues | undefined;
+        const sendHeroUpdate =
+          !share ||
+          !initialValues ||
+          String(newData.heroImage) !== String(initialValues.heroImage) ||
+          imageChanged(heroUpdateOf(newData), heroUpdateOf(initialValues));
         const heroImage =
           newData.heroImage &&
           !Number.isNaN(Number(newData.heroImage)) &&
@@ -362,20 +478,13 @@ export const EventsUpdate = () => {
                   connect: {
                     id: newData.heroImage,
                   },
-                  update: {
-                    cropPosition: newData.heroImage_cropPosition
-                      ? parseInt(newData.heroImage_cropPosition, 10)
-                      : 0,
-                    ...multiLangImageMetaRHFormDataToJson(
-                      newData,
-                      "heroImage",
-                      ["alt", "credits"],
-                      config.activeLanguages
-                    ),
-                  },
+                  ...(sendHeroUpdate ? { update: heroUpdateOf(newData) } : {}),
                 },
               }
             : undefined;
+
+        // a refused save of the holder of an edit link is about images only when it edited one
+        sentImageUpdates = !!heroImage && sendHeroUpdate;
 
         const terms: { id: number }[] = [];
         if (Array.isArray(data?.moduleTaxonomies)) {
@@ -406,55 +515,58 @@ export const EventsUpdate = () => {
           }
         }
 
-        const { data: saved, errors } = await firstMutation(
-          parseInt(router.query.id, 10),
-          {
-            owner: {
-              connect: {
-                id: newData.ownerId,
-              },
-            },
-            ...(newData.locationId
-              ? {
-                  locations: {
-                    set: {
-                      id: newData.locationId,
-                    },
+        const { data: saved, errors } = await firstMutation(recordId, {
+          // the holder of an edit link neither sees nor sends the owner; every save waits for review
+          ...(share
+            ? {}
+            : {
+                owner: {
+                  connect: {
+                    id: newData.ownerId,
                   },
-                }
-              : {
-                  locations: {
-                    set: [],
+                },
+              }),
+          ...(newData.locationId
+            ? {
+                locations: {
+                  set: {
+                    id: newData.locationId,
                   },
-                }),
-            address: newData?.address ?? "",
-            ...eventPlaceFromFormValues(newData, "update"),
-            organiser: newData?.organiser ?? "",
-            isFree: !!newData.isFree,
-            ticketFee: newData?.ticketFee ?? "",
-            isImported: !!newData.isImported,
-            dates: withEndsOnTheirDays(newData.dates),
-            status: newData.status,
-            socialMedia: pick(newData, ["facebook", "instagram", "website"]),
-            terms: {
-              set: terms,
-            },
-            ...primaryTerms,
-            ...heroImage,
-            ...filteredOutputByWhitelist(
-              multiLangRHFormDataToJson(
-                newData,
-                multiLangFields,
-                config.activeLanguages ?? ["en"]
-              ),
-              [],
-              multiLangFields
+                },
+              }
+            : {
+                locations: {
+                  set: [],
+                },
+              }),
+          address: newData?.address ?? "",
+          ...eventPlaceFromFormValues(newData, "update"),
+          organiser: newData?.organiser ?? "",
+          isFree: !!newData.isFree,
+          ticketFee: newData?.ticketFee ?? "",
+          isImported: !!newData.isImported,
+          dates: withEndsOnTheirDays(newData.dates),
+          status: share ? PublishStatus.FORREVIEW : newData.status,
+          socialMedia: pick(newData, ["facebook", "instagram", "website"]),
+          terms: {
+            set: terms,
+          },
+          ...primaryTerms,
+          ...heroImage,
+          ...filteredOutputByWhitelist(
+            multiLangRHFormDataToJson(
+              newData,
+              multiLangFields,
+              config.activeLanguages ?? ["en"]
             ),
-          }
-        );
+            [],
+            multiLangFields
+          ),
+        });
 
         if (!errors) {
           successToast();
+          if (share) setSavedForReview(true);
           // the API decides the stored status (an owner's save of a published event goes back to review):
           // the form holds it before it takes the saved values as its defaults
           const savedStatus = saved?.eventUpdate?.status ?? newData.status;
@@ -483,7 +595,11 @@ export const EventsUpdate = () => {
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError, ["de"]);
 
-          if (!slugError) setHasFormError(true);
+          if (!slugError) {
+            if (share && sentImageUpdates && isForbiddenAnswer(errors))
+              setImageRefused(true);
+            else setHasFormError(true);
+          }
         }
       } else {
         setHasFormError(true);
@@ -493,30 +609,47 @@ export const EventsUpdate = () => {
     }
   };
 
+  // the holder of an edit link has no list to go back to
   const breadcrumb = [
-    {
-      path: moduleRootPath,
-      title: t("module.events.title", "Events"),
-    },
+    ...(share
+      ? []
+      : [
+          {
+            path: moduleRootPath,
+            title: t("module.events.title", "Events"),
+          },
+        ]),
     {
       title: t("module.events.event.title.updatepage", "Update event"),
     },
   ];
 
   const buttonList: ButtonListElement[] = [
-    {
-      type: "back",
-      to: moduleRootPath,
-      label: t("module.button.cancel", "Cancel"),
-      ...backButtonAccessRules("Event", data?.event),
-    },
+    ...(share
+      ? []
+      : [
+          {
+            type: "back" as const,
+            to: moduleRootPath,
+            label: t("module.button.cancel", "Cancel"),
+            ...backButtonAccessRules("Event", data?.event),
+          },
+          {
+            type: "button" as const,
+            onClick: () => setIsShareDialogOpen(true),
+            isLoading: false,
+            label: t("share.button.share", "Share"),
+            userCan: "eventUpdate" as const,
+            isDisabled: !!error,
+          },
+        ]),
     {
       type: "button",
       onClick: () =>
         void openPreview(`/event/${getMultilangValue(data?.event?.slug)}`),
       isLoading: false,
       label: t("module.button.preview", "Preview"),
-      userCan: "pageReadOwn",
+      userCan: share ? "canPreview" : "pageReadOwn",
       isDisabled:
         !!error ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
@@ -527,7 +660,9 @@ export const EventsUpdate = () => {
       type: "submit",
       isLoading: isSubmitting,
       label: t("module.button.update", "Update"),
-      ...updateButtonAccessRules("Event", data?.event, true),
+      ...(share
+        ? { userCan: "eventUpdateOwn" as const }
+        : updateButtonAccessRules("Event", data?.event, true)),
       isDisabled: !!error || activeUploadCounter > 0,
     },
   ];
@@ -546,6 +681,11 @@ export const EventsUpdate = () => {
           <fieldset disabled={disableForm}>
             <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
             <ModulePage isLoading={loading || placeLoading} isError={!!error}>
+              {savedForReview && <ShareReviewNotice />}
+              {imageRefused && <ShareImageRefusedNotice />}
+              {!share && data?.event?.lastSavedByShareLink && (
+                <ShareSavedNotice />
+              )}
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
@@ -565,6 +705,14 @@ export const EventsUpdate = () => {
           </fieldset>
         </form>
       </FormProvider>
+      {!share && (
+        <ShareLinksDialog
+          subject="Event"
+          id={recordId}
+          isOpen={isShareDialogOpen}
+          onClose={() => setIsShareDialogOpen(false)}
+        />
+      )}
     </>
   );
 };

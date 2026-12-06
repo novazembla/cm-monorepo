@@ -154,6 +154,10 @@ export const ModuleEventUpdateSchema: AnyObjectSchema =
     })
   );
 
+// the holder of an edit link has no owner to choose: the stored owner stays
+export const ModuleEventShareSchema: AnyObjectSchema =
+  ModuleEventUpdateSchema.omit(["ownerId"]);
+
 export const ModuleDataExportCreateSchema: AnyObjectSchema = object().shape({
   title: string().required(),
 });

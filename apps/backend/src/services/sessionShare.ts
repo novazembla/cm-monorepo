@@ -15,6 +15,7 @@ import type { Token } from "./authentication";
 import user from "./user";
 
 import { store } from "~/redux/store";
+import { isShareEntry } from "~/share/shareEntry";
 
 const CHANNEL_NAME = "cm-admin-session";
 export const REFRESH_LOCK = "cm-admin-session-refresh";
@@ -34,10 +35,18 @@ interface SessionMessage {
 /** Where a tab goes after it took over a session: the start route decides by role, or straight to the role's page. */
 export type AdoptedTarget = "start" | "role";
 
-const channel: BroadcastChannel | null =
-  typeof BroadcastChannel === "function"
+/**
+ * The tab channel of the admin session. The edit link page takes no part in the admin session: it
+ * neither sends nor receives tokens, so it gets no channel.
+ */
+export const openSessionChannel = (
+  onShareEntry: boolean
+): BroadcastChannel | null =>
+  typeof BroadcastChannel === "function" && !onShareEntry
     ? new BroadcastChannel(CHANNEL_NAME)
     : null;
+
+const channel = openSessionChannel(isShareEntry());
 
 /** Counts the changes of the tokens this tab did not wait for itself: tokens taken over from another tab, or from a refresh of this tab. */
 let adopted = 0;

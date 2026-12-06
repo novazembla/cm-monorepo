@@ -50,7 +50,11 @@ import {
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { ModuleForm, type LocationQueryResult } from "./forms";
+import {
+  ModuleForm,
+  ModuleLocationShareSchema,
+  type LocationQueryResult,
+} from "./forms";
 import {
   multiLangJsonToRHFormData,
   multiLangRHFormDataToJson,
@@ -67,6 +71,18 @@ import {
 } from "~/utils";
 
 import { MultiLangValue } from "~/components/ui";
+import { useShareMode } from "~/share/ShareModeContext";
+import { ShareLinksDialog } from "~/share/ShareLinksDialog";
+import {
+  ShareImageRefusedNotice,
+  ShareReviewNotice,
+  ShareSavedNotice,
+} from "~/share/ShareNotices";
+import {
+  changedImagesOnly,
+  imageChanged,
+  isForbiddenAnswer,
+} from "~/share/shareImageChanges";
 
 const locationAndContentAuthorsQueryGQL = gql`
   query location($id: Int!) {
@@ -89,7 +105,7 @@ const locationAndContentAuthorsQueryGQL = gql`
       agency
       status
       ownerId
-
+      lastSavedByShareLink
       createdAt
       updatedAt
       terms {
@@ -142,7 +158,72 @@ const locationAndContentAuthorsQueryGQL = gql`
   }
 `;
 
+// the form of an edit link holder: no list of users and no owner
+const locationShareQueryGQL = gql`
+  query location($id: Int!) {
+    location(id: $id) {
+      id
+      title
+      slug
+      description
+      metaDesc
+      address
+      contactInfo
+      accessibilityInformation
+      socialMedia
+      geoCodingInfo
+      meta
+      offers
+      lat
+      lng
+      eventLocationId
+      agency
+      status
+      createdAt
+      updatedAt
+      terms {
+        id
+        name
+        slug
+      }
+      primaryTerms {
+        id
+        name
+        slug
+      }
+      images {
+        id
+        meta
+        status
+        alt
+        credits
+      }
+      heroImage {
+        id
+        meta
+        status
+        alt
+        credits
+        cropPosition
+      }
+    }
+    moduleTaxonomies(key: "location") {
+      id
+      name
+      slug
+      isRequired
+      collectPrimaryTerm
+      terms {
+        id
+        slug
+        name
+      }
+    }
+  }
+`;
+
 export const LocationsUpdate = () => {
+  const share = useShareMode();
   const router = useRouter();
   const config = useConfig();
   const [appUser, { openPreview }] = useAuthentication();
@@ -150,14 +231,22 @@ export const LocationsUpdate = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
+  const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
+  const [savedForReview, setSavedForReview] = useState(false);
+  const [imageRefused, setImageRefused] = useState(false);
+  // the holder of an edit link has no owner to choose
+  const baseSchema = share
+    ? ModuleLocationShareSchema
+    : ModuleLocationUpdateSchema;
   const [extendedValidationSchema, setExtendedValidationSchema] =
-    useState<AnyObjectSchema>(ModuleLocationUpdateSchema);
+    useState<AnyObjectSchema>(baseSchema);
+  const recordId = share?.recordId ?? parseInt(router.query.id, 10);
 
   const { data, loading, error } = useQuery<LocationQueryResult>(
-    locationAndContentAuthorsQueryGQL,
+    share ? locationShareQueryGQL : locationAndContentAuthorsQueryGQL,
     {
       variables: {
-        id: parseInt(router.query.id, 10),
+        id: recordId,
       },
     }
   );
@@ -178,7 +267,7 @@ export const LocationsUpdate = () => {
     setError,
     setValue,
     watch,
-    formState: { isSubmitting, isDirty },
+    formState: { isSubmitting, isDirty, defaultValues },
   } = formMethods;
 
   useEffect(() => {
@@ -203,7 +292,7 @@ export const LocationsUpdate = () => {
 
       if (Object.keys(requiredModules).length > 0) {
         setExtendedValidationSchema(
-          ModuleLocationUpdateSchema.concat(
+          baseSchema.concat(
             object().shape({
               // t("validation.array.minOneItem", "Please select at least one item")
               ...requiredModules,
@@ -278,14 +367,38 @@ export const LocationsUpdate = () => {
       },
       resetOnLoadOptions
     );
-  }, [reset, data, config.activeLanguages]);
+  }, [reset, data, config.activeLanguages, baseSchema]);
 
   const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
+    setSavedForReview(false);
+    setImageRefused(false);
+    let sentImageUpdates = false;
 
     try {
       if (appUser) {
+        // a token that is about to end is renewed before it is sent
+        await share?.ensureFresh();
+
+        const heroUpdateOf = (values: FieldValues) => ({
+          cropPosition: values.heroImage_cropPosition
+            ? parseInt(values.heroImage_cropPosition, 10)
+            : 0,
+          ...multiLangImageMetaRHFormDataToJson(
+            values,
+            "heroImage",
+            ["alt", "credits"],
+            config.activeLanguages
+          ),
+        });
+        // the holder of an edit link sends the hero image's texts and crop only when they changed
+        const initialValues = defaultValues as FieldValues | undefined;
+        const sendHeroUpdate =
+          !share ||
+          !initialValues ||
+          String(newData.heroImage) !== String(initialValues.heroImage) ||
+          imageChanged(heroUpdateOf(newData), heroUpdateOf(initialValues));
         const heroImage =
           newData.heroImage &&
           !Number.isNaN(Number(newData.heroImage)) &&
@@ -295,20 +408,24 @@ export const LocationsUpdate = () => {
                   connect: {
                     id: newData.heroImage,
                   },
-                  update: {
-                    cropPosition: newData.heroImage_cropPosition
-                      ? parseInt(newData.heroImage_cropPosition, 10)
-                      : 0,
-                    ...multiLangImageMetaRHFormDataToJson(
-                      newData,
-                      "heroImage",
-                      ["alt", "credits"],
-                      config.activeLanguages
-                    ),
-                  },
+                  ...(sendHeroUpdate ? { update: heroUpdateOf(newData) } : {}),
                 },
               }
             : undefined;
+
+        const galleryData = share
+          ? changedImagesOnly(
+              fieldImagesRFHFormDataToData(newData),
+              fieldImagesRFHFormDataToData({
+                images: initialValues?.images,
+              })
+            )
+          : fieldImagesRFHFormDataToData(newData);
+        // a refused save of the holder of an edit link is about images only when it edited one
+        sentImageUpdates =
+          (!!heroImage && sendHeroUpdate) ||
+          ((galleryData as { images?: { update: unknown[] } }).images?.update
+            .length ?? 0) > 0;
 
         const terms: { id: number }[] = [];
         if (Array.isArray(data?.moduleTaxonomies)) {
@@ -338,69 +455,67 @@ export const LocationsUpdate = () => {
           }
         }
 
-        const { data: saved, errors } = await firstMutation(
-          parseInt(router.query.id, 10),
-          {
-            owner: {
-              connect: {
-                id: newData.ownerId,
-              },
-            },
-            status: newData.status,
-            lat: newData.lat,
-            lng: newData.lng,
-            eventLocationId: newData.eventLocationId
-              ? parseInt(newData.eventLocationId, 10)
-              : undefined,
-            // an empty agency is stored as NULL
-            agency: newData.agency || null,
-            geoCodingInfo: newData.geoCodingInfo,
-            terms: {
-              set: terms,
-            },
-            ...primaryTerms,
-            address: pick(newData, [
-              "co",
-              "street1",
-              "street2",
-              "houseNumber",
-              "city",
-              "postCode",
+        const { data: saved, errors } = await firstMutation(recordId, {
+          // the holder of an edit link neither sees nor sends the owner; every save waits for review
+          ...(share
+            ? {}
+            : {
+                owner: {
+                  connect: {
+                    id: newData.ownerId,
+                  },
+                },
+              }),
+          status: share ? PublishStatus.FORREVIEW : newData.status,
+          lat: newData.lat,
+          lng: newData.lng,
+          eventLocationId: newData.eventLocationId
+            ? parseInt(newData.eventLocationId, 10)
+            : undefined,
+          // an empty agency is stored as NULL
+          agency: newData.agency || null,
+          geoCodingInfo: newData.geoCodingInfo,
+          terms: {
+            set: terms,
+          },
+          ...primaryTerms,
+          address: pick(newData, [
+            "co",
+            "street1",
+            "street2",
+            "houseNumber",
+            "city",
+            "postCode",
+          ]),
+          contactInfo: pick(newData, ["email1", "email2", "phone1", "phone2"]),
+          // the column is replaced as a whole: keys without a field any
+          // more (a stored twitter link) are sent back as stored
+          socialMedia: {
+            ...data?.location?.socialMedia,
+            ...pick(newData, [
+              "facebook",
+              "bluesky",
+              "instagram",
+              "youtube",
+              "website",
             ]),
-            contactInfo: pick(newData, [
-              "email1",
-              "email2",
-              "phone1",
-              "phone2",
-            ]),
-            // the column is replaced as a whole: keys without a field any
-            // more (a stored twitter link) are sent back as stored
-            socialMedia: {
-              ...data?.location?.socialMedia,
-              ...pick(newData, [
-                "facebook",
-                "bluesky",
-                "instagram",
-                "youtube",
-                "website",
-              ]),
-            },
-            ...heroImage,
-            ...fieldImagesRFHFormDataToData(newData),
-            ...filteredOutputByWhitelist(
-              multiLangRHFormDataToJson(
-                newData,
-                multiLangFields,
-                config.activeLanguages
-              ),
-              [],
-              multiLangFields
+          },
+          ...heroImage,
+          ...galleryData,
+          ...filteredOutputByWhitelist(
+            multiLangRHFormDataToJson(
+              newData,
+              multiLangFields,
+              config.activeLanguages
             ),
-          }
-        );
+            [],
+            multiLangFields
+          ),
+        });
 
         if (!errors) {
           successToast();
+          if (share) setSavedForReview(true);
 
           // the API decides the stored status (an owner's save of a published location goes back to review):
           // the form holds it before it takes the saved values as its defaults
@@ -425,7 +540,11 @@ export const LocationsUpdate = () => {
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError);
 
-          if (!slugError) setHasFormError(true);
+          if (!slugError) {
+            if (share && sentImageUpdates && isForbiddenAnswer(errors))
+              setImageRefused(true);
+            else setHasFormError(true);
+          }
         }
       } else {
         setHasFormError(true);
@@ -435,23 +554,40 @@ export const LocationsUpdate = () => {
     }
   };
 
+  // the holder of an edit link has no list to go back to
   const breadcrumb = [
-    {
-      path: moduleRootPath,
-      title: t("module.locations.title", "Locations"),
-    },
+    ...(share
+      ? []
+      : [
+          {
+            path: moduleRootPath,
+            title: t("module.locations.title", "Locations"),
+          },
+        ]),
     {
       title: t("module.locations.location.title.updatepage", "Update location"),
     },
   ];
 
   const buttonList: ButtonListElement[] = [
-    {
-      type: "back",
-      to: moduleRootPath,
-      label: t("module.button.cancel", "Cancel"),
-      userCan: "locationReadOwn",
-    },
+    ...(share
+      ? []
+      : [
+          {
+            type: "back" as const,
+            to: moduleRootPath,
+            label: t("module.button.cancel", "Cancel"),
+            userCan: "locationReadOwn" as const,
+          },
+          {
+            type: "button" as const,
+            onClick: () => setIsShareDialogOpen(true),
+            isLoading: false,
+            label: t("share.button.share", "Share"),
+            userCan: "locationUpdate" as const,
+            isDisabled: !!error,
+          },
+        ]),
     {
       type: "button",
       onClick: () =>
@@ -460,7 +596,7 @@ export const LocationsUpdate = () => {
         ),
       isLoading: false,
       label: t("module.button.preview", "Preview"),
-      userCan: "pageReadOwn",
+      userCan: share ? "canPreview" : "pageReadOwn",
       isDisabled:
         !!error ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
@@ -490,6 +626,11 @@ export const LocationsUpdate = () => {
           <fieldset disabled={disableForm}>
             <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
             <ModulePage isLoading={loading} isError={!!error}>
+              {savedForReview && <ShareReviewNotice />}
+              {imageRefused && <ShareImageRefusedNotice />}
+              {!share && data?.location?.lastSavedByShareLink && (
+                <ShareSavedNotice />
+              )}
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
@@ -508,7 +649,7 @@ export const LocationsUpdate = () => {
                 }}
               />
 
-              {data && Array.isArray(data?.location?.events) && (
+              {!share && data && Array.isArray(data?.location?.events) && (
                 <Box mt="6">
                   <Separator mt="10" />
                   <Heading as="h2" mb="3">
@@ -625,6 +766,14 @@ export const LocationsUpdate = () => {
           </fieldset>
         </form>
       </FormProvider>
+      {!share && (
+        <ShareLinksDialog
+          subject="Location"
+          id={recordId}
+          isOpen={isShareDialogOpen}
+          onClose={() => setIsShareDialogOpen(false)}
+        />
+      )}
     </>
   );
 };

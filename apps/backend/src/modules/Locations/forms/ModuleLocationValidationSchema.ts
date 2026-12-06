@@ -91,6 +91,10 @@ export const ModuleLocationUpdateSchema: AnyObjectSchema =
     })
   );
 
+// the holder of an edit link has no owner to choose: the stored owner stays
+export const ModuleLocationShareSchema: AnyObjectSchema =
+  ModuleLocationUpdateSchema.omit(["ownerId"]);
+
 export const ModuleImportCreateSchema = object().shape({
   title: string().required(),
 });

@@ -1116,6 +1116,87 @@
       }
     }
   },
+  "share": {
+    "button": {
+      "share": "Share"
+    },
+    "dialog": {
+      "another": "Create another link",
+      "changedate": "New link with this date",
+      "changedatehelp": "A new date makes a new link. The link shown here stops working.",
+      "close": "Close",
+      "copied": "Copied",
+      "copy": "Copy link",
+      "create": "Create link",
+      "expires": {
+        "help": "From one hour to 90 days from now. The default is 14 days.",
+        "invalid": "Please choose a date within the next 90 days.",
+        "label": "Valid until"
+      },
+      "intro": "Anyone with the link can edit this entry without an account. Every save sends the entry to review. You will not be notified when the link is used.",
+      "link": {
+        "help": "The link is shown only now. To send it again, create a new link.",
+        "label": "Link"
+      },
+      "list": {
+        "actions": "Actions",
+        "createdby": "Created by",
+        "expires": "Expires",
+        "lastsaved": "Last saved",
+        "lastused": "Last used",
+        "never": "Never",
+        "none": "No open links",
+        "note": "Note",
+        "revoke": "Revoke",
+        "title": "Open links"
+      },
+      "note": {
+        "help": "Only you and the other editors see the note, for example who the link is for.",
+        "label": "Note (optional)"
+      },
+      "revoke": {
+        "message": "The link stops working at once. Anyone who is editing through it loses their session.",
+        "title": "Revoke this link?"
+      },
+      "title": "Edit link"
+    },
+    "mode": {
+      "ended": {
+        "text": "The edit link is no longer valid. Changes you saved are kept. Please ask the person who sent the link for a new one.",
+        "title": "Your editing session has ended"
+      },
+      "failed": {
+        "retry": "Try again",
+        "text": "The connection to CultureMap failed. Please check your connection and try again.",
+        "title": "The page could not be opened"
+      },
+      "header": {
+        "hint": "You are editing through an edit link. Saved changes are checked before they go online."
+      },
+      "invalid": {
+        "text": "The edit link has expired, was withdrawn or is not known. Please ask the person who sent it for a new link.",
+        "title": "This link does not work"
+      },
+      "replaced": {
+        "text": "Another edit link was opened in this browser and replaced this one. Open your link again to continue.",
+        "title": "This link was replaced"
+      }
+    },
+    "notice": {
+      "refused": {
+        "text": "An image that is also used elsewhere can only be removed here, not edited. Please undo your changes to its texts, crop or order, or remove the image, and save again.",
+        "title": "The changes could not be saved"
+      },
+      "review": {
+        "text": "The entry now waits for review. It goes online again once the editors have checked it.",
+        "title": "Thank you, your changes are saved"
+      },
+      "saved": {
+        "text": "The last change to this entry was saved by someone with an edit link. Please check it before you publish.",
+        "title": "Changed through an edit link"
+      }
+    }
+  },
   "tablae": {
     "label": {
       "id": "Id",

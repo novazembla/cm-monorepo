@@ -1116,6 +1116,87 @@
       }
     }
   },
+  "share": {
+    "button": {
+      "share": "Teilen"
+    },
+    "dialog": {
+      "another": "Weiteren Link erstellen",
+      "changedate": "Neuer Link mit diesem Datum",
+      "changedatehelp": "Ein neues Datum erzeugt einen neuen Link. Der hier gezeigte Link funktioniert dann nicht mehr.",
+      "close": "Schließen",
+      "copied": "Kopiert",
+      "copy": "Link kopieren",
+      "create": "Link erstellen",
+      "expires": {
+        "help": "Von einer Stunde bis 90 Tage ab jetzt. Voreingestellt sind 14 Tage.",
+        "invalid": "Bitte wählen Sie ein Datum innerhalb der nächsten 90 Tage.",
+        "label": "Gültig bis"
+      },
+      "intro": "Wer den Link hat, kann diesen Eintrag ohne Konto bearbeiten. Jedes Speichern schickt den Eintrag in die Prüfung. Sie werden nicht benachrichtigt, wenn der Link benutzt wird.",
+      "link": {
+        "help": "Der Link wird nur jetzt angezeigt. Um ihn erneut zu senden, erstellen Sie einen neuen Link.",
+        "label": "Link"
+      },
+      "list": {
+        "actions": "Aktionen",
+        "createdby": "Erstellt von",
+        "expires": "Läuft ab",
+        "lastsaved": "Zuletzt gespeichert",
+        "lastused": "Zuletzt benutzt",
+        "never": "Nie",
+        "none": "Keine offenen Links",
+        "note": "Notiz",
+        "revoke": "Widerrufen",
+        "title": "Offene Links"
+      },
+      "note": {
+        "help": "Nur Sie und die anderen Redakteure sehen die Notiz, zum Beispiel für wen der Link ist.",
+        "label": "Notiz (optional)"
+      },
+      "revoke": {
+        "message": "Der Link funktioniert sofort nicht mehr. Wer gerade darüber bearbeitet, verliert die Sitzung.",
+        "title": "Diesen Link widerrufen?"
+      },
+      "title": "Bearbeitungslink"
+    },
+    "mode": {
+      "ended": {
+        "text": "Der Bearbeitungslink ist nicht mehr gültig. Gespeicherte Änderungen bleiben erhalten. Bitte bitten Sie die Person, die den Link geschickt hat, um einen neuen.",
+        "title": "Ihre Bearbeitungssitzung ist beendet"
+      },
+      "failed": {
+        "retry": "Erneut versuchen",
+        "text": "Die Verbindung zu CultureMap ist fehlgeschlagen. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+        "title": "Die Seite konnte nicht geöffnet werden"
+      },
+      "header": {
+        "hint": "Sie bearbeiten über einen Bearbeitungslink. Gespeicherte Änderungen werden geprüft, bevor sie online gehen."
+      },
+      "invalid": {
+        "text": "Der Bearbeitungslink ist abgelaufen, wurde widerrufen oder ist unbekannt. Bitte bitten Sie die Person, die ihn geschickt hat, um einen neuen Link.",
+        "title": "Dieser Link funktioniert nicht"
+      },
+      "replaced": {
+        "text": "In diesem Browser wurde ein anderer Bearbeitungslink geöffnet und hat diesen ersetzt. Öffnen Sie Ihren Link erneut, um fortzufahren.",
+        "title": "Dieser Link wurde ersetzt"
+      }
+    },
+    "notice": {
+      "refused": {
+        "text": "Ein Bild, das auch anderswo verwendet wird, kann hier nur entfernt, aber nicht bearbeitet werden. Bitte machen Sie Änderungen an Texten, Ausschnitt oder Reihenfolge rückgängig oder entfernen Sie das Bild und speichern Sie erneut.",
+        "title": "Die Änderungen konnten nicht gespeichert werden"
+      },
+      "review": {
+        "text": "Der Eintrag wartet jetzt auf die Prüfung. Er geht wieder online, sobald die Redaktion ihn geprüft hat.",
+        "title": "Danke, Ihre Änderungen sind gespeichert"
+      },
+      "saved": {
+        "text": "Die letzte Änderung an diesem Eintrag wurde von jemandem mit einem Bearbeitungslink gespeichert. Bitte prüfen Sie sie vor der Veröffentlichung.",
+        "title": "Über einen Bearbeitungslink geändert"
+      }
+    }
+  },
   "tablae": {
     "label": {
       "id": "Id",
