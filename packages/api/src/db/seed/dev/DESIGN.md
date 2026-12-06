@@ -129,7 +129,8 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 `Location: no coordinates` · `Location: next to another` (two points 5 m apart; map spiderfy) · `Location: same address A` / `Location: same address B` ·
 `Location: 3 institution types` (primary term differs from the other two) · `Location: no terms` ·
 `Location: owned by contributor` · `Location: image processing failed` (hero image in status ERROR) ·
-`Location: many images` (12 gallery images; ordering).
+`Location: many images` (12 gallery images; ordering) ·
+`Location: changed through an edit link` (for review; written last, dev seed only, see "Edit links" below).
 
 ### Events
 
@@ -140,6 +141,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 `Event: own place, host 1` / `host 2` / `host 3` (own place on, own point and full address, at `Location: hosts own-place events`; host 3 has three dates) · `Event: own place, no venue` (own place, no linked location) · `Event: own place and venue` (own place and a regular venue that has other events); all five carry directions as HTML (`<p>`, with bold, italic, a line break or a link in turn), place terms from several of the three mapped taxonomies (type of institution, type of organisation, target audience; varying per event) and own accessibility terms, except `own place and venue` and `own place, host 2`, which have none of their own so that the website shows their venue's (the host location carries accessibility terms). The event place term (`Veranstaltungsort`) is not stored on them: an own place has it implicitly · `Event: accessibility from venue` (no accessibility terms of its own, one venue with several: the website shows the venue's) ·
 one per status (as for locations, incl. `Event: suggestion`) ·
 `Event: imported from berlin.de` (`isImported`, `meta.event.event_homepage`, `importedEventHash`) ·
+`Event: changed through an edit link` (for review; written last, dev seed only) ·
 `Event: DE only` · `Event: EN only` · `Event: HTML description` · `Event: long title …` ·
 `Event: homepage highlight` (with its own place, away from its venue) · `Event: expired homepage highlight` (removed by `cronDbClearItems`).
 
@@ -162,6 +164,10 @@ Homepage settings: highlights (a location, a location with a two-paragraph descr
 ### Imports and exports
 
 One `DataImport` per status (CREATED, ASSIGN with a mapping, PROCESSED with log, ERROR with errors, …) for events and for locations, each with a real CSV file. `DataExport` rows: PROCESSED with a real XLSX file to download, PROCESSING, ERROR.
+
+### Edit links
+
+The dev seed writes `shareLinks.ts` after every other record, so no earlier id shifts and the website's recorded answers stay the same (both records are for review, hence not public). The location and the event each have links created by the editor in every state the edit-link dialog shows (active with a note, revoked, expired) and one link that saved after the record's last change, so the "Changed through an edit link" notice shows; the record's `updatedAt` is set three hours back for this. The location has one more active link with a fixed dev token, whose address (`<BASE_URL_BACKEND or http://localhost:4001>/share#<token>`) the seed prints. The staging seed writes no links at all: its server is reachable, and a fixed token would be a key anyone could read here. Usage: `README.md`, "Edit links".
 
 ## Staging mode
 

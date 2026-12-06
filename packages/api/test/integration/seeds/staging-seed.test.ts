@@ -187,6 +187,9 @@ describe("staging seed", () => {
         ownsEventImports: true,
       });
 
+    // the dev seed's edit links, with their fixed token, are not written on a server
+    expect.soft(await db.shareLink.count()).toBe(0);
+
     // the leftover seed account and its session are gone; the role logins use the file's passwords
     expect
       .soft(await db.token.findMany({ select: { token: true } }))

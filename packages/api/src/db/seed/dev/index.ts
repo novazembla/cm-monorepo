@@ -82,6 +82,7 @@ import {
   OFFERS,
 } from "./data/texts.js";
 import { seedEventFeatures } from "./events.js";
+import { seedShareLinks } from "./shareLinks.js";
 import { seedTours } from "./tours.js";
 import { seedPages } from "./pages.js";
 import { seedImportsExports } from "./importsExports.js";
@@ -610,7 +611,7 @@ function addressJson(
   };
 }
 
-async function createLocation(ctx: SeedContext, o: LocInput) {
+export async function createLocation(ctx: SeedContext, o: LocInput) {
   const slug = o.slug ?? { de: slugify(o.title.de), en: slugify(o.title.en) };
   let termIdList: number[] = [];
   let primary: number[] = [];
@@ -1702,6 +1703,8 @@ export async function run(argv: string[] = process.argv.slice(2)) {
     const missionPage = await seedPages(ctx);
     await seedHomepage(ctx, missionPage, tourHighlight);
     await seedImportsExports(ctx);
+    // Edit links come last, so no id of an earlier record moves, and only in the dev seed: its fixed token must not exist on a server.
+    const shareUrl = staging ? undefined : await seedShareLinks(ctx);
     if (!argv.includes("--skip-image-conversion")) await convertAllImages(ctx);
 
     const counts = {
@@ -1724,6 +1727,10 @@ export async function run(argv: string[] = process.argv.slice(2)) {
       )} s, run day ${TODAY}:`,
       counts
     );
+    if (shareUrl)
+      console.log(
+        `[dev-seed] edit link, open it in the admin app: ${shareUrl}`
+      );
     return counts;
   } finally {
     await prisma.$disconnect();

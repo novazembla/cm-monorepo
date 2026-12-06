@@ -68,6 +68,18 @@ Kept compact on the owner's request (D6): five steps. Rule changes go into `docs
 - **Deploy notes and backlog:** `planning/backlog/todo-on-deploy.md` (`PREVIEW_KEY` in API and website, remove the old secrets, the owner's local `.env` needs the key, the migration, the share cookie behind the reverse proxy, deploy API, admin app and website together); the line in `planning/backlog/planned-contract-changes.md` moves to "Done"; `docs/architecture.md` a sentence on share sessions.
 - **Gate:** T4 `verify:step` here, `verify:build`, `check-bugs --final`, `fallow:dead-code`; website `verify:step` and `test:e2e` against this API.
 
+### WP5 Dev seed with edit links (follow-up, owner)
+- **Changes:** dev seed per D13 (`packages/api/src/db/seed/dev/`, its README and DESIGN); staging seed unchanged.
+- **Gate:** the seed's tests, `verify:types:api`; `e2e:serve-api` seeds; the website world re-recorded from the new HEAD changes only its pin.
+
+### WP6 Preview route checks the admin origin (follow-up, owner; website and a monorepo e2e assertion)
+- **Changes:** website `/api/preview` per D12, setting `PREVIEW_ORIGIN`, rules and docs; monorepo SH-E3 asserts the posted `Origin` is the admin origin; deploy notes.
+- **Gate:** T4 again in both repos (website `verify:step` and `test:e2e`, monorepo `verify:step`).
+
+### WP7 World, documents and screenshots after the follow-ups (owner)
+- **Changes:** website world re-recorded from the monorepo HEAD after WP5 and WP6; `documents.json` from the website HEAD; the visual suites of both repos run, and every shot that new seed data moved is retaken (owner approves each).
+- **Gate:** `check-fixtures --strict`, contract tests, visual suites green, then the T4 run of WP6.
+
 ## 5. Harness changes and seams
 | File | Change | Why | Smoke |
 |---|---|---|---|

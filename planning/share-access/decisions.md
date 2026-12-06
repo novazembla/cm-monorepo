@@ -66,7 +66,7 @@
 ### D7 Image changes by a link holder go to review too (rule, orchestrator; within S4)
 - **What:** an upload that the link holder connects to the shared record and an image the link holder removes from it set the record to FORREVIEW, like a save. Otherwise a new or removed hero image would change a published page without review.
 - **Alternatives:** only record saves (S4's wording); then images change live.
-- **Who:** orchestrator, extending S4 in its intent; on the owner's review list in the handover. **Undo:** drop the status change in the upload and removal paths.
+- **Who:** orchestrator, extending S4 in its intent; **accepted by the owner on 2026-12-06** (handover Q1). **Undo:** drop the status change in the upload and removal paths.
 
 ### D8 A link needs an active creator who is still an editor or administrator (rule, orchestrator; within S11, S19)
 - **What:** a share session is refused at its next request when the link's creator is banned, deleted or no longer an editor or administrator.
@@ -80,9 +80,21 @@
 ### D10 `owner` optional in the record upsert inputs (contract, orchestrator; within S5)
 - **What:** `LocationUpsertInput.owner` and `EventUpsertInput.owner` become optional (`JSON`), so a link holder saves without learning or sending the owner; the stored owner stays. A create without an owner still answers 422, a changed owner by a link holder answers FORBIDDEN. `status` stays required; a link holder's save is stored as FORREVIEW whatever it sends.
 - **Alternatives:** fill the owner on the client (exposes the owner to the link holder); a separate share input type (more schema).
-- **Who:** orchestrator. **Undo:** make the field required again and give share mode another way.
+- **Who:** orchestrator; **accepted by the owner on 2026-12-06** (handover Q2). **Undo:** make the field required again and give share mode another way.
 
 ### D11 A link holder edits only images that no other record uses (rule, orchestrator; narrows S7 for the reason of D7)
 - **What:** a link holder may update an image attached to the shared record (alt text, credits, crop, order) only while no other record uses it. An image that another record also uses can only be detached from the shared record (S9), not edited. Otherwise a crop or text change would alter another published page without review.
 - **Alternatives:** S7 as written (edits to a shared image show live on other pages).
-- **Who:** orchestrator; on the owner's review list in the handover. **Undo:** drop the use check in the grant.
+- **Who:** orchestrator; **accepted by the owner on 2026-12-06** (handover Q3). **Undo:** drop the use check in the grant.
+
+### D12 The website's preview route accepts only posts from the admin app (rule, owner)
+- **What:** `POST /api/preview` answers 403 unless the request's `Origin` header equals the website setting `PREVIEW_ORIGIN` (the admin app's origin); a missing or unusable setting refuses every preview. Order: 405, 403, 401, 303. Blocks another site from auto-posting a ticket minted with its own contributor account.
+- **Who:** owner, 2026-12-06 (handover Q5: "please add the check now"); the setting's name and the order are the orchestrator's. **Undo:** drop the check.
+
+### D13 Dev seed holds edit links (round, owner)
+- **What:** the dev seed adds a location and an event changed through an edit link (status FORREVIEW, the notice shows), links in every state for the dialog's list, and one active link with a fixed dev token whose address the seed prints. The staging seed gets no fixed or printed token. Existing seed records stay unchanged, so the website's recorded world does not move.
+- **Who:** owner asked for it (2026-12-06); the content is the orchestrator's. **Undo:** remove the seed part.
+
+### D14 Edit-link address in the e2e stack: later round (owner)
+- **What:** the e2e stack does not set `BASE_URL_BACKEND`, so the dialog's link points at the website address there; setting it in `e2e/paths.ts` is left to a later round (lead).
+- **Who:** owner, 2026-12-06 (handover Q6, option a). **Undo:** –

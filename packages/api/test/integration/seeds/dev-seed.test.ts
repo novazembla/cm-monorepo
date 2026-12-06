@@ -855,6 +855,64 @@ describe("dev seed", () => {
         found: true,
       });
 
+    // records last changed through an edit link: one location, one event, links in every state, one with the fixed dev token
+    const { DEV_SHARE_TOKEN } = await import(
+      "../../../src/db/seed/dev/shareLinks"
+    );
+    const { shareSecretHash } = await import(
+      "../../../src/services/serviceShareLink"
+    );
+    const linked = {
+      location: await db.location.findFirstOrThrow({
+        where: { title_en: "AAA Location: changed through an edit link (EN)" },
+        include: { shareLinks: true },
+      }),
+      event: await db.event.findFirstOrThrow({
+        where: { title_en: "Event: changed through an edit link (EN)" },
+        include: { shareLinks: true },
+      }),
+    };
+    const nowMs = Date.now();
+    const state = (l: { revokedAt: Date | null; expiresAt: Date }) =>
+      l.revokedAt
+        ? "revoked"
+        : l.expiresAt.getTime() < nowMs
+          ? "expired"
+          : "active";
+    for (const [kind, record] of Object.entries(linked)) {
+      expect
+        .soft(
+          {
+            kind,
+            status: record.status,
+            states: record.shareLinks.map(state).sort(),
+            savedAfterChange: record.shareLinks.some(
+              (l) => l.lastSavedAt && l.lastSavedAt >= record.updatedAt
+            ),
+            noted: record.shareLinks.some((l) => l.note !== ""),
+          },
+          `${kind} with edit links`
+        )
+        .toEqual({
+          kind,
+          status: PublishStatus.FORREVIEW,
+          states:
+            kind === "location"
+              ? ["active", "active", "active", "expired", "revoked"]
+              : ["active", "active", "expired", "revoked"],
+          savedAfterChange: true,
+          noted: true,
+        });
+    }
+    expect
+      .soft(
+        await db.shareLink.count({
+          where: { tokenHash: shareSecretHash(DEV_SHARE_TOKEN) },
+        })
+      )
+      .toBe(1);
+    expect.soft(DEV_SHARE_TOKEN).toMatch(/^[A-Za-z0-9_-]{43}$/);
+
     // a second run gives the same data set
     const snapshot = async () => ({
       locations: await db.location.findMany({
