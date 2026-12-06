@@ -42,6 +42,7 @@
     "package:api:db:seed:init": "NODE_ENV=development node --env-file=.env ./packages/api/dist/db/seed/init.js",
     "package:api:db:seed:accessibility": "NODE_ENV=development node --env-file=.env ./packages/api/dist/db/seed/accessibility.js",
     "package:api:db:seed:dev:init": "NODE_ENV=development tsx --env-file=.env ./packages/api/src/db/seed/dev/index.ts --reset",
+    "package:api:db:reset:dev": "NODE_ENV=development tsx --env-file=.env ./packages/api/src/db/seed/dev/assert-local-db.ts && npx prisma migrate reset --force --config ./packages/api/prisma.config.ts && npm run package:api:db:generate && npm run package:api:db:seed:dev:init",
     "package:api:db:seed:staging:init": "NODE_ENV=development tsx --env-file=.env ./packages/api/src/db/seed/dev/index.ts --reset --staging",
     "package:core:build": "rm -rf ./packages/core/dist && tsc -b packages/core/tsconfig.build.json",
     "package:core:lint": "biome lint --error-on-warnings ./packages/core",

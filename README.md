@@ -63,6 +63,14 @@ Rebuild core and api first, after every pull: the seed runs from source, but loa
 
 **This empties the database first** (it refuses to run against a non-local database or with `NODE_ENV=production`). It writes about 110 locations in Berlin-Lichtenberg (map clusters and colour groups), 100 events (most from the berlin.de calendar, dates relative to today), 15 tours, 35 pages, 35 users, all taxonomies, settings and homepage highlights, data imports and exports, and photos from Wikimedia Commons. Records that demonstrate a feature are named after it (`Location: complete`, `Event: 1 date`, `Tour: 12 stops`).
 
+To start over from an empty schema (for example after switching branches with other migrations), reset the database:
+
+```console
+npm run package:api:db:reset:dev
+```
+
+It drops every table, applies all migrations (`prisma migrate reset`), regenerates the Prisma client and runs the dev seed. Like the seed, it refuses to run against a non-local database or with `NODE_ENV=production`, and it needs the same fresh core and api build.
+
 Logins (password = role name): `administrator@user.com` / `administrator`, `editor@user.com` / `editor`, `contributor@user.com` / `contributor`, `user@user.com` / `user`. All logins, every feature record and the photo credits: [packages/api/src/db/seed/dev/README.md](packages/api/src/db/seed/dev/README.md).
 
 ### Staging seed
