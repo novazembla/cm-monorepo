@@ -36,7 +36,31 @@ export type AppAbility = Ability<
 export interface AbilityUser {
   id: number;
   permissions: PermissionNames[];
+  share?: ShareGrant;
 }
+
+/**
+ * What the holder of an edit link may touch: one location or event, and the images attached to it.
+ * `previewOnly` is the grant of a preview token: it reads the record but changes nothing.
+ */
+export interface ShareGrant {
+  subject: "Location" | "Event";
+  recordId: number;
+  /** the editor or administrator who made the link: the owner of every image the holder uploads */
+  creatorId: number;
+  /** the images attached to the record now, the hero image included */
+  imageIds: number[];
+  /** the attached images that no other record uses: only these may be edited, the others only detached */
+  editableImageIds: number[];
+  previewOnly?: true;
+}
+
+/** The mark of the rule that lets a link holder read the shared record. */
+export const SHARE_RULE_REASON = "share";
+
+/** True for the rules of an edit link. */
+export const isShareAbility = (ability: AppAbility): boolean =>
+  ability.rules.some((rule) => rule.reason === SHARE_RULE_REASON);
 
 interface ContentSubject {
   subject: AppSubjectName;
@@ -65,6 +89,23 @@ export const RESTRICTED_STATUSES: PublishStatus[] = (
     (value) => typeof value === "number"
   ) as PublishStatus[]
 ).filter((status) => !CONTRIBUTOR_STATUSES.includes(status));
+
+/** What a link holder may set on a record: every status but this one is refused. */
+export const SHARE_REFUSED_STATUSES: PublishStatus[] = (
+  Object.values(PublishStatus).filter(
+    (value) => typeof value === "number"
+  ) as PublishStatus[]
+).filter((status) => status !== PublishStatus.FORREVIEW);
+
+/** The columns of an image a link holder may change: the texts, the crop and the order. */
+export const SHARE_IMAGE_FIELDS = [
+  "alt_de",
+  "alt_en",
+  "credits_de",
+  "credits_en",
+  "cropPosition",
+  "orderNumber",
+];
 
 /**
  * Permissions that belong to the other subjects (users, images, files,
@@ -235,6 +276,70 @@ const defineTransferRules = (
 };
 
 /**
+ * What a caller who owns a record rather than managing every one of them may not change on
+ * it: the owner, the imported flag and every status in `refusedStatuses`.
+ */
+const limitOwnFields = (
+  cannot: Builder["cannot"],
+  model: AppSubjectName,
+  importedField: string | undefined,
+  refusedStatuses: PublishStatus[]
+) => {
+  cannot("update", model, ["ownerId"]);
+  cannot("update", model, ["status"], { status: { in: refusedStatuses } });
+  if (importedField) cannot("update", model, [importedField]);
+};
+
+/**
+ * The rules of an edit link: the shared record in every stage but trashed and deleted, published
+ * content like a visitor, and (unless the grant is for a preview) changes to that one record and
+ * the images attached to it. No record is created or deleted.
+ */
+const defineShareAbility = (grant: ShareGrant): AppAbility => {
+  const { can, cannot, build } = newBuilder();
+  const has: Has = () => false;
+
+  CONTENT_SUBJECTS.forEach(({ subject: model }) => {
+    can("read", model, { status: PublishStatus.PUBLISHED });
+  });
+
+  can("read", grant.subject, { id: grant.recordId }).because(SHARE_RULE_REASON);
+  cannot("read", grant.subject, {
+    status: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
+  });
+
+  can("read", "Image");
+  can("read", "File");
+  defineReferenceRules(has, can);
+
+  if (!grant.previewOnly) {
+    const importedField = CONTENT_SUBJECTS.find(
+      ({ subject }) => subject === grant.subject
+    )?.importedField;
+
+    can("update", grant.subject, { id: grant.recordId });
+    limitOwnFields(
+      cannot,
+      grant.subject,
+      importedField,
+      SHARE_REFUSED_STATUSES
+    );
+
+    can("create", "Image", { ownerId: grant.creatorId });
+
+    // no rule with an empty list: it would not match, but there is nothing to grant either
+    if (grant.editableImageIds.length > 0)
+      can("update", "Image", SHARE_IMAGE_FIELDS, {
+        id: { in: grant.editableImageIds },
+      });
+    if (grant.imageIds.length > 0)
+      can("delete", "Image", { id: { in: grant.imageIds } });
+  }
+
+  return build({ detectSubjectType });
+};
+
+/**
  * The rules of one caller (null: not logged in or no accepted access token).
  *
  * The rules are generated from the permission names of the caller, not from
@@ -242,6 +347,8 @@ const defineTransferRules = (
  * carries only the read permissions).
  */
 export const defineAbilityFor = (user: AbilityUser | null): AppAbility => {
+  if (user?.share) return defineShareAbility(user.share);
+
   const { can, cannot, build } = newBuilder();
   const permissions = user?.permissions ?? [];
   const has = (permission: PermissionNames) => permissions.includes(permission);
@@ -278,11 +385,7 @@ export const defineAbilityFor = (user: AbilityUser | null): AppAbility => {
     if (has(p("Update"))) can("update", model);
     else if (has(p("UpdateOwn")) && id !== undefined) {
       can("update", model, { ownerId: id });
-      cannot("update", model, ["ownerId"]);
-      cannot("update", model, ["status"], {
-        status: { in: RESTRICTED_STATUSES },
-      });
-      if (importedField) cannot("update", model, [importedField]);
+      limitOwnFields(cannot, model, importedField, RESTRICTED_STATUSES);
     }
 
     // delete

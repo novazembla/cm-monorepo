@@ -9,4 +9,5 @@ export const TEST_GRAPHQL_RATE_LIMIT = {
   authPasswordRequest: 1000,
   authRequestEmailVerificationEmail: 1000,
   userSignup: 1000,
+  authShareLogin: 1000,
 };

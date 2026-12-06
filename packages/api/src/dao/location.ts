@@ -11,6 +11,7 @@ import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
 import { startOfBerlinDay } from "./housekeeping.js";
 import { ownerInclude } from "./owner.js";
+import { daoShareLinksEndForRecord, isEndedStatus } from "./shareLink.js";
 import { defineModelDao } from "./model.js";
 import { byIdOrder, eventDateOrderBy, galleryOrderBy } from "./order.js";
 import type { ModelDeclaration } from "./model.js";
@@ -56,6 +57,14 @@ const locationDeclaration: ModelDeclaration<Location> = {
   owner: { relation: "owner", column: "ownerId" },
   reviewOnSave: true,
   contentImages: { gallery: true },
+
+  // a trashed location ends its edit links
+  afterWrite: async (location, action, client) => {
+    if (action === "update" && isEndedStatus(location.status))
+      await daoShareLinksEndForRecord("Location", location.id, client);
+
+    return undefined;
+  },
 
   // a caller whose rules decide `status` or `owner` cannot narrow those keys
   // with the client filter: the client key is dropped and the rules apply

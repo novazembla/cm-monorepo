@@ -14,6 +14,8 @@ import {
   singleRecordWhere,
   Owner,
   resolveOwner,
+  shareSaved,
+  withShareReview,
 } from "./helpers/index.js";
 import type { OwnerShape } from "./helpers/index.js";
 import {
@@ -22,6 +24,7 @@ import {
   parseEventPlaceInput,
 } from "../dao/index.js";
 import { readShape } from "../dao/ability.js";
+import { daoShareLinkSavedLast } from "../dao/shareLink.js";
 import {
   eventCreate,
   eventDuplicate,
@@ -152,6 +155,14 @@ Event.implement({
     lastEventDate: t.expose("lastEventDate", { type: "DateTime" }),
     createdAt: t.expose("createdAt", { type: "DateTime" }),
     updatedAt: t.expose("updatedAt", { type: "DateTime" }),
+    lastSavedByShareLink: t.boolean({
+      description:
+        "Whether the last change came through an edit link. Null for callers who cannot manage links.",
+      resolve: (p, _args, ctx) =>
+        apiUserCan(ctx, "eventUpdate")
+          ? daoShareLinkSavedLast("Event", p.id, p.updatedAt)
+          : null,
+    }),
   }),
 });
 
@@ -186,7 +197,7 @@ const EventUpsertInput = builder.inputType("EventUpsertInput", {
     organiser: t.string({ required: true }),
     description: t.field({ type: "JSON" }),
     metaDesc: t.field({ type: "JSON" }),
-    owner: t.field({ type: "JSON", required: true }),
+    owner: t.field({ type: "JSON" }),
     terms: t.field({ type: "JSON" }),
     primaryTerms: t.field({ type: "JSON" }),
     placeTerms: t.field({ type: "JSON" }),
@@ -348,7 +359,7 @@ builder.mutationFields((t) => ({
       parseEventPlaceInput(args.data, "upsert");
 
       const event = await eventUpdate(ctx.ability, args.id, {
-        ...args.data,
+        ...withShareReview(ctx, args.data),
         address: args.data.address ?? undefined,
         fullAddress:
           args.data.fullAddress === null ? {} : args.data.fullAddress,
@@ -356,6 +367,8 @@ builder.mutationFields((t) => ({
 
       if (!event)
         throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
+
+      await shareSaved(ctx);
 
       return event;
     },

@@ -1,5 +1,7 @@
+import { roles } from "../roles/index.js";
 import type { RoleNames, PermissionNames } from "../roles/index.js";
 import type { AppScopes } from "../types/index.js";
+import type { ShareGrant } from "../ability/index.js";
 
 export interface AuthenticatedApiUserFunctions {
   is(name: RoleNames): boolean;
@@ -13,6 +15,8 @@ export interface AuthenticatedApiUserData {
   roles: RoleNames[];
   permissions: PermissionNames[];
   scope: AppScopes;
+  /** what the holder of an edit link may touch; set only for the role `share` */
+  share?: ShareGrant;
 }
 
 export interface AuthenticatedAppUserData extends AuthenticatedApiUserData {
@@ -80,6 +84,24 @@ export const createAuthenticatedApiUser = (
 
   return user;
 };
+
+/**
+ * The caller of an edit link. It has no user row: its id is 0, which no user has, so every check
+ * that compares an id with a user fails closed.
+ */
+export const createShareApiUser = (
+  grant: ShareGrant,
+  scope: AppScopes
+): AuthenticatedApiUser => ({
+  ...createAuthenticatedApiUser(
+    0,
+    "share",
+    roles.getExtendedRoles("share"),
+    roles.getExtendedPermissions("share"),
+    scope
+  ),
+  share: grant,
+});
 
 export const createAuthenticatedAppUser = (
   appUserData: AuthenticatedAppUserData,

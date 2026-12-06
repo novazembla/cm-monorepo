@@ -19,10 +19,16 @@
  * - `scope` (default "backend"), `firstName`, `lastName` (only in the payload when given), `secret` (default: the API's JWT secret).
  * - `row: true` also inserts the `Token` row (`token`, `type`, `userId`, `expires`) through the test's own Prisma client.
  *
+ * Share tokens (the access or preview token of an edit link's session):
+ *   const t = await makeShareToken({ linkId, sessionId, subject: "Location", recordId });          // type "share"
+ *   const p = await makeShareToken({ linkId, sessionId, subject: "Location", recordId, type: "preview" });
+ *   const old = await makeShareToken({ ..., expired: true });  // or `expires`, `secret` (another one is refused), `claims` (replaces the share claim)
+ *
  * Limits: reads the API config and the token service through `apiModule`, so call it after the first `startTestApi()` of the
  * file (the config is then the one the API uses). The JWT's `iat` follows the fake clock; the row's `createdAt`/`updatedAt` do not.
  */
 import { addDays, addMinutes } from "date-fns";
+import jwt from "jsonwebtoken";
 import { testDb } from "./db";
 import { apiModule } from "./interleave";
 
@@ -106,4 +112,58 @@ export async function makeToken(o: MakeTokenOptions): Promise<string> {
       data: { token, type, userId: o.userId, expires },
     });
   return token;
+}
+
+export interface MakeShareTokenOptions {
+  linkId: number;
+  sessionId: number;
+  subject: "Location" | "Event";
+  recordId: number;
+  /** "share" (default) is the access token of the session, "preview" the limited preview token. */
+  type?: "share" | "preview";
+  expires?: Date;
+  expired?: boolean;
+  secret?: string;
+  /** replaces the share claim, for tokens with a broken one */
+  claims?: unknown;
+}
+
+/** A signed token of an edit link's session, with the API's secret and the lifetime of its type unless told otherwise. */
+export async function makeShareToken(
+  o: MakeShareTokenOptions
+): Promise<string> {
+  const { getApiConfig } =
+    await apiModule<typeof import("../../src/config")>("config");
+  const config = getApiConfig();
+  const type = o.type ?? "share";
+  const now = new Date();
+  const expires =
+    o.expires ??
+    (o.expired
+      ? addMinutes(now, -1)
+      : addMinutes(
+          now,
+          type === "share"
+            ? config.jwt.expiration.access
+            : config.jwt.expiration.preview
+        ));
+
+  return jwt.sign(
+    {
+      type,
+      scope: "backend",
+      share:
+        "claims" in o
+          ? o.claims
+          : {
+              linkId: o.linkId,
+              sessionId: o.sessionId,
+              subject: o.subject,
+              recordId: o.recordId,
+            },
+      iat: Math.floor(now.getTime() / 1000),
+      exp: Math.floor(expires.getTime() / 1000),
+    },
+    o.secret ?? config.jwt.secret
+  );
 }

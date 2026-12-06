@@ -26,7 +26,11 @@ import {
   isPreviewPath,
   sealPreviewTicket,
 } from "../services/servicePreviewTicket.js";
-import { ApiError } from "../utils/index.js";
+import {
+  shareTokenGenerate,
+  type ShareClaims,
+} from "../services/serviceShareLink.js";
+import { ApiError, TokenTypes } from "../utils/index.js";
 import { logger } from "../services/serviceLogging.js";
 import type {
   AuthPayload as AuthPayloadShape,
@@ -44,7 +48,7 @@ const AuthUser = builder
     }),
   });
 
-const AuthPayloadToken = builder
+export const AuthPayloadToken = builder
   .objectRef<AuthPayloadTokenShape>("AuthPayloadToken")
   .implement({
     fields: (t) => ({
@@ -91,12 +95,25 @@ const PreviewTicket = builder
  */
 const mayAskForPreviewTicket = (ctx: ResolverContext): boolean => {
   authorizeApiUser(ctx, "canPreview");
+  // the holder of an edit link asks for a ticket that shows the shared record
+  if (ctx.auth.share) return true;
   if (!ctx.apiUser?.has("contributor")) throw authorizationRejected();
   return true;
 };
 
 /** The version of the caller's access token, so the new preview token is not counted as revoked. */
 const previewTokenFor = (ctx: ResolverContext) => {
+  const { share } = ctx.auth;
+  if (share) {
+    const claims: ShareClaims = {
+      linkId: share.linkId,
+      sessionId: share.sessionId,
+      subject: share.grant.subject,
+      recordId: share.grant.recordId,
+    };
+    return shareTokenGenerate(TokenTypes.PREVIEW, claims, share.linkExpiresAt);
+  }
+
   const apiUser = ctx.apiUser;
   if (!apiUser) throw authorizationRejected();
   return tokenGeneratePreviewToken(apiUser, ctx.auth.bearer.tokenVersion ?? 0);

@@ -81,7 +81,7 @@ export interface ApiUploadRateLimit {
  * Limits of the GraphQL operations that anonymous callers use to attack an
  * account or to send mail: calls per window (counted per e-mail address for the
  * login and the password request, per user for the verification mail, per client
- * address for the signup). Read when the GraphQL server is created, so a change
+ * address for the signup and the exchange of an edit link). Read when the GraphQL server is created, so a change
  * needs a restart.
  */
 export interface ApiGraphqlRateLimit {
@@ -90,6 +90,7 @@ export interface ApiGraphqlRateLimit {
   authPasswordRequest: number;
   authRequestEmailVerificationEmail: number;
   userSignup: number;
+  authShareLogin: number;
 }
 
 export interface ApiConfigDB {
@@ -644,6 +645,7 @@ let apiConfig = {
     authPasswordRequest: 10,
     authRequestEmailVerificationEmail: 10,
     userSignup: 10,
+    authShareLogin: 10,
   },
   exportDownloadHours: 25,
   uploads: {

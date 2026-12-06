@@ -178,7 +178,7 @@ Objects are merged deeply: you only name the keys you change. An array you set r
 | `baseDir`, `publicDir`, `importDir`, `uploadDir`    | working directory, `public`, `csv`, `img`                                                                                                  | Folders. Change only with care: other parts assume the defaults                                                                                                                                         |
 | `uploads`                                           | see below                                                                                                                                  | Size and type limits per upload kind                                                                                                                                                                    |
 | `uploadRateLimit`                                   | `{ windowSeconds: 60, public: 10, session: 60 }`                                                                                           | Requests per window and client address on the upload routes. `public` is the anonymous `/suggestionImage`, `session` is each logged-in route                                                            |
-| `graphqlRateLimit`                                  | `{ windowSeconds: 60, authLogin: 10, authPasswordRequest: 10, authRequestEmailVerificationEmail: 10, userSignup: 10 }`                     | Calls per window for the abusable GraphQL operations. See below                                                                                                                                         |
+| `graphqlRateLimit`                                  | `{ windowSeconds: 60, authLogin: 10, authPasswordRequest: 10, authRequestEmailVerificationEmail: 10, userSignup: 10, authShareLogin: 10 }` | Calls per window for the abusable GraphQL operations. See below                                                                                                                                         |
 | `exportDownloadHours`                               | 25                                                                                                                                         | How long a signed export download link works, in hours. Export files are removed 24 hours after their last update                                                                                       |
 
 ### `uploads`
@@ -195,7 +195,7 @@ The start-up stops with an error when: a kind is unknown, a kind is missing, `ma
 
 ### `graphqlRateLimit`
 
-- Counts: `authLogin` and `authPasswordRequest` per e-mail address (upper and lower case alike), `authRequestEmailVerificationEmail` per user, `userSignup` per client address.
+- Counts: `authLogin` and `authPasswordRequest` per e-mail address (upper and lower case alike), `authRequestEmailVerificationEmail` per user, `userSignup` and `authShareLogin` (the exchange of an edit link) per client address.
 - Every call counts, refused ones included. A call over the limit gets HTTP 429, code `TOO_MANY_REQUESTS` and a `Retry-After` header.
 - Each value must be a whole number of at least 1. A value that is not, or a key that is not in the list above, stops the start-up.
 

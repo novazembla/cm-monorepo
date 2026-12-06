@@ -19,6 +19,7 @@ import "./image.js";
 import "./dataImport.js";
 import "./dataExport.js";
 import "./auth.js";
+import "./shareLink.js";
 import "./user.js";
 
 /** The schema the API serves. */

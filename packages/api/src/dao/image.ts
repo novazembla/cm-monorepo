@@ -17,6 +17,7 @@ import {
   refusedOrMissing,
 } from "./ability.js";
 import { invalidInput } from "./allowlist.js";
+import { daoShareRecordChanged } from "./shareLink.js";
 import { defineModelDao } from "./model.js";
 import type { ModelDeclaration } from "./model.js";
 import { authorizationRejected } from "../errors/index.js";
@@ -169,6 +170,94 @@ export const daoImageSetToDelete = async (
   );
 };
 
+/**
+ * A link holder removes an image from the shared record. The image must be attached to it (the
+ * holder's rules say so). When no other record, tour stop, page, tour or profile uses it, it is
+ * deleted like any removed image; otherwise it is only detached from the shared record. Either way
+ * the record goes to review. One transaction, so a refused step leaves nothing behind.
+ */
+export const daoImageRemoveFromShared = async (
+  ability: AppAbility,
+  share: {
+    linkId: number;
+    grant: { subject: "Location" | "Event"; recordId: number };
+  },
+  id: number
+): Promise<void> => {
+  const { subject, recordId } = share.grant;
+  const others = { where: { id: { not: recordId } } };
+
+  await getPrismaClient().$transaction(async (tx) => {
+    const stored = await tx.image.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: {
+            // the shared record's own two relations are counted without it
+            ...(subject === "Location"
+              ? { heroImageLocations: others, locations: others }
+              : { heroImageEvents: others, events: others }),
+            ...(subject === "Location"
+              ? { heroImageEvents: true, events: true }
+              : { heroImageLocations: true, locations: true }),
+            heroImageTours: true,
+            heroImagePages: true,
+            heroImageTourStops: true,
+            tourStops: true,
+            profileImageUsers: true,
+          },
+        },
+      },
+    });
+    if (!stored) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+
+    if (!ability.can("delete", caslSubject("Image", stored)))
+      throw authorizationRejected();
+
+    const usedElsewhere = Object.values(stored._count).some(
+      (count) => count > 0
+    );
+
+    if (!usedElsewhere) {
+      await tx.image.update({
+        where: { id },
+        data: {
+          status: ImageStatus.DELETED,
+          events: { set: [] },
+          tourStops: { set: [] },
+          locations: { set: [] },
+          profileImageUsers: { set: [] },
+          heroImagePages: { set: [] },
+          heroImageEvents: { set: [] },
+          heroImageTours: { set: [] },
+          heroImageTourStops: { set: [] },
+          heroImageLocations: { set: [] },
+        },
+      });
+    } else if (subject === "Location") {
+      await tx.location.updateMany({
+        where: { id: recordId, heroImageId: id },
+        data: { heroImageId: null },
+      });
+      await tx.location.update({
+        where: { id: recordId },
+        data: { images: { disconnect: { id } } },
+      });
+    } else {
+      await tx.event.updateMany({
+        where: { id: recordId, heroImageId: id },
+        data: { heroImageId: null },
+      });
+      await tx.event.update({
+        where: { id: recordId },
+        data: { images: { disconnect: { id } } },
+      });
+    }
+
+    await daoShareRecordChanged(share, tx);
+  });
+};
+
 export const daoImageChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
@@ -181,6 +270,7 @@ const defaults = {
   daoImage,
   daoImageClaimSuggestionImage,
   daoImageSetToDelete,
+  daoImageRemoveFromShared,
   daoImageGetStatusById,
   daoImageChangeOwner,
 };

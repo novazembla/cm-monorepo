@@ -10,10 +10,13 @@ import {
   singleRecordWhere,
   Owner,
   resolveOwner,
+  shareSaved,
+  withShareReview,
 } from "./helpers/index.js";
 import type { OwnerShape } from "./helpers/index.js";
 import { getApiConfig } from "../config/index.js";
 import { daoLocation } from "../dao/index.js";
+import { daoShareLinkSavedLast } from "../dao/shareLink.js";
 import { locationSuggestionCreate } from "../services/serviceLocation.js";
 
 import { builder } from "./builder.js";
@@ -100,6 +103,14 @@ Location.implement({
     lng: t.exposeFloat("lng"),
     createdAt: t.expose("createdAt", { type: "DateTime" }),
     updatedAt: t.expose("updatedAt", { type: "DateTime" }),
+    lastSavedByShareLink: t.boolean({
+      description:
+        "Whether the last change came through an edit link. Null for callers who cannot manage links.",
+      resolve: (p, _args, ctx) =>
+        apiUserCan(ctx, "locationUpdate")
+          ? daoShareLinkSavedLast("Location", p.id, p.updatedAt)
+          : null,
+    }),
   }),
 });
 
@@ -147,7 +158,7 @@ const LocationUpsertInput = builder.inputType("LocationUpsertInput", {
     offers: t.field({ type: "JSON" }),
     eventLocationId: t.int(),
     agency: t.string(),
-    owner: t.field({ type: "JSON", required: true }),
+    owner: t.field({ type: "JSON" }),
     lat: t.float(),
     lng: t.float(),
     terms: t.field({ type: "JSON" }),
@@ -301,11 +312,13 @@ builder.mutationFields((t) => ({
       const location = await daoLocation.update(
         ctx.ability,
         args.id,
-        args.data
+        withShareReview(ctx, args.data)
       );
 
       if (!location)
         throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
+
+      await shareSaved(ctx);
 
       return location;
     },

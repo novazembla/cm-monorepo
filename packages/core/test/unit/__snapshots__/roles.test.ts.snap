@@ -140,6 +140,15 @@ exports[`contract: role permissions (C5) > C5 getExtendedPermissions(role) for e
     "canConfirmToken",
     "canRefreshAccessToken",
   ],
+  "share": [
+    "canPreview",
+    "eventUpdateOwn",
+    "imageCreateOwn",
+    "imageDeleteOwn",
+    "imageRead",
+    "imageUpdateOwn",
+    "locationUpdateOwn",
+  ],
   "test": [],
   "user": [
     "accessAsAuthenticatedUser",

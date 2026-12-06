@@ -104,6 +104,7 @@ describe("fieldRateLimitsPlugin", () => {
     authPasswordRequest: 10,
     authRequestEmailVerificationEmail: 10,
     userSignup: 10,
+    authShareLogin: 10,
   };
 
   it("accepts the known limits", () => {
@@ -121,6 +122,12 @@ describe("fieldRateLimitsPlugin", () => {
   it("refuses a limit that is not a whole number of at least 1", () => {
     expect(() => fieldRateLimitsPlugin({ ...good, authLogin: 0 })).toThrow(
       /authLogin/
+    );
+  });
+
+  it("knows the limit of the edit link exchange and checks it like the others", () => {
+    expect(() => fieldRateLimitsPlugin({ ...good, authShareLogin: 0 })).toThrow(
+      /authShareLogin/
     );
   });
 });

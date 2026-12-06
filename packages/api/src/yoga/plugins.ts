@@ -4,14 +4,18 @@ import type { Plugin } from "graphql-yoga";
 import { customAlphabet } from "nanoid";
 import type winston from "winston";
 
-import { shouldRefuseBearer } from "../auth/bearerRefusal.js";
-import { refreshRequired } from "../errors/index.js";
+import {
+  refusesShareOperation,
+  shouldRefuseBearer,
+} from "../auth/bearerRefusal.js";
+import { authorizationRejected, refreshRequired } from "../errors/index.js";
 import type { ResolverContext } from "../schema/context.js";
 
 /**
  * A Bearer token that is not accepted is refused before the operation runs:
  * nothing is counted, validated by Zod, authorized or resolved, and no write
- * happens. The caller gets the hint to refresh the session.
+ * happens. The caller gets the hint to refresh the session. The holder of an edit link
+ * is refused on every operation outside its list the same way.
  */
 export const authBeforeExecutionPlugin = (): Plugin<ResolverContext> => ({
   onExecute({ args, setResultAndStopExecution }) {
@@ -20,6 +24,11 @@ export const authBeforeExecutionPlugin = (): Plugin<ResolverContext> => ({
 
     if (shouldRefuseBearer(auth, args.document, args.operationName))
       setResultAndStopExecution({ errors: [refreshRequired()], data: null });
+    else if (refusesShareOperation(auth, args.document, args.operationName))
+      setResultAndStopExecution({
+        errors: [authorizationRejected()],
+        data: null,
+      });
   },
 });
 

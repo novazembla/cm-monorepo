@@ -62,3 +62,27 @@
 ### D6 Five steps (round)
 - **What:** the owner asked to keep the steps compact (2026-12-06). The plan merges the preview API and admin parts (WP1), the share grant, session and link API (WP2), the admin modal and share mode (WP3), and e2e, world, deploy notes and verification (WP4).
 - **Who:** owner. **Undo:** split a step in the plan.
+
+### D7 Image changes by a link holder go to review too (rule, orchestrator; within S4)
+- **What:** an upload that the link holder connects to the shared record and an image the link holder removes from it set the record to FORREVIEW, like a save. Otherwise a new or removed hero image would change a published page without review.
+- **Alternatives:** only record saves (S4's wording); then images change live.
+- **Who:** orchestrator, extending S4 in its intent; on the owner's review list in the handover. **Undo:** drop the status change in the upload and removal paths.
+
+### D8 A link needs an active creator who is still an editor or administrator (rule, orchestrator; within S11, S19)
+- **What:** a share session is refused at its next request when the link's creator is banned, deleted or no longer an editor or administrator.
+- **Alternatives:** check only ban and delete.
+- **Who:** orchestrator. **Undo:** drop the role check.
+
+### D9 Link expiry range (rule, orchestrator; within S12)
+- **What:** the expiry lies between 1 hour and 90 days from now; the default is 14 days (S12).
+- **Who:** orchestrator. **Undo:** change the bounds.
+
+### D10 `owner` optional in the record upsert inputs (contract, orchestrator; within S5)
+- **What:** `LocationUpsertInput.owner` and `EventUpsertInput.owner` become optional (`JSON`), so a link holder saves without learning or sending the owner; the stored owner stays. A create without an owner still answers 422, a changed owner by a link holder answers FORBIDDEN. `status` stays required; a link holder's save is stored as FORREVIEW whatever it sends.
+- **Alternatives:** fill the owner on the client (exposes the owner to the link holder); a separate share input type (more schema).
+- **Who:** orchestrator. **Undo:** make the field required again and give share mode another way.
+
+### D11 A link holder edits only images that no other record uses (rule, orchestrator; narrows S7 for the reason of D7)
+- **What:** a link holder may update an image attached to the shared record (alt text, credits, crop, order) only while no other record uses it. An image that another record also uses can only be detached from the shared record (S9), not edited. Otherwise a crop or text change would alter another published page without review.
+- **Alternatives:** S7 as written (edits to a shared image show live on other pages).
+- **Who:** orchestrator; on the owner's review list in the handover. **Undo:** drop the use check in the grant.

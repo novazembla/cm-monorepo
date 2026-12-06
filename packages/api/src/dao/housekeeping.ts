@@ -8,6 +8,7 @@ import type { Prisma } from "../generated/prisma/client.js";
 import { abilityWhere, andWhere } from "./ability.js";
 import type { Where } from "./ability.js";
 import { markContentImagesDeleted } from "./model.js";
+import { daoShareLinksEndForEndedRecords } from "./shareLink.js";
 import type { ModelDelegate } from "./model.js";
 
 /**
@@ -114,6 +115,8 @@ export const daoEventTrashExpired = async (
       },
     }),
   });
+
+  await daoShareLinksEndForEndedRecords();
 
   return result.count;
 };

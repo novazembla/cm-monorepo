@@ -8,7 +8,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { parse } from "graphql";
-import { shouldRefuseBearer } from "../../../src/auth/bearerRefusal";
+import {
+  refusesShareOperation,
+  shouldRefuseBearer,
+} from "../../../src/auth/bearerRefusal";
 import type { RequestAuth } from "../../../src/auth/authenticateRequest";
 
 type Outcome = RequestAuth["bearer"]["outcome"];
@@ -121,5 +124,90 @@ describe("shouldRefuseBearer", () => {
     expect(shouldRefuseBearer(auth("expired", "access"), doc, "A")).toBe(true);
     expect(shouldRefuseBearer(auth("expired", "access"), doc, "B")).toBe(false);
     expect(shouldRefuseBearer(auth("expired", "access"), doc)).toBe(true);
+  });
+});
+
+const SHARE_SESSION_OPERATIONS = [
+  `mutation { authShareLogin(token: "x") { recordId } }`,
+  `mutation { authShareRefresh { recordId } }`,
+  `mutation { authShareLogout { result } }`,
+  `mutation { __typename authShareRefresh { recordId } }`,
+].map((source) => parse(source));
+
+describe("the operations of a share session", () => {
+  it.each(REFUSED)(
+    "run whatever the Bearer outcome is (%s), as they read only the link token or the share cookie",
+    (outcome) => {
+      for (const doc of SHARE_SESSION_OPERATIONS)
+        expect(shouldRefuseBearer(auth(outcome, "access"), doc)).toBe(false);
+    }
+  );
+
+  it("are not exempt next to another root field", () => {
+    expect(
+      shouldRefuseBearer(
+        auth("expired", "access"),
+        parse(
+          `mutation { authShareRefresh { recordId } authLogout(userId: 1) { result } }`
+        )
+      )
+    ).toBe(true);
+  });
+});
+
+describe("refusesShareOperation", () => {
+  const shareAuth = (outcome: Outcome, withShare = true): RequestAuth => ({
+    ...auth(outcome, "share"),
+    ...(withShare
+      ? {
+          share: {
+            linkId: 1,
+            sessionId: 1,
+            linkExpiresAt: new Date(),
+            grant: {
+              subject: "Location" as const,
+              recordId: 1,
+              creatorId: 1,
+              imageIds: [],
+              editableImageIds: [],
+            },
+          },
+        }
+      : {}),
+  });
+
+  it("refuses an accepted share token on an operation outside the list", () => {
+    expect(refusesShareOperation(shareAuth("accepted"), PUBLIC_READ)).toBe(
+      true
+    );
+    expect(refusesShareOperation(shareAuth("accepted"), MUTATION)).toBe(true);
+  });
+
+  it("lets an accepted share token run an operation of the list", () => {
+    expect(
+      refusesShareOperation(
+        shareAuth("accepted"),
+        parse("query { location(id: 1) { id } }")
+      )
+    ).toBe(false);
+  });
+
+  it("does not judge the preview token of an edit link: it is accepted on the preview reads only", () => {
+    const preview: RequestAuth = {
+      ...shareAuth("accepted"),
+      bearer: { provided: true, outcome: "accepted", tokenType: "preview" },
+    };
+
+    expect(refusesShareOperation(preview, PREVIEW_READ)).toBe(false);
+  });
+
+  it("does not look at tokens that are not share tokens or not accepted", () => {
+    expect(refusesShareOperation(auth("accepted", "access"), MUTATION)).toBe(
+      false
+    );
+    expect(refusesShareOperation(shareAuth("none", false), MUTATION)).toBe(
+      false
+    );
+    expect(refusesShareOperation(shareAuth("revoked"), MUTATION)).toBe(false);
   });
 });

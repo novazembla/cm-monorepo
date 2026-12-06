@@ -26,6 +26,7 @@ import {
   daoImage,
   daoTokenDeleteExpired,
 } from "../dao/index.js";
+import { daoShareSessionsSweep } from "../dao/shareLink.js";
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -93,6 +94,12 @@ export async function cronDbHouseKeepingRun() {
     const count = await daoTokenDeleteExpired();
 
     logger.info(`[CRON:dbHousekeeping]: Deleted ${count} expired token`);
+
+    const sessions = await daoShareSessionsSweep();
+
+    logger.info(
+      `[CRON:dbHousekeeping]: Deleted ${sessions} ended share session(s)`
+    );
 
     const images = await daoImage.query(system, {
       where: {

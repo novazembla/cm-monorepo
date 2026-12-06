@@ -16,6 +16,7 @@ const ROLE_NAMES: RoleNames[] = [
   "preview",
   "refresh",
   "api",
+  "share",
   "test",
 ];
 

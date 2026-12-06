@@ -17,6 +17,7 @@ import { logger } from "../services/serviceLogging.js";
 import { ApiError } from "../utils/ApiError.js";
 import { detectUpload } from "./content.js";
 import { discardRefusedBody } from "./discardRefusedBody.js";
+import { isSharedConnectWith } from "./shareConnect.js";
 
 export type UploadBucket = "public" | "session";
 
@@ -36,6 +37,13 @@ export const sessionApiUser = (caller: UploadCaller): AuthenticatedApiUser => {
     throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Upload failed");
   return caller.apiUser;
 };
+
+/**
+ * The owner of the image an upload creates: the editor or administrator who made the link when a
+ * link holder uploads (the holder has no user row), else the user of the session.
+ */
+export const uploadOwnerId = (caller: UploadCaller): number =>
+  caller.apiUser?.share?.creatorId ?? sessionApiUser(caller).id;
 
 /** a stored upload: every value comes from the server and from the content check */
 export interface StoredUpload {
@@ -249,6 +257,15 @@ export const createUploadRoute = <T>(
         spec.connectWith === "ignored"
           ? {}
           : parseConnectWith(req.body?.connectWith, spec.connectWith);
+
+      // a link holder's upload belongs to the shared record or is refused
+      const share = caller.apiUser?.share;
+      if (
+        share &&
+        spec.connectWith !== "ignored" &&
+        !isSharedConnectWith(share, connectWith)
+      )
+        throw invalidConnectWith();
 
       const dir = dirname(received.path);
       const fileNanoId = received.filename.replace(/\.upload$/, "");

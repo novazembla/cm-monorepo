@@ -93,6 +93,10 @@ const byEmail = (_ctx: unknown, args: Record<string, unknown>) =>
     .trim()
     .toLowerCase();
 
+/** What identifies the caller of an operation that has no account to count on: the client address. */
+const byClientIp = (ctx: ResolverContext) =>
+  ctx.req.ip ?? ctx.req.socket?.remoteAddress ?? "unknown";
+
 /**
  * The limits of the operations an anonymous caller could abuse (the config's
  * `graphqlRateLimit`). Every call counts, refused ones included; the first
@@ -109,6 +113,7 @@ export const fieldRateLimitsPlugin = (
     "authPasswordRequest",
     "authRequestEmailVerificationEmail",
     "userSignup",
+    "authShareLogin",
   ];
   Object.keys(perField).forEach((name) => {
     if (!known.includes(name))
@@ -157,11 +162,8 @@ export const fieldRateLimitsPlugin = (
       field("authRequestEmailVerificationEmail", (_ctx, args) =>
         String(args.userId)
       ),
-      field(
-        "userSignup",
-        (ctx: ResolverContext) =>
-          ctx.req.ip ?? ctx.req.socket?.remoteAddress ?? "unknown"
-      ),
+      field("userSignup", byClientIp),
+      field("authShareLogin", byClientIp),
     ],
   });
 };

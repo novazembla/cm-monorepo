@@ -58,6 +58,8 @@ model User {
   dataImports DataImport[]
   dataExports DataExport[]
 
+  shareLinksCreated ShareLink[] @relation("shareLinksCreated")
+
   profileImageId Int?
   profileImage   Image? @relation(fields: [profileImageId], references: [id], name: "profileImage", onDelete: SetNull)
 }
@@ -97,10 +99,11 @@ model Location {
   lat Float?
   lng Float?
 
-  events    Event[]
-  images    Image[]
-  terms     Term[]     @relation(name: "locationTerms")
-  tourStops TourStop[]
+  events     Event[]
+  images     Image[]
+  terms      Term[]      @relation(name: "locationTerms")
+  tourStops  TourStop[]
+  shareLinks ShareLink[]
 
   fullText String? @default("")
 
@@ -158,9 +161,10 @@ model Event {
 
   status Int
 
-  images Image[]
-  dates  EventDate[]
-  terms  Term[]
+  images     Image[]
+  dates      EventDate[]
+  terms      Term[]
+  shareLinks ShareLink[]
 
   heroImageId Int?
   heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "eventHeroImage", onDelete: SetNull)
@@ -188,6 +192,43 @@ model EventDate {
   end     DateTime
   eventId Int?
   event   Event?   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+// An edit link for one location or one event. Only the hash of the link token is stored.
+// The database also holds a check that exactly one of locationId and eventId is set
+// (see the migration; Prisma cannot model it).
+model ShareLink {
+  id          Int            @id @default(autoincrement())
+  tokenHash   String         @unique @db.Char(64)
+  locationId  Int?
+  location    Location?      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  eventId     Int?
+  event       Event?         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdById Int
+  createdBy   User           @relation("shareLinksCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  note        String         @default("") @db.VarChar(200)
+  createdAt   DateTime       @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  lastSavedAt DateTime?
+  sessions    ShareSession[]
+
+  @@index([locationId], name: "indexShareLinkLocationId")
+  @@index([eventId], name: "indexShareLinkEventId")
+  @@index([createdById], name: "indexShareLinkCreatedById")
+}
+
+// A session of the holder of an edit link. It ends with its link.
+model ShareSession {
+  id          Int       @id @default(autoincrement())
+  shareLinkId Int
+  shareLink   ShareLink @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+  refreshHash String    @unique @db.Char(64)
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  @@index([shareLinkId], name: "indexShareSessionLinkId")
 }
 
 model Token {

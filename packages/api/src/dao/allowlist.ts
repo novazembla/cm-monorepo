@@ -724,6 +724,8 @@ export const allowlist: Record<Prisma.ModelName, ModelAllowlist> = {
     filters: filtersOf({ columns: {} }, userSpec),
   },
   Token: { relations: {} },
+  ShareLink: { relations: {} },
+  ShareSession: { relations: {} },
   Setting: { relations: {} },
   Module: { relations: {} },
   Term: {

@@ -17,13 +17,17 @@ import {
   OTHER_SUBJECT_PERMISSIONS,
   PublishStatus,
   RESTRICTED_STATUSES,
+  SHARE_IMAGE_FIELDS,
   caslSubject,
   contentPermissionsOf,
   createAuthenticatedApiUser,
+  createShareApiUser,
   defineAbilityFor,
   defineSystemAbility,
+  isShareAbility,
   readsPublishedOnly,
   roles,
+  type ShareGrant,
   type AppSubjectName,
   type PermissionNames,
   type RoleNames,
@@ -502,5 +506,271 @@ describe("defineSystemAbility", () => {
         expect(ability.can(action, record(subject), "status")).toBe(true);
       });
     });
+  });
+});
+
+describe("share grant", () => {
+  const grant: ShareGrant = {
+    subject: "Location",
+    recordId: 5,
+    creatorId: OTHER,
+    imageIds: [11, 12, 14],
+    editableImageIds: [11, 12],
+  };
+  const shareAbility = (g: ShareGrant = grant) =>
+    defineAbilityFor(createShareApiUser(g, "backend"));
+  const shared = (overrides: Record<string, unknown> = {}) =>
+    caslSubject("Location", {
+      id: 5,
+      ownerId: ME,
+      status: PublishStatus.PUBLISHED,
+      isImported: false,
+      ...overrides,
+    });
+  const image = (id: number, ownerId = ME) =>
+    caslSubject("Image", { id, ownerId });
+  const allStatuses = Object.values(PublishStatus).filter(
+    (v) => typeof v === "number"
+  ) as PublishStatus[];
+
+  it("the role has no account behind it: id 0, the share grant on the user", () => {
+    const user = createShareApiUser(grant, "backend");
+
+    expect(user.id).toBe(0);
+    expect(user.role).toBe("share");
+    expect(user.share).toEqual(grant);
+    expect(user.can("locationUpdateOwn")).toBe(true);
+    expect(user.can("locationUpdate")).toBe(false);
+  });
+
+  it("reads the shared record in every stage but trashed and deleted", () => {
+    const ability = shareAbility();
+
+    [
+      PublishStatus.DRAFT,
+      PublishStatus.FORREVIEW,
+      PublishStatus.PUBLISHED,
+      PublishStatus.REJECTED,
+    ].forEach((status) => {
+      expect(ability.can("read", shared({ status }))).toBe(true);
+    });
+    [PublishStatus.TRASHED, PublishStatus.DELETED].forEach((status) => {
+      expect(ability.can("read", shared({ status }))).toBe(false);
+    });
+  });
+
+  it("reads published content of others and no other draft, whoever owns it", () => {
+    const ability = shareAbility();
+
+    expect(
+      ability.can("read", shared({ id: 6, status: PublishStatus.PUBLISHED }))
+    ).toBe(true);
+    expect(
+      ability.can("read", shared({ id: 6, status: PublishStatus.DRAFT }))
+    ).toBe(false);
+    expect(
+      ability.can(
+        "read",
+        caslSubject("Event", { id: 5, status: PublishStatus.DRAFT })
+      )
+    ).toBe(false);
+    expect(
+      ability.can(
+        "read",
+        caslSubject("Event", { id: 5, status: PublishStatus.PUBLISHED })
+      )
+    ).toBe(true);
+  });
+
+  it("updates the shared record and no other record of any subject", () => {
+    const ability = shareAbility();
+
+    expect(ability.can("update", shared())).toBe(true);
+    expect(ability.can("update", shared({ id: 6 }))).toBe(false);
+    expect(
+      ability.can("update", caslSubject("Event", { id: 5, ownerId: ME }))
+    ).toBe(false);
+    ["Tour", "Page"].forEach((model) => {
+      expect(
+        ability.can("update", caslSubject(model as AppSubjectName, { id: 5 }))
+      ).toBe(false);
+    });
+  });
+
+  it("an event link updates the event and not the location of the same id", () => {
+    const ability = shareAbility({ ...grant, subject: "Event" });
+
+    expect(
+      ability.can("update", caslSubject("Event", { id: 5, ownerId: ME }))
+    ).toBe(true);
+    expect(ability.can("update", shared())).toBe(false);
+  });
+
+  it("creates and deletes no record", () => {
+    const ability = shareAbility();
+
+    CONTENT_SUBJECTS.forEach(({ subject }) => {
+      expect(ability.can("create", record(subject, { id: 5 }))).toBe(false);
+      expect(ability.can("delete", record(subject, { id: 5 }))).toBe(false);
+    });
+    expect(ability.can("delete", shared())).toBe(false);
+  });
+
+  it("sets the status FORREVIEW and no other", () => {
+    const ability = shareAbility();
+
+    allStatuses.forEach((status) => {
+      expect(ability.can("update", shared({ status }), "status")).toBe(
+        status === PublishStatus.FORREVIEW
+      );
+    });
+  });
+
+  it("changes neither the owner nor the imported flag, but the other fields", () => {
+    const eventGrant: ShareGrant = { ...grant, subject: "Event" };
+    const event = caslSubject("Event", { id: 5, ownerId: ME });
+
+    expect(shareAbility().can("update", shared(), "ownerId")).toBe(false);
+    expect(shareAbility(eventGrant).can("update", event, "ownerId")).toBe(
+      false
+    );
+    expect(shareAbility(eventGrant).can("update", event, "isImported")).toBe(
+      false
+    );
+    expect(shareAbility().can("update", shared(), "title_de")).toBe(true);
+    expect(shareAbility(eventGrant).can("update", event, "title_de")).toBe(
+      true
+    );
+  });
+
+  it("changes and deletes only the images attached to the record, whoever owns them", () => {
+    const ability = shareAbility();
+
+    [11, 12].forEach((id) => {
+      expect(ability.can("update", image(id, OTHER))).toBe(true);
+      expect(ability.can("delete", image(id, OTHER))).toBe(true);
+    });
+    expect(ability.can("update", image(13, ME))).toBe(false);
+    expect(ability.can("delete", image(13, ME))).toBe(false);
+  });
+
+  it("deletes an attached image that another record also uses, but never edits it", () => {
+    const ability = shareAbility();
+
+    expect(ability.can("delete", image(14, OTHER))).toBe(true);
+    expect(ability.can("update", image(14, OTHER))).toBe(false);
+    SHARE_IMAGE_FIELDS.forEach((field) => {
+      expect(ability.can("update", image(14, OTHER), field)).toBe(false);
+    });
+  });
+
+  it("changes only the texts, the crop and the order of an attached image", () => {
+    const ability = shareAbility();
+
+    SHARE_IMAGE_FIELDS.forEach((field) => {
+      expect(ability.can("update", image(11), field)).toBe(true);
+    });
+    ["ownerId", "status", "meta", "nanoid", "type"].forEach((field) => {
+      expect(ability.can("update", image(11), field)).toBe(false);
+    });
+  });
+
+  it("creates an image only for the owner that the grant names", () => {
+    const ability = shareAbility();
+
+    expect(ability.can("create", image(99, OTHER))).toBe(true);
+    expect(ability.can("create", image(99, ME))).toBe(false);
+  });
+
+  it("a record without images gets no image change rule", () => {
+    const ability = shareAbility({
+      ...grant,
+      imageIds: [],
+      editableImageIds: [],
+    });
+
+    expect(ability.can("update", image(11))).toBe(false);
+    expect(ability.can("delete", image(11))).toBe(false);
+    expect(ability.can("create", image(99, OTHER))).toBe(true);
+  });
+
+  it("touches nothing on users, authors, imports, exports, files and settings", () => {
+    const ability = shareAbility();
+
+    (["read", "create", "update", "delete"] as const).forEach((action) => {
+      expect(ability.can(action, "User")).toBe(false);
+      expect(ability.can(action, "Author")).toBe(false);
+      expect(ability.can(action, "DataImport")).toBe(false);
+      expect(ability.can(action, "DataExport")).toBe(false);
+    });
+    ["create", "update", "delete"].forEach((action) => {
+      expect(ability.can(action as "create", "File")).toBe(false);
+      expect(ability.can(action as "create", "Setting")).toBe(false);
+      expect(ability.can(action as "create", "Taxonomy")).toBe(false);
+      expect(ability.can(action as "create", "Term")).toBe(false);
+    });
+  });
+
+  it("reads the public reference data and images", () => {
+    const ability = shareAbility();
+
+    ["Taxonomy", "Term", "Module", "Setting", "Image", "File"].forEach(
+      (model) => {
+        expect(ability.can("read", model as AppSubjectName)).toBe(true);
+      }
+    );
+  });
+
+  it("a grant for a preview reads the record and changes nothing", () => {
+    const ability = shareAbility({ ...grant, previewOnly: true });
+
+    expect(ability.can("read", shared({ status: PublishStatus.DRAFT }))).toBe(
+      true
+    );
+    expect(ability.can("read", shared({ status: PublishStatus.TRASHED }))).toBe(
+      false
+    );
+    expect(ability.can("update", shared())).toBe(false);
+    expect(ability.can("create", image(99, OTHER))).toBe(false);
+    expect(ability.can("update", image(11))).toBe(false);
+    expect(ability.can("delete", image(11))).toBe(false);
+  });
+
+  it("is told from the other rule sets by `isShareAbility`", () => {
+    expect(isShareAbility(shareAbility())).toBe(true);
+    expect(isShareAbility(shareAbility({ ...grant, previewOnly: true }))).toBe(
+      true
+    );
+    expect(isShareAbility(defineAbilityFor(null))).toBe(false);
+    expect(isShareAbility(defineSystemAbility())).toBe(false);
+    ["administrator", "editor", "contributor", "user"].forEach((role) => {
+      expect(isShareAbility(abilityOf(role as RoleNames))).toBe(false);
+    });
+  });
+
+  it("reads more than the published records of the shared subject only", () => {
+    expect(readsPublishedOnly(shareAbility(), "Location")).toBe(false);
+    expect(readsPublishedOnly(shareAbility(), "Event")).toBe(true);
+  });
+
+  it("uses equality and `in` of primitives only", () => {
+    const isPrimitive = (v: unknown) =>
+      ["number", "string", "boolean"].includes(typeof v);
+
+    [shareAbility(), shareAbility({ ...grant, previewOnly: true })].forEach(
+      (ability) => {
+        ability.rules.forEach((rule) => {
+          Object.values(
+            (rule.conditions ?? {}) as Record<string, unknown>
+          ).forEach((value) => {
+            if (isPrimitive(value)) return;
+            expect(Object.keys(value as object)).toEqual(["in"]);
+            expect((value as { in: unknown[] }).in.every(isPrimitive)).toBe(
+              true
+            );
+          });
+        });
+      }
+    );
   });
 });

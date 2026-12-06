@@ -8,6 +8,7 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import { contentPage, contentTour } from "./helpers";
+import { createPayload } from "../events/documents";
 import { expectFound } from "../../support/graphql-result";
 
 const ml = (s: string) => ({ de: s, en: s });
@@ -442,6 +443,70 @@ describe.each(KINDS)("owner input of %s creates", (kind) => {
       expect(await testDb().user.count()).toBe(usersBefore);
     }
   );
+});
+
+describe("a create or update without owner", () => {
+  const EVENT_CREATE =
+    "mutation ($data: EventUpsertInput!) { eventCreate(data: $data) { id } }";
+
+  it.each(["editor", "contributor"] as const)(
+    'a %s\'s locationCreate and eventCreate without owner answer BAD_USER_INPUT "Invalid owner input" and create nothing',
+    async (role) => {
+      const api = await startTestApi();
+      const session = await api.loginAs(role);
+      const own = await ownRecord("location", PublishStatus.DRAFT);
+      const { owner: _owner, ...event } = createPayload({
+        ownerId: session.user.id,
+      }) as { owner: unknown };
+      const locations = await testDb().location.count();
+      const events = await testDb().event.count();
+
+      const location = await api.gql(
+        CREATE_MUTATION.location,
+        {
+          data: {
+            ...own.data,
+            slug: { de: "ohne-owner", en: "without-owner" },
+          },
+        },
+        { as: session }
+      );
+      const created = await api.gql(
+        EVENT_CREATE,
+        { data: event },
+        { as: session }
+      );
+
+      for (const res of [location, created]) {
+        expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+        expect(res.errors?.[0]?.message).toBe("Invalid owner input");
+      }
+      expect(await testDb().location.count()).toBe(locations);
+      expect(await testDb().event.count()).toBe(events);
+    }
+  );
+
+  it("a locationUpdate without owner keeps the stored owner", async () => {
+    const api = await startTestApi();
+    const own = await ownDraft("location");
+    const editor = await api.loginAs("editor");
+    const before = (
+      await testDb().location.findUniqueOrThrow({ where: { id: own.id } })
+    ).ownerId;
+
+    const res = await api.gql(
+      MUTATION.location,
+      { id: own.id, data: { ...own.data, title: ml("Ohne Owner") } },
+      { as: editor }
+    );
+
+    expect(res.errors).toBeUndefined();
+    const row = await testDb().location.findUniqueOrThrow({
+      where: { id: own.id },
+    });
+    expect(row.ownerId).toBe(before);
+    expect(row.title_de).toBe("Ohne Owner");
+  });
 });
 
 // ---- nested operations on the hero image of an own tour or page (cross-cutting variants) ----

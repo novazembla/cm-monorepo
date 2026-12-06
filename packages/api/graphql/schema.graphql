@@ -117,6 +117,11 @@ type Event {
   isFree: Boolean
   isImported: Boolean
   lastEventDate: DateTime
+
+  """
+  Whether the last change came through an edit link. Null for callers who cannot manage links.
+  """
+  lastSavedByShareLink: Boolean
   lat: Float
   lng: Float
   locations: [Location]
@@ -182,7 +187,7 @@ input EventUpsertInput {
   locations: JSON
   metaDesc: JSON
   organiser: String!
-  owner: JSON!
+  owner: JSON
   placeTerms: JSON
   primaryTerms: JSON
   slug: JSON!
@@ -291,6 +296,11 @@ type Location {
   heroImage: Image
   id: Int!
   images: [Image]
+
+  """
+  Whether the last change came through an edit link. Null for callers who cannot manage links.
+  """
+  lastSavedByShareLink: Boolean
   lat: Float
   lng: Float
   meta: JSON
@@ -349,7 +359,7 @@ input LocationUpsertInput {
   lng: Float
   metaDesc: JSON
   offers: JSON
-  owner: JSON!
+  owner: JSON
   primaryTerms: JSON
   slug: JSON!
   socialMedia: JSON
@@ -372,6 +382,9 @@ type Mutation {
   authPasswordReset(password: String!, token: String!): BooleanResult!
   authRefresh(scope: String!): AuthPayload!
   authRequestEmailVerificationEmail(scope: String!, userId: Int!): BooleanResult!
+  authShareLogin(token: String!): ShareSession!
+  authShareLogout: BooleanResult!
+  authShareRefresh: ShareSession!
   authVerifyEmail(token: String!): BooleanResult!
   dataExportCreate(data: DataExportUpsertInput!): DataExport!
   dataExportDelete(id: Int!, type: String!): BooleanResult!
@@ -394,6 +407,13 @@ type Mutation {
   pageUpdate(data: PageUpsertInput!, id: Int!): Page!
   previewTicket(path: String!): PreviewTicket!
   settingsUpdate(data: [SettingsUpdateInput!]): BooleanResult!
+  shareLinkCreate(expiresAt: DateTime, id: Int!, note: String, subject: ShareSubject!): ShareLinkCreated!
+
+  """
+  Changes the expiry of a link: ends it and makes a new one with the same note.
+  """
+  shareLinkReplace(expiresAt: DateTime!, id: Int!): ShareLinkCreated!
+  shareLinkRevoke(id: Int!): BooleanResult!
   suggestion(data: LocationSuggestionInput!): Location!
   taxonomyCreate(data: TaxonomyUpsertInput!): Taxonomy!
   taxonomyDelete(id: Int!): BooleanResult!
@@ -498,6 +518,9 @@ type Query {
   quickSearch(lang: String!, modules: [String], search: String!, termIds: [Int]): [SearchResult]
   setting(id: Int!): [Setting]
   settings(scope: String!): [Setting]
+
+  """The open edit links of one record, newest first, without the token."""
+  shareLinks(id: Int!, subject: ShareSubject!): [ShareLink!]!
   taxonomies(orderBy: JSON, pageIndex: Int = 0, pageSize: Int = 50, where: JSON): TaxonomyQueryResult
   taxonomy(id: Int!): Taxonomy!
   term(id: Int!): Term!
@@ -544,6 +567,43 @@ input SettingsUpdateInput {
   key: String!
   scope: String!
   value: JSON!
+}
+
+"""An edit link for one location or event. The token is never part of it."""
+type ShareLink {
+  createdAt: DateTime!
+  createdBy: Owner
+  expiresAt: DateTime!
+  id: Int!
+  lastSavedAt: DateTime
+  lastUsedAt: DateTime
+  note: String!
+  recordId: Int!
+  subject: ShareSubject!
+}
+
+"""
+A new edit link and its URL. The URL is shown here once and cannot be read again.
+"""
+type ShareLinkCreated {
+  link: ShareLink!
+  url: String!
+}
+
+"""
+A session of the holder of an edit link: a short access token for the one record
+"""
+type ShareSession {
+  access: AuthPayloadToken!
+  linkExpiresAt: DateTime!
+  recordId: Int!
+  subject: ShareSubject!
+}
+
+"""The kind of record an edit link opens"""
+enum ShareSubject {
+  Event
+  Location
 }
 
 type Taxonomy {

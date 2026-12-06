@@ -169,6 +169,8 @@ describe("previewTicket", () => {
     expect(preview.data?.event?.id).toBe(draft.id);
   });
 
+  // The holder of an edit link also gets a ticket; that case, with what the ticket's token may
+  // read, is in `share/preview.test.ts`.
   describe("who is refused", () => {
     it("an anonymous caller gets FORBIDDEN", async () => {
       const api = await startTestApi();

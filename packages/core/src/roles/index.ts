@@ -8,6 +8,7 @@ export type RoleNames =
   | "preview"
   | "refresh"
   | "api"
+  | "share"
   | "test";
 
 // !!! Also add new permissions to the constructing arrays on the bottom
@@ -77,6 +78,18 @@ export type PermissionsOfRefresh = "canRefreshAccessToken";
 
 // !!! Also add new permissions to the constructing arrays on the bottom
 export type PermissionsOfApi = "canConfirmToken";
+
+// The holder of an edit link. No account has this role. The permissions only let the guards of the
+// operations through; the grant of the link (see the ability) decides what each one allows.
+// !!! Also add new permissions to the constructing arrays on the bottom
+export type PermissionsOfShare =
+  | "locationUpdateOwn"
+  | "eventUpdateOwn"
+  | "imageRead"
+  | "imageCreateOwn"
+  | "imageUpdateOwn"
+  | "imageDeleteOwn"
+  | "canPreview";
 
 export type PermissionNames =
   | PermissionsOfAdministrator
@@ -256,6 +269,18 @@ roles.add(
   TsEnsureArrayOfAll<PermissionsOfRefresh>()(["canRefreshAccessToken"])
 );
 roles.add("api", TsEnsureArrayOfAll<PermissionsOfApi>()(["canConfirmToken"]));
+roles.add(
+  "share",
+  TsEnsureArrayOfAll<PermissionsOfShare>()([
+    "locationUpdateOwn",
+    "eventUpdateOwn",
+    "imageRead",
+    "imageCreateOwn",
+    "imageUpdateOwn",
+    "imageDeleteOwn",
+    "canPreview",
+  ])
+);
 
 roles.extend("administrator", [
   "editor",

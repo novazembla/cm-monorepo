@@ -7,6 +7,7 @@ import {
   daoImage,
   daoImageGetStatusById,
   daoImageSetToDelete,
+  daoImageRemoveFromShared,
 } from "../dao/index.js";
 
 import { builder } from "./builder.js";
@@ -170,6 +171,12 @@ builder.mutationFields((t) => ({
     // the data layer decides whether the caller may delete this image
     authScopes: { permission: "imageDeleteOwn" },
     resolve: async (_root, args, ctx) => {
+      // a link holder removes an image from the shared record only
+      if (ctx.auth.share) {
+        await daoImageRemoveFromShared(ctx.ability, ctx.auth.share, args.id);
+        return { result: true };
+      }
+
       const image = await daoImageSetToDelete(ctx.ability, args.id);
 
       if (!image)

@@ -1,11 +1,17 @@
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
 import type { Request } from "express";
+import { createShareApiUser } from "@culturemap/core";
 import type { AuthenticatedApiUser } from "@culturemap/core";
 
 import { getApiConfig } from "../config/index.js";
 import { daoTokenAccessState } from "../dao/token.js";
 import { authApiUserFromPayload } from "../services/serviceAuth.js";
+import {
+  isShareClaims,
+  shareFromClaims,
+} from "../services/serviceShareLink.js";
+import type { ShareAuth } from "../services/serviceShareLink.js";
 import { TokenTypes } from "../utils/enums.js";
 
 /**
@@ -34,6 +40,8 @@ export interface RequestAuth {
   };
   /** from an accepted bearer only */
   apiUser: AuthenticatedApiUser | null;
+  /** set when the accepted bearer is the token of an edit link's session */
+  share?: ShareAuth;
   refresh: {
     provided: boolean;
     valid: boolean;
@@ -105,6 +113,25 @@ export const authenticateRequest = async (
 
     if (status === "expired") {
       auth.bearer.outcome = "expired";
+    } else if (status === "valid" && payload && payload.share !== undefined) {
+      // The token of an edit link's session: it has no user, the session and the link decide.
+      const isPreview = payload.type === TokenTypes.PREVIEW;
+      if (isPreview && !previewAllowed) {
+        auth.bearer.outcome = "preview-not-allowed";
+      } else if (!isPreview && payload.type !== TokenTypes.SHARE) {
+        auth.bearer.outcome = "wrong-type";
+      } else if (isShareClaims(payload.share)) {
+        const share = await shareFromClaims(payload.share, {
+          previewOnly: isPreview,
+        });
+        if (share) {
+          auth.bearer.outcome = "accepted";
+          auth.share = share;
+          auth.apiUser = createShareApiUser(share.grant, "backend");
+        } else {
+          auth.bearer.outcome = "revoked";
+        }
+      }
     } else if (status === "valid" && payload) {
       if (payload.type === TokenTypes.PREVIEW && !previewAllowed) {
         auth.bearer.outcome = "preview-not-allowed";

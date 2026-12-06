@@ -31,7 +31,8 @@ const settings = {
   // Rate limit of the GraphQL operations that anonymous callers could abuse:
   // calls per window (`windowSeconds`) for `authLogin` and `authPasswordRequest`
   // (counted per e-mail address, upper and lower case alike),
-  // `authRequestEmailVerificationEmail` (per user) and `userSignup` (per client
+  // `authRequestEmailVerificationEmail` (per user), `userSignup` and
+  // `authShareLogin` (the exchange of an edit link; both per client
   // address; behind a reverse proxy without "trust proxy" all visitors share the
   // proxy's address). Every call counts, refused ones included. A call over the
   // limit is answered with HTTP 429, code TOO_MANY_REQUESTS and a Retry-After
@@ -42,6 +43,7 @@ const settings = {
     authPasswordRequest: 10,
     authRequestEmailVerificationEmail: 10,
     userSignup: 10,
+    authShareLogin: 10,
   },
   // How long the signed download link of an export file works, in hours. Export
   // files are removed 24 hours after their last update by the housekeeping job.

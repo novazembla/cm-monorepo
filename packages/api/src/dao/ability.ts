@@ -2,7 +2,11 @@ import httpStatus from "http-status";
 import lodash from "lodash";
 import { ForbiddenError } from "@casl/ability";
 import { accessibleBy } from "@casl/prisma/runtime";
-import { caslSubject, readsPublishedOnly } from "@culturemap/core";
+import {
+  caslSubject,
+  isShareAbility,
+  readsPublishedOnly,
+} from "@culturemap/core";
 import type { AppAbility, AppAction, AppSubjectName } from "@culturemap/core";
 
 import { authorizationRejected } from "../errors/index.js";
@@ -65,8 +69,13 @@ export const readShape = (ability: AppAbility, model: AppSubjectName) => {
     (rule.conditions ?? {}) as Record<string, unknown>;
 
   return {
-    /** the caller reads the published records only: the rules decide `status` */
-    publishedOnly: readsPublishedOnly(ability, model),
+    /**
+     * the caller reads the published records only: the rules decide `status`. A link holder is
+     * read like a visitor (public filters and public view); the one shared record is let through
+     * by its own rule.
+     */
+    publishedOnly:
+      readsPublishedOnly(ability, model) || isShareAbility(ability),
     /** a grant is bound to the owner: the rules decide `owner` */
     ownRecordsOnly: rules.some(
       (rule) => !rule.inverted && "ownerId" in conditionsOf(rule)

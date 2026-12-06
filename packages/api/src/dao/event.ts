@@ -24,6 +24,7 @@ import {
 } from "./shared.js";
 import { abilityWhere, readShape } from "./ability.js";
 import { ownerInclude } from "./owner.js";
+import { daoShareLinksEndForRecord, isEndedStatus } from "./shareLink.js";
 import { defineModelDao } from "./model.js";
 import { byIdOrder, eventDateOrderBy } from "./order.js";
 import type { ModelDeclaration, ModelDelegate } from "./model.js";
@@ -368,6 +369,10 @@ const eventDeclaration: ModelDeclaration<Event> = {
 
   afterWrite: async (event, action, client) => {
     if (action === "create") await daoEventUpdateBeginAndEnd(event.id, client);
+
+    // a trashed event ends its edit links
+    if (action === "update" && isEndedStatus(event.status))
+      await daoShareLinksEndForRecord("Event", event.id, client);
   },
 
   lockOnUpdate: true,
