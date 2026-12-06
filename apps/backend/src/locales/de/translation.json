@@ -1122,8 +1122,6 @@
     },
     "dialog": {
       "another": "Weiteren Link erstellen",
-      "changedate": "Neuer Link mit diesem Datum",
-      "changedatehelp": "Ein neues Datum erzeugt einen neuen Link. Der hier gezeigte Link funktioniert dann nicht mehr.",
       "close": "Schließen",
       "copied": "Kopiert",
       "copy": "Link kopieren",

@@ -1,12 +1,12 @@
 /**
- * The operations that hand out, list, change and end edit links. Editors and administrators manage
+ * The operations that hand out, list and end edit links. Editors and administrators manage
  * links; everyone else is refused. The URL with the token is answered once; the list never carries it
  * and the database holds only its hash.
  *
  * Targets:
- * - packages/api/src/schema/shareLink.ts › shareLinkCreate, shareLinkReplace, shareLinkRevoke, shareLinks
- * - packages/api/src/services/serviceShareLink.ts › shareLinkCreate, shareLinkReplace, shareLinkRevoke
- * - packages/api/src/dao/shareLink.ts › daoShareLinksActiveOf, daoShareLinkEndIfOpen
+ * - packages/api/src/schema/shareLink.ts › shareLinkCreate, shareLinkRevoke, shareLinks
+ * - packages/api/src/services/serviceShareLink.ts › shareLinkCreate, shareLinkRevoke
+ * - packages/api/src/dao/shareLink.ts › daoShareLinksActiveOf
  */
 import { createHash } from "node:crypto";
 import { addDays, addHours, addMinutes } from "date-fns";
@@ -26,9 +26,6 @@ const LINK_FIELDS =
   "id subject recordId note createdAt expiresAt lastUsedAt lastSavedAt createdBy { id firstName lastName }";
 const CREATE = `mutation ($subject: ShareSubject!, $id: Int!, $expiresAt: DateTime, $note: String) {
   shareLinkCreate(subject: $subject, id: $id, expiresAt: $expiresAt, note: $note) { url link { ${LINK_FIELDS} } }
-}`;
-const REPLACE = `mutation ($id: Int!, $expiresAt: DateTime!) {
-  shareLinkReplace(id: $id, expiresAt: $expiresAt) { url link { ${LINK_FIELDS} } }
 }`;
 const REVOKE = "mutation ($id: Int!) { shareLinkRevoke(id: $id) { result } }";
 const LIST = `query ($subject: ShareSubject!, $id: Int!) { shareLinks(subject: $subject, id: $id) { ${LINK_FIELDS} } }`;
@@ -111,7 +108,6 @@ describe("who manages links", () => {
       ["create", CREATE, { subject: "Location", id: loc.id }],
       ["list", LIST, { subject: "Location", id: loc.id }],
       ["revoke", REVOKE, { id: link.id }],
-      ["replace", REPLACE, { id: link.id, expiresAt: addDays(new Date(), 5) }],
     ];
     const callers = [
       await api.loginAs("contributor"),
@@ -381,109 +377,5 @@ describe("shareLinkRevoke", () => {
     const res = await api.gql(REVOKE, { id: 999999 }, { as: editor });
 
     expect(code(res)).toBe("NOT_FOUND");
-  });
-});
-
-describe("shareLinkReplace", () => {
-  it("ends the old link with its sessions and answers a new URL with the same note in one step", async () => {
-    const { api, editor, loc } = await setUp();
-    const old = await createShareLink("Location", loc.id, { note: "keep me" });
-    const session = await shareLogin(api, old.token);
-    const expiresAt = addDays(new Date(), 30);
-
-    const res = await api.gql<Created>(
-      REPLACE,
-      { id: old.id, expiresAt },
-      { as: editor }
-    );
-    const { url, link } = expectData<{
-      shareLinkReplace: Created["shareLinkCreate"];
-    }>(res).shareLinkReplace;
-
-    expect(link.id).not.toBe(old.id);
-    expect(link.note).toBe("keep me");
-    expect(link.recordId).toBe(loc.id);
-    expect(new Date(link.expiresAt).getTime()).toBe(expiresAt.getTime());
-    expect(link.createdBy?.id).toBe(editor.user.id);
-
-    const oldRow = await testDb().shareLink.findUniqueOrThrow({
-      where: { id: old.id },
-    });
-    expect(oldRow.revokedAt).not.toBeNull();
-    expect(
-      await testDb().shareSession.count({ where: { shareLinkId: old.id } })
-    ).toBe(0);
-    expect((await shareLoginRaw(api, old.token)).res.errors?.[0]?.message).toBe(
-      "Invalid share link"
-    );
-    expect((await shareLoginRaw(api, tokenOf(url))).res.errors).toBeUndefined();
-
-    const open = await testDb().shareLink.count({
-      where: { locationId: loc.id, revokedAt: null },
-    });
-    expect(open).toBe(1);
-    const read = await api.gql(
-      "query ($id: Int!) { location(id: $id) { id } }",
-      { id: loc.id },
-      { token: session.accessToken }
-    );
-    expect(code(read)).toBe("UNAUTHENTICATED");
-  });
-
-  it("refuses a link that is revoked, expired or whose record is trashed, and changes nothing", async () => {
-    const { api, editor, loc } = await setUp();
-    const revoked = await createShareLink("Location", loc.id, {
-      revoked: true,
-    });
-    const expired = await createShareLink("Location", loc.id);
-    await testDb().shareLink.update({
-      where: { id: expired.id },
-      data: { expiresAt: new Date(Date.now() - 1000) },
-    });
-    const live = await createShareLink("Location", loc.id);
-    await testDb().location.update({
-      where: { id: loc.id },
-      data: { status: PublishStatus.TRASHED },
-    });
-    const before = await testDb().shareLink.count();
-
-    for (const link of [revoked, expired, live]) {
-      const res = await api.gql(
-        REPLACE,
-        { id: link.id, expiresAt: addDays(new Date(), 5) },
-        { as: editor }
-      );
-      expect(code(res)).toBe("BAD_USER_INPUT");
-      expect(res.errors?.[0]?.message).toBe("Invalid id input");
-    }
-
-    expect(await testDb().shareLink.count()).toBe(before);
-    expect(
-      (await testDb().shareLink.findUniqueOrThrow({ where: { id: live.id } }))
-        .revokedAt
-    ).toBeNull();
-  });
-
-  it("refuses an expiry outside the range and a link that does not exist, and leaves the old link open", async () => {
-    const { api, editor, loc } = await setUp();
-    const link = await createShareLink("Location", loc.id);
-
-    const tooFar = await api.gql(
-      REPLACE,
-      { id: link.id, expiresAt: addDays(new Date(), 120) },
-      { as: editor }
-    );
-    const unknown = await api.gql(
-      REPLACE,
-      { id: 999999, expiresAt: addDays(new Date(), 5) },
-      { as: editor }
-    );
-
-    expect(tooFar.errors?.[0]?.message).toBe("Invalid expiresAt input");
-    expect(code(unknown)).toBe("NOT_FOUND");
-    expect(
-      (await testDb().shareLink.findUniqueOrThrow({ where: { id: link.id } }))
-        .revokedAt
-    ).toBeNull();
   });
 });

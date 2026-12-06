@@ -2,20 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import {
   Box,
   Button,
+  Clipboard,
   Dialog,
   Field,
   Flex,
   Heading,
   Input,
+  InputGroup,
+  IconButton,
   Portal,
   Table,
   Text,
-  Textarea,
   useBreakpointValue,
-  useClipboard,
 } from "@chakra-ui/react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useTranslation } from "react-i18next";
+import { HiCheck, HiOutlineClipboardCopy } from "react-icons/hi";
 
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
 import { TextErrorMessage } from "~/components/forms/TextErrorMessage";
@@ -27,7 +29,6 @@ import {
   expiryDayRange,
   expiryOfDay,
   shareLinkCreateMutationGQL,
-  shareLinkReplaceMutationGQL,
   shareLinkRevokeMutationGQL,
   shareLinksQueryGQL,
   dayValue,
@@ -52,9 +53,8 @@ const useDateTime = () => {
 };
 
 /**
- * The edit links of one location or event: make a link (with an expiry and a note), copy it, change
- * its expiry (a new link replaces it) and revoke the open ones. A link's address is shown once, when
- * it is made.
+ * The edit links of one location or event: make a link (with an expiry and a note), copy it and
+ * revoke the open ones. A link's address is shown once, when it is made.
  */
 export const ShareLinksDialog = ({
   subject,
@@ -86,14 +86,9 @@ export const ShareLinksDialog = ({
   const [createMutation, createState] = useMutation<{
     shareLinkCreate: ShareLinkCreatedData;
   }>(shareLinkCreateMutationGQL, { fetchPolicy: "no-cache" });
-  const [replaceMutation, replaceState] = useMutation<{
-    shareLinkReplace: ShareLinkCreatedData;
-  }>(shareLinkReplaceMutationGQL, { fetchPolicy: "no-cache" });
   const [revokeMutation, revokeState] = useMutation<{
     shareLinkRevoke: { result: boolean };
   }>(shareLinkRevokeMutationGQL);
-
-  const clipboard = useClipboard({ value: created?.url ?? "", timeout: 1500 });
 
   // a dialog that opens again starts from the defaults
   useEffect(() => {
@@ -108,7 +103,7 @@ export const ShareLinksDialog = ({
 
   const range = expiryDayRange();
   const dayValid = day >= range.min && day <= range.max;
-  const busy = createState.loading || replaceState.loading;
+  const busy = createState.loading;
   const links = data?.shareLinks ?? [];
 
   // the address is in the answer of the mutation only: it is read here, once
@@ -137,29 +132,6 @@ export const ShareLinksDialog = ({
     }
   };
 
-  const changeDate = async () => {
-    if (!created) return;
-    setFailed(false);
-    try {
-      const result = withGraphQLErrors(
-        await replaceMutation({
-          variables: {
-            id: created.link.id,
-            expiresAt: expiryOfDay(day).toISOString(),
-          },
-        })
-      );
-      if (result.errors || !result.data?.shareLinkReplace) {
-        setFailed(true);
-        return;
-      }
-      setCreated(result.data.shareLinkReplace);
-      await refetch();
-    } catch {
-      setFailed(true);
-    }
-  };
-
   const revoke = async () => {
     const link = revoking;
     if (!link) return;
@@ -177,9 +149,6 @@ export const ShareLinksDialog = ({
     }
     setRevoking(null);
   };
-
-  const createdDay = created ? dayValue(new Date(created.link.expiresAt)) : "";
-  const dateChanged = !!created && day !== createdDay;
 
   return (
     <>
@@ -279,40 +248,46 @@ export const ShareLinksDialog = ({
 
                   {created && (
                     <>
-                      <Field.Root>
-                        <Field.Label>
+                      <Clipboard.Root value={created.url} timeout={1500}>
+                        <Clipboard.Label>
                           {t("share.dialog.link.label", "Link")}
-                        </Field.Label>
-                        <Textarea
-                          readOnly
-                          rows={3}
-                          value={created.url}
-                          onFocus={(e) => e.currentTarget.select()}
-                        />
-                        <Field.HelperText>
+                        </Clipboard.Label>
+                        <InputGroup
+                          endElement={
+                            <Clipboard.Context>
+                              {(clipboard) => (
+                                <Clipboard.Trigger asChild>
+                                  <IconButton
+                                    variant="outline"
+                                    size="xs"
+                                    me="1"
+                                    aria-label={
+                                      clipboard.copied
+                                        ? t("share.dialog.copied", "Copied")
+                                        : t("share.dialog.copy", "Copy link")
+                                    }
+                                  >
+                                    <Clipboard.Indicator copied={<HiCheck />}>
+                                      <HiOutlineClipboardCopy />
+                                    </Clipboard.Indicator>
+                                  </IconButton>
+                                </Clipboard.Trigger>
+                              )}
+                            </Clipboard.Context>
+                          }
+                        >
+                          <Clipboard.Input asChild>
+                            <Input onFocus={(e) => e.currentTarget.select()} />
+                          </Clipboard.Input>
+                        </InputGroup>
+                        <Text fontSize="sm" color="gray.700" mt="1">
                           {t(
                             "share.dialog.link.help",
                             "The link is shown only now. To send it again, create a new link."
                           )}
-                        </Field.HelperText>
-                      </Field.Root>
-                      <Flex gap="3" wrap="wrap">
-                        <Button onClick={clipboard.copy}>
-                          {clipboard.copied
-                            ? t("share.dialog.copied", "Copied")
-                            : t("share.dialog.copy", "Copy link")}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={() => void changeDate()}
-                          loading={replaceState.loading}
-                          disabled={!dateChanged || !dayValid || busy}
-                        >
-                          {t(
-                            "share.dialog.changedate",
-                            "New link with this date"
-                          )}
-                        </Button>
+                        </Text>
+                      </Clipboard.Root>
+                      <Box>
                         <Button
                           variant="outline"
                           onClick={() => {
@@ -324,13 +299,7 @@ export const ShareLinksDialog = ({
                         >
                           {t("share.dialog.another", "Create another link")}
                         </Button>
-                      </Flex>
-                      <Text fontSize="sm" color="gray.700">
-                        {t(
-                          "share.dialog.changedatehelp",
-                          "A new date makes a new link. The link shown here stops working."
-                        )}
-                      </Text>
+                      </Box>
                     </>
                   )}
                 </Flex>

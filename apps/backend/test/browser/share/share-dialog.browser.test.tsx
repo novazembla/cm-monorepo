@@ -29,8 +29,6 @@ import { NO_MAP } from "../locations/helpers";
 
 const URL_ONE =
   "http://admin.example/share#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-const URL_TWO =
-  "http://admin.example/share#BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
 
@@ -55,11 +53,6 @@ const shareHandlers = (open: Record<string, unknown>[] = []): GqlHandlers => {
       const created = link(31, { note: v.note ?? "" });
       current = [created, ...current];
       return { data: { shareLinkCreate: { url: URL_ONE, link: created } } };
-    },
-    shareLinkReplace: (v) => {
-      const replaced = link(32, { expiresAt: v.expiresAt });
-      current = [replaced, ...current.filter((l) => l.id !== v.id)];
-      return { data: { shareLinkReplace: { url: URL_TWO, link: replaced } } };
     },
     shareLinkRevoke: (v) => {
       current = current.filter((l) => l.id !== v.id);
@@ -217,39 +210,6 @@ describe("Edit link dialog", () => {
     await expect
       .element(dialog().getByRole("button", { name: "Create link" }))
       .toBeDisabled();
-  });
-
-  it("makes a new link when the date changes, and shows the new address", async () => {
-    const r = renderLocation();
-    const day = dayValue(inDays(40));
-
-    await openDialog();
-    await dialog().getByRole("button", { name: "Create link" }).click();
-    await expect
-      .element(dialog().getByRole("textbox", { name: "Link" }))
-      .toHaveValue(URL_ONE);
-    // nothing to replace while the date is the link's own
-    await expect
-      .element(
-        dialog().getByRole("button", { name: "New link with this date" })
-      )
-      .toBeDisabled();
-
-    await dateField().fill(day);
-    await dialog()
-      .getByRole("button", { name: "New link with this date" })
-      .click();
-
-    await expect
-      .element(dialog().getByRole("textbox", { name: "Link" }))
-      .toHaveValue(URL_TWO);
-    const replaced = r.apollo.lastCall("shareLinkReplace")?.variables;
-    expect(replaced?.id).toBe(31);
-    expect(dayValue(new Date(replaced?.expiresAt as string))).toBe(day);
-    // the old link left the list, the new one is in it
-    await expect
-      .poll(() => dialog().getByRole("row").elements().length)
-      .toBe(2);
   });
 
   it("starts the next link from the default date and an empty note", async () => {

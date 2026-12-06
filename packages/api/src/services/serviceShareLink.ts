@@ -7,10 +7,8 @@ import { PublishStatus } from "@culturemap/core";
 import type { ShareGrant } from "@culturemap/core";
 
 import { getApiConfig } from "../config/index.js";
-import { getPrismaClient } from "../db/client.js";
 import {
   daoShareLinkCreate,
-  daoShareLinkEndIfOpen,
   daoShareLinkFindById,
   daoShareLinkFindByHash,
   daoShareLinkRevoke,
@@ -417,10 +415,9 @@ export const shareUrlOf = (token: string): string =>
 /** A link can only be made to a record that exists and is not trashed or deleted. */
 const assertOpenRecord = async (
   subject: ShareSubject,
-  recordId: number,
-  client?: Parameters<typeof daoShareRecordStatus>[2]
+  recordId: number
 ): Promise<void> => {
-  const status = await daoShareRecordStatus(subject, recordId, client);
+  const status = await daoShareRecordStatus(subject, recordId);
   if (status === null) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
   if (isEndedStatus(status)) throw invalidInput("id");
 };
@@ -455,41 +452,6 @@ export const shareLinkCreate = async (
   });
 
   return { link, url: shareUrlOf(token) };
-};
-
-/**
- * Changes the expiry of a link by ending it and making a new one with the same note, in one
- * transaction: there is never a moment with two live links or none.
- */
-export const shareLinkReplace = async (
-  creatorId: number,
-  link: ShareLinkRow,
-  expiresAtGiven: Date
-): Promise<ShareLinkCreatedAnswer> => {
-  const expiresAt = expiryOf(expiresAtGiven);
-  const target = shareSubjectOf(link);
-  if (!target) throw invalidInput("id");
-
-  const token = shareSecretNew();
-
-  const created = await getPrismaClient().$transaction(async (tx) => {
-    if (!(await daoShareLinkEndIfOpen(link.id, tx))) throw invalidInput("id");
-    await assertOpenRecord(target.subject, target.recordId, tx);
-
-    return daoShareLinkCreate(
-      {
-        tokenHash: shareSecretHash(token),
-        subject: target.subject,
-        recordId: target.recordId,
-        createdById: creatorId,
-        expiresAt,
-        note: link.note,
-      },
-      tx
-    );
-  });
-
-  return { link: created, url: shareUrlOf(token) };
 };
 
 /** Ends a link and its sessions. A link that is over already answers the same. */

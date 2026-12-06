@@ -47,7 +47,7 @@ The admin app opens a preview by posting the field `ticket` from `previewTicket(
 
 **Edit links**
 New operations:
-- for editors and administrators: `shareLinkCreate(subject, id, expiresAt, note)` and `shareLinkReplace(id, expiresAt)`, which answer the link and its URL once (`<admin app>/share#<token>`); `shareLinks(subject, id)`, which lists the open links, newest first, without the token; `shareLinkRevoke(id)`;
+- for editors and administrators: `shareLinkCreate(subject, id, expiresAt, note)`, which answers the link and its URL once (`<admin app>/share#<token>`); `shareLinks(subject, id)`, which lists the open links, newest first, without the token; `shareLinkRevoke(id)`;
 - public: `authShareLogin(token)`, `authShareRefresh`, `authShareLogout`.
 
 Expiry: default 14 days, at least one hour and at most 90 days ahead; anything else answers `BAD_USER_INPUT` "Invalid expiresAt input". A note has at most 200 characters ("Invalid note input"). A link to an unknown record answers `NOT_FOUND`, to a trashed or deleted one `BAD_USER_INPUT` "Invalid id input"; replacing a link that is revoked or expired answers the same. `Location.lastSavedByShareLink` and `Event.lastSavedByShareLink` answer whether the last change came through a link; they are `null` for callers who cannot manage links. `owner` is optional in `LocationUpsertInput` and `EventUpsertInput`: an update without it keeps the owner, a create without it answers `BAD_USER_INPUT` "Invalid owner input". The roles snapshot gains `share`.

@@ -340,24 +340,6 @@ export const daoShareRecordStatus = async (
   return row?.status ?? null;
 };
 
-/**
- * Ends one link that is still open (not revoked, not expired) and removes its sessions. False when
- * the link was already over, so two callers that end the same link do not both go on.
- */
-export const daoShareLinkEndIfOpen = async (
-  id: number,
-  client: ApiDbClient = prisma
-): Promise<boolean> => {
-  const { count } = await client.shareLink.updateMany({
-    where: { id, revokedAt: null, expiresAt: { gt: new Date() } },
-    data: { revokedAt: new Date() },
-  });
-  if (count === 0) return false;
-
-  await client.shareSession.deleteMany({ where: { shareLinkId: id } });
-  return true;
-};
-
 /** The name of the user who made a link. */
 export const daoShareLinkCreator = async (
   userId: number

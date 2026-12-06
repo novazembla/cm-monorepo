@@ -408,11 +408,6 @@ type Mutation {
   previewTicket(path: String!): PreviewTicket!
   settingsUpdate(data: [SettingsUpdateInput!]): BooleanResult!
   shareLinkCreate(expiresAt: DateTime, id: Int!, note: String, subject: ShareSubject!): ShareLinkCreated!
-
-  """
-  Changes the expiry of a link: ends it and makes a new one with the same note.
-  """
-  shareLinkReplace(expiresAt: DateTime!, id: Int!): ShareLinkCreated!
   shareLinkRevoke(id: Int!): BooleanResult!
   suggestion(data: LocationSuggestionInput!): Location!
   taxonomyCreate(data: TaxonomyUpsertInput!): Taxonomy!

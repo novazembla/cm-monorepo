@@ -72,29 +72,6 @@ export const shareLinkCreateMutationGQL = gql`
   }
 `;
 
-export const shareLinkReplaceMutationGQL = gql`
-  mutation shareLinkReplace($id: Int!, $expiresAt: DateTime!) {
-    shareLinkReplace(id: $id, expiresAt: $expiresAt) {
-      url
-      link {
-        id
-        subject
-        recordId
-        note
-        createdAt
-        expiresAt
-        lastUsedAt
-        lastSavedAt
-        createdBy {
-          id
-          firstName
-          lastName
-        }
-      }
-    }
-  }
-`;
-
 export const shareLinkRevokeMutationGQL = gql`
   mutation shareLinkRevoke($id: Int!) {
     shareLinkRevoke(id: $id) {

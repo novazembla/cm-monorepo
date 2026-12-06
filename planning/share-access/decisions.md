@@ -98,3 +98,12 @@
 ### D14 Edit-link address in the e2e stack: later round (owner)
 - **What:** the e2e stack does not set `BASE_URL_BACKEND`, so the dialog's link points at the website address there; setting it in `e2e/paths.ts` is left to a later round (lead).
 - **Who:** owner, 2026-12-06 (handover Q6, option a). **Undo:** –
+
+### D15 No "new link with this date"; the link in a copy field (rule, owner)
+- **What:** the second half of S12 is dropped: a created link's expiry cannot be changed, neither in the dialog ("New link with this date") nor in the API (`shareLinkReplace` is removed). To hand out another expiry the editor creates a new link and revokes the old one. The created link is shown in Chakra's Clipboard (a read-only field with its copy button) instead of a text area and a separate copy button.
+- **Who:** owner, 2026-12-06 ("we don't need this functionality"). **Undo:** restore the replace operation and the button.
+
+### D16 Preview with unsaved changes asks to save first (rule, owner)
+- **What:** on the update screens with a Preview button (locations, events, pages, tours, and share mode), Preview with unsaved form changes opens a confirm dialog: "Save and preview" saves the form as Save would and then opens the preview of the saved record; "Cancel" closes the dialog and changes nothing. Without unsaved changes Preview opens at once, as before. A save that fails opens no preview. The preview tab is opened in the click on "Save and preview", so browsers do not block it.
+- **Who:** owner, 2026-12-06 ("if unsaved show a modal that asks to confirm to save and preview or cancel"); the details are the orchestrator's. **Undo:** drop the dialog.
+

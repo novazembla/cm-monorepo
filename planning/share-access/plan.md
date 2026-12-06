@@ -80,6 +80,14 @@ Kept compact on the owner's request (D6): five steps. Rule changes go into `docs
 - **Changes:** website world re-recorded from the monorepo HEAD after WP5 and WP6; `documents.json` from the website HEAD; the visual suites of both repos run, and every shot that new seed data moved is retaken (owner approves each).
 - **Gate:** `check-fixtures --strict`, contract tests, visual suites green, then the T4 run of WP6.
 
+### WP8 Drop the link's date change; the link in a copy field (owner, D15)
+- **Changes:** API: `shareLinkReplace` removed (schema, service, operations, tests, contract docs). Admin: the "New link with this date" button and its help text removed; the created link shown with Chakra's Clipboard (read-only input and copy trigger). Rules, browser tests, e2e and the SH-V2 baseline follow.
+- **Gate:** targeted tests, the share visual shots retaken (owner approves), then T4 in the monorepo; contract tests and the website's e2e against the new HEAD.
+
+### WP9 Preview with unsaved changes: save and preview (owner, D16)
+- **Changes:** admin: a confirm dialog before Preview when the form has unsaved changes (all update screens with Preview, share mode included); `openPreview` opens the tab first and posts the ticket after a successful save. Rule in `docs/rules/admin-app.md`; browser tests; one e2e assertion in share mode.
+- **Gate:** targeted tests, a reviewer, then the T4 run together with WP8.
+
 ## 5. Harness changes and seams
 | File | Change | Why | Smoke |
 |---|---|---|---|

@@ -12,7 +12,6 @@ import type { OwnerName } from "../dao/owner.js";
 import {
   shareLinkCreate,
   shareLinkFind,
-  shareLinkReplace,
   shareLinkRevoke,
   shareLogin,
   shareLogout,
@@ -176,26 +175,6 @@ builder.mutationFields((t) => ({
       rule: () => mayManage(ctx, args.subject),
     }),
     resolve: (_root, args, ctx) => shareLinkCreate(ctx.apiUser?.id ?? 0, args),
-  }),
-
-  shareLinkReplace: t.field({
-    type: ShareLinkCreated,
-    nullable: false,
-    description:
-      "Changes the expiry of a link: ends it and makes a new one with the same note.",
-    args: {
-      id: t.arg.int({ required: true }),
-      expiresAt: t.arg({ type: "DateTime", required: true }),
-    },
-    authScopes: (_parent, args, ctx) => ({
-      rule: () => mayManageLink(ctx, args.id),
-    }),
-    resolve: async (_root, args, ctx) =>
-      shareLinkReplace(
-        ctx.apiUser?.id ?? 0,
-        await shareLinkFind(args.id),
-        args.expiresAt
-      ),
   }),
 
   shareLinkRevoke: t.field({
