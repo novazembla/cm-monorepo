@@ -362,10 +362,12 @@ test.describe("Edit links @share", () => {
       await loginWithSession(page, "editor");
       await openLocationForEdit(page, "Ort zum Widerruf", loc.id);
       await page.getByRole("button", { name: "Share", exact: true }).click();
-      await shareDialog(page).getByRole("button", { name: "Revoke" }).click();
+      await shareDialog(page)
+        .getByRole("button", { name: "Revoke link", exact: true })
+        .click();
       await page
         .getByRole("alertdialog", { name: "Revoke this link?" })
-        .getByRole("button", { name: "Yes" })
+        .getByRole("button", { name: "Revoke link", exact: true })
         .click();
       await expect(shareDialog(page).getByText("No open links")).toBeVisible();
 

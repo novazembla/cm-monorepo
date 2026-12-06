@@ -88,6 +88,10 @@ Kept compact on the owner's request (D6): five steps. Rule changes go into `docs
 - **Changes:** admin: a confirm dialog before Preview when the form has unsaved changes (all update screens with Preview, share mode included); `openPreview` opens the tab first and posts the ticket after a successful save. Rule in `docs/rules/admin-app.md`; browser tests; one e2e assertion in share mode.
 - **Gate:** targeted tests, a reviewer, then the T4 run together with WP8.
 
+### WP10 Admin feedback: calendar, copy button, revoke icon, confirm and leave dialogs (owner, D17)
+- **Changes:** the link's expiry in the project calendar (`SingleDatePicker` with optional min/max, the year in its header for every caller); the copy button in the house purple with Chakra's icon; revoke as a red trash button with a red "Revoke link" confirmation; `ConfirmDialog` makes the least dangerous answer the primary button (`destructive`); in-app leave from unsaved changes asks in the app's dialog instead of the browser's. Rules in `docs/rules/admin-app.md`; browser tests; e2e leave and revoke specs updated.
+- **Gate:** targeted tests, a reviewer, then the T4 run, e2e and the share visual retakes once the owner closes the feedback round.
+
 ## 5. Harness changes and seams
 | File | Change | Why | Smoke |
 |---|---|---|---|

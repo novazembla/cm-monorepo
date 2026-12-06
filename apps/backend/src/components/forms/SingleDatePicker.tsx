@@ -5,7 +5,7 @@ import {
   parseDate,
   useDatePickerContext,
 } from "@chakra-ui/react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -69,13 +69,13 @@ const CalendarIcon = () => (
 
 const cellBorder = "1px solid {colors.gray.300}";
 
-// month name, previous and next buttons; the stock header also shows the year
+// month and year, previous and next buttons
 const MonthHeader = ({ locale }: { locale: string }) => {
   const picker = useDatePickerContext();
   const start = picker.visibleRange.start;
   const month = new Date(start.year, start.month - 1, 1).toLocaleString(
     locale,
-    { month: "long" }
+    { month: "long", year: "numeric" }
   );
   return (
     <DatePicker.ViewControl
@@ -223,14 +223,21 @@ const DateInput = ({
   current,
   commit,
   separator,
+  inRange,
 }: {
   label: string;
   placeholder?: string;
   current: CalendarDay | undefined;
   commit: (date: CalendarDay) => void;
   separator: string;
+  inRange: (date: CalendarDay) => boolean;
 }) => {
   const picker = useDatePickerContext();
+  // a date outside the allowed days is handled like text that is not a date
+  const readable = (text: string) => {
+    const typed = parseText(text);
+    return typed && inRange(typed) ? typed : undefined;
+  };
   const showCurrent = (input: HTMLInputElement) => {
     input.value = current ? formatDate(current, separator) : "";
   };
@@ -261,7 +268,7 @@ const DateInput = ({
       }}
       onKeyDownCapture={(event) => {
         const input = event.currentTarget;
-        if (event.key === "Enter" && !parseText(input.value)) {
+        if (event.key === "Enter" && !readable(input.value)) {
           // Enter on text that is not a date keeps the previous date
           event.preventDefault();
           showCurrent(input);
@@ -276,7 +283,7 @@ const DateInput = ({
       }}
       onBlur={(event) => {
         const input = event.currentTarget;
-        const typed = parseText(input.value);
+        const typed = readable(input.value);
         if (!typed) {
           showCurrent(input);
           return;
@@ -289,22 +296,36 @@ const DateInput = ({
 };
 
 // A date field that opens a calendar on click. The form keeps a Date at local midnight.
+// With min and max (Dates, only the day counts) days outside are not selectable and a typed
+// date outside is refused like text that is not a date.
 export const SingleDatePicker = ({
   value,
   onChange,
   label,
   placeholder,
   id,
+  min,
+  max,
+  portalContainer,
 }: {
   value: Date | undefined;
   onChange: (date: Date) => void;
   label: string;
   placeholder?: string;
   id?: string;
+  min?: Date;
+  max?: Date;
+  // where the calendar is drawn; inside a dialog it has to be in the dialog, which makes the rest of the page inert
+  portalContainer?: RefObject<HTMLElement | null>;
 }) => {
   const { t, i18n } = useTranslation();
   const { locale, separator } = localeOf(i18n.language);
   const current = value ? toCalendarDate(value) : undefined;
+  const minDay = min ? toCalendarDate(min) : undefined;
+  const maxDay = max ? toCalendarDate(max) : undefined;
+  const inRange = (date: CalendarDay) =>
+    (!minDay || date.compare(minDay) >= 0) &&
+    (!maxDay || date.compare(maxDay) <= 0);
 
   return (
     <DatePicker.Root
@@ -314,6 +335,8 @@ export const SingleDatePicker = ({
         if (picked) onChange(fromCalendarDate(picked));
       }}
       locale={locale}
+      min={minDay}
+      max={maxDay}
       translations={{
         content: t("forms.datepicker.calendar", "calendar"),
         dayCell: (day) =>
@@ -366,9 +389,10 @@ export const SingleDatePicker = ({
           current={current}
           commit={(date) => onChange(fromCalendarDate(date))}
           separator={separator}
+          inRange={inRange}
         />
       </DatePicker.Control>
-      <Portal>
+      <Portal container={portalContainer}>
         <DatePicker.Positioner zIndex="1001 !important">
           <DatePicker.Content
             pt="8px"

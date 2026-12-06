@@ -17,9 +17,10 @@ import {
 } from "@chakra-ui/react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useTranslation } from "react-i18next";
-import { HiCheck, HiOutlineClipboardCopy } from "react-icons/hi";
+import { HiOutlineTrash } from "react-icons/hi";
 
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
+import { SingleDatePicker } from "~/components/forms/SingleDatePicker";
 import { TextErrorMessage } from "~/components/forms/TextErrorMessage";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 
@@ -40,6 +41,12 @@ const NOTE_MAX = 200;
 
 // kept apart from the call: a literal with the app's own breakpoint names fails the breakpoint typing
 const sizeByBreakpoint = { base: "full", t: "xl" } as const;
+
+// the day as the picker's Date at local midnight
+const dateOfDay = (value: string) => {
+  const [year, month, date] = value.split("-").map(Number);
+  return new Date(year, month - 1, date);
+};
 
 const useDateTime = () => {
   const { i18n } = useTranslation();
@@ -70,7 +77,9 @@ export const ShareLinksDialog = ({
   const { t } = useTranslation();
   const formatDateTime = useDateTime();
   const size = useBreakpointValue(sizeByBreakpoint);
+  // the calendar opens when its field gets the focus: the dialog starts on the note instead
   const initialFocus = useRef<HTMLInputElement>(null);
+  const dialogContent = useRef<HTMLDivElement>(null);
 
   const [day, setDay] = useState(() => defaultExpiryDay());
   const [dayTouched, setDayTouched] = useState(false);
@@ -167,7 +176,7 @@ export const ShareLinksDialog = ({
         <Portal>
           <Dialog.Backdrop />
           <Dialog.Positioner>
-            <Dialog.Content borderRadius="xl">
+            <Dialog.Content ref={dialogContent} borderRadius="xl">
               <Dialog.Header fontSize="2xl" fontWeight="bold">
                 <Dialog.Title>
                   {t("share.dialog.title", "Edit link")}
@@ -185,18 +194,19 @@ export const ShareLinksDialog = ({
                 {failed && <TextErrorMessage error="general.writeerror.desc" />}
 
                 <Flex direction="column" gap="4">
-                  <Field.Root>
-                    <Field.Label>
+                  <Field.Root id="share-expiry">
+                    <Field.Label htmlFor="share-expiry">
                       {t("share.dialog.expires.label", "Valid until")}
                     </Field.Label>
-                    <Input
-                      ref={initialFocus}
-                      type="date"
-                      value={day}
-                      min={range.min}
-                      max={range.max}
-                      onChange={(e) => {
-                        setDay(e.target.value);
+                    <SingleDatePicker
+                      id="share-expiry"
+                      label={t("share.dialog.expires.label", "Valid until")}
+                      value={dateOfDay(day)}
+                      min={dateOfDay(range.min)}
+                      max={dateOfDay(range.max)}
+                      portalContainer={dialogContent}
+                      onChange={(date) => {
+                        setDay(dayValue(date));
                         setDayTouched(true);
                       }}
                     />
@@ -223,6 +233,7 @@ export const ShareLinksDialog = ({
                           {t("share.dialog.note.label", "Note (optional)")}
                         </Field.Label>
                         <Input
+                          ref={initialFocus}
                           value={note}
                           maxLength={NOTE_MAX}
                           onChange={(e) => setNote(e.target.value)}
@@ -258,18 +269,16 @@ export const ShareLinksDialog = ({
                               {(clipboard) => (
                                 <Clipboard.Trigger asChild>
                                   <IconButton
-                                    variant="outline"
+                                    variant="solid"
                                     size="xs"
-                                    me="1"
+                                    me="-2"
                                     aria-label={
                                       clipboard.copied
                                         ? t("share.dialog.copied", "Copied")
                                         : t("share.dialog.copy", "Copy link")
                                     }
                                   >
-                                    <Clipboard.Indicator copied={<HiCheck />}>
-                                      <HiOutlineClipboardCopy />
-                                    </Clipboard.Indicator>
+                                    <Clipboard.Indicator />
                                   </IconButton>
                                 </Clipboard.Trigger>
                               )}
@@ -361,14 +370,18 @@ export const ShareLinksDialog = ({
                               )}
                             </Table.Cell>
                             <Table.Cell>
-                              <Button
-                                size="xs"
-                                variant="outline"
+                              <IconButton
+                                aria-label={t(
+                                  "share.dialog.revoke.confirm",
+                                  "Revoke link"
+                                )}
+                                fontSize="xl"
                                 colorPalette="red"
+                                variant="outline"
                                 onClick={() => setRevoking(link)}
                               >
-                                {t("share.dialog.list.revoke", "Revoke")}
-                              </Button>
+                                <HiOutlineTrash />
+                              </IconButton>
                             </Table.Cell>
                           </Table.Row>
                         ))}
@@ -396,6 +409,8 @@ export const ShareLinksDialog = ({
           "share.dialog.revoke.message",
           "The link stops working at once. Anyone who is editing through it loses their session."
         )}
+        yesLabel={t("share.dialog.revoke.confirm", "Revoke link")}
+        destructive
         onNo={() => setRevoking(null)}
         onYes={() => void revoke()}
       />

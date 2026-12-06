@@ -147,18 +147,13 @@ test.describe("Tours edit @tours", () => {
     await openTourForEdit(page, "Ungespeicherte Tour", t.tour.id);
     await titleDe(page).fill("Ungespeicherte Tour geändert");
 
-    const dialogs: { type: string; message: string }[] = [];
-    page.once("dialog", async (d) => {
-      dialogs.push({ type: d.type(), message: d.message() });
-      await d.dismiss();
-    });
     await sidebarLink(page, "Events").click();
-
-    await expect.poll(() => dialogs.length).toBe(1);
-    expect(dialogs[0]).toEqual({
-      type: "confirm",
-      message: "It looks like you've unsaved changes. Leave without saving?",
-    });
+    const leave = page.getByRole("alertdialog", { name: "Unsaved changes" });
+    await expect(leave).toContainText(
+      "It looks like you've unsaved changes. Leave without saving?"
+    );
+    await leave.getByRole("button", { name: "Cancel" }).click();
+    await expect(leave).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/tours/update/${t.tour.id}/?$`));
     await expect(titleDe(page)).toHaveValue("Ungespeicherte Tour geändert");
   });

@@ -205,8 +205,8 @@ describe("Events Update: location autocomplete", () => {
 });
 
 describe("Events Update: unsaved-changes guard", () => {
-  // FormNavigationBlock guards in-app navigation with react-router's `useBlocker` (answered with
-  // the browser's `window.confirm`) and arms the browser's leave-page confirmation
+  // FormNavigationBlock guards in-app navigation with react-router's `useBlocker` (answered in the
+  // app's own dialog) and arms the browser's leave-page confirmation
   // (window.onbeforeunload) from the same `shouldBlock` flag; these tests observe the armed
   // handler. The in-app dialog is covered by e2e P10 (WP7).
   const guardArmed = () => typeof window.onbeforeunload === "function";

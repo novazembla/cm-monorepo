@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 
+import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
+
 export const FormNavigationBlock = ({
   shouldBlock,
 }: {
@@ -25,21 +27,22 @@ export const FormNavigationBlock = ({
     };
   }, [shouldBlock, message]);
 
-  // An in-app navigation away from a dirty form asks the same question with the
-  // browser's confirm dialog: leaving proceeds, staying keeps the form as it is.
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    if (window.confirm(message)) {
-      setTimeout(blocker.proceed, 0);
-    } else {
-      blocker.reset();
-    }
-  }, [blocker, message]);
-
   // The form became clean while a navigation was waiting: let it go.
   useEffect(() => {
     if (blocker.state === "blocked" && !shouldBlock) blocker.reset();
   }, [blocker, shouldBlock]);
 
-  return null;
+  // An in-app navigation away from a dirty form asks in the app's own dialog: leaving proceeds,
+  // staying keeps the form as it is. Reload and closing the tab keep the browser's own question.
+  return (
+    <ConfirmDialog
+      isOpen={blocker.state === "blocked"}
+      title={t("module.previewunsaved.title", "Unsaved changes")}
+      message={message}
+      yesLabel={t("form.leavewithoutsaving", "Leave without saving")}
+      destructive
+      onNo={() => blocker.state === "blocked" && blocker.reset()}
+      onYes={() => blocker.state === "blocked" && blocker.proceed()}
+    />
+  );
 };

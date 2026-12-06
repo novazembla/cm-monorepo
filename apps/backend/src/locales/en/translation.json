@@ -170,6 +170,7 @@
     "info": {
       "pleasesafedraft": "Please save a draft to unlock further functionality"
     },
+    "leavewithoutsaving": "Leave without saving",
     "unsavedchanges": "It looks like you've unsaved changes. Leave without saving?"
   },
   "forms": {
@@ -1150,7 +1151,6 @@
         "never": "Never",
         "none": "No open links",
         "note": "Note",
-        "revoke": "Revoke",
         "title": "Open links"
       },
       "note": {
@@ -1158,6 +1158,7 @@
         "label": "Note (optional)"
       },
       "revoke": {
+        "confirm": "Revoke link",
         "message": "The link stops working at once. Anyone who is editing through it loses their session.",
         "title": "Revoke this link?"
       },

@@ -267,18 +267,13 @@ test.describe("Events create and edit @events", () => {
       .getByRole("textbox", { name: "Title (de)" })
       .fill("Ungespeichert geändert");
 
-    const dialogs: { type: string; message: string }[] = [];
-    page.once("dialog", async (d) => {
-      dialogs.push({ type: d.type(), message: d.message() });
-      await d.dismiss();
-    });
     await sidebarLink(page, "Locations").click();
-
-    await expect.poll(() => dialogs.length).toBe(1);
-    expect(dialogs[0]).toEqual({
-      type: "confirm",
-      message: "It looks like you've unsaved changes. Leave without saving?",
-    });
+    const leave = page.getByRole("alertdialog", { name: "Unsaved changes" });
+    await expect(leave).toContainText(
+      "It looks like you've unsaved changes. Leave without saving?"
+    );
+    await leave.getByRole("button", { name: "Cancel" }).click();
+    await expect(leave).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/events/update/${ev.id}$`));
     await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue(
       "Ungespeichert geändert"

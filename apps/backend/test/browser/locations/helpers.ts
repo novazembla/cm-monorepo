@@ -28,7 +28,7 @@ export { savedToasts, savedToastsAddedSince } from "../events/fixtures";
 /**
  * FormNavigationBlock arms the browser's leave-page confirmation (window.onbeforeunload) from
  * the same `shouldBlock` flag as the in-app leave guard (react-router's `useBlocker`, answered
- * with the browser's `window.confirm`). The tests observe the armed handler.
+ * in the app's own dialog). The tests observe the armed handler.
  */
 export const leaveGuardArmed = () =>
   typeof window.onbeforeunload === "function";

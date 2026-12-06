@@ -95,7 +95,9 @@ describe("Event date row: the date field from the keyboard", () => {
     await userEvent.tab();
     await expect.element(dateInput()).toHaveValue("05.05.30");
     await userEvent.click(dateInput());
-    await expect.element(page.getByText("Mai", { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByText("Mai 2030", { exact: true }))
+      .toBeVisible();
     await expect.element(page.getByText(/^Mo\.?$/)).toBeVisible();
     await expect
       .element(dayButton("Ausgewähltes Datum: Sonntag, 5. Mai 2030"))

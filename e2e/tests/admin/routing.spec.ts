@@ -14,7 +14,7 @@
  * A full page load right after the login can lose the session (refresh-token race), so the journeys that start with
  * `page.goto` of a private path log in with `loginWithSession`.
  */
-import type { Dialog, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginAs, loginWithSession } from "../../support/auth";
@@ -233,26 +233,21 @@ test.describe("Admin routing @admin", () => {
     await expect(titleDe(page)).toHaveValue("Listevent 12");
     await titleDe(page).fill("Listevent 12 geaendert");
 
-    const seen: Dialog[] = [];
-    page.once("dialog", (d) => {
-      seen.push(d);
-      void d.dismiss();
-    });
+    const leave = page.getByRole("alertdialog", { name: "Unsaved changes" });
     await sidebarLink(page, "Locations").click();
-    await expect.poll(() => seen.length).toBe(1);
-    expect(seen[0].type()).toBe("confirm");
-    expect(seen[0].message()).toBe(
+    await expect(leave).toContainText(
       "It looks like you've unsaved changes. Leave without saving?"
     );
+    await leave.getByRole("button", { name: "Cancel" }).click();
+    await expect(leave).toBeHidden();
 
     // the guard must still be armed after the first dismissal: a second click asks again
-    page.once("dialog", (d) => {
-      seen.push(d);
-      void d.dismiss();
-    });
     await sidebarLink(page, "Locations").click();
-    await expect.poll(() => seen.length).toBe(2);
-    expect(seen[1].message()).toBe(seen[0].message());
+    await expect(leave).toContainText(
+      "It looks like you've unsaved changes. Leave without saving?"
+    );
+    await leave.getByRole("button", { name: "Cancel" }).click();
+    await expect(leave).toBeHidden();
 
     await expect(page).toHaveURL(new RegExp(`/events/update/${event.id}$`));
     await expect(titleDe(page)).toHaveValue("Listevent 12 geaendert");
@@ -273,13 +268,11 @@ test.describe("Admin routing @admin", () => {
     await expect(titleDe(page)).toHaveValue("Listevent 12");
     await titleDe(page).fill("Listevent 12 geaendert");
 
-    const seen: Dialog[] = [];
-    page.once("dialog", (d) => {
-      seen.push(d);
-      void d.accept();
-    });
     await sidebarLink(page, "Locations").click();
-    await expect.poll(() => seen.length).toBe(1);
+    await page
+      .getByRole("alertdialog", { name: "Unsaved changes" })
+      .getByRole("button", { name: "Leave without saving" })
+      .click();
 
     await expect(page).toHaveURL(/\/locations$/);
     await expect(page.getByText(/^Total count: \d+$/)).toBeVisible();
@@ -301,21 +294,26 @@ test.describe("Admin routing @admin", () => {
     await expect(titleDe(page)).toHaveValue("Listevent 12");
     await titleDe(page).fill("Listevent 12 geaendert");
 
-    const seen: Dialog[] = [];
-    page.once("dialog", (d) => {
-      seen.push(d);
+    // the question is the app's own dialog: the browser shows no dialog of its own
+    let nativeDialogs = 0;
+    page.on("dialog", (d) => {
+      nativeDialogs += 1;
       void d.dismiss();
     });
+    const leave = page.getByRole("alertdialog", { name: "Unsaved changes" });
     await page.goBack();
-    await expect.poll(() => seen.length).toBe(1);
-    expect(seen[0].type()).toBe("confirm");
-    expect(seen[0].message()).toBe(
+    await expect(leave).toContainText(
       "It looks like you've unsaved changes. Leave without saving?"
     );
+    await leave.getByRole("button", { name: "Cancel" }).click();
+    await expect(leave).toBeHidden();
+    // it asked once: after Cancel the question does not come back
+    await expect(page).toHaveURL(new RegExp(`/events/update/${event.id}$`));
+    await expect(leave).toBeHidden();
+    expect(nativeDialogs).toBe(0);
 
     await expect(page).toHaveURL(new RegExp(`/events/update/${event.id}$`));
     await expect(titleDe(page)).toHaveValue("Listevent 12 geaendert");
-    expect(seen).toHaveLength(1);
     expect(network.blocked).toEqual([]);
   });
 
@@ -333,13 +331,11 @@ test.describe("Admin routing @admin", () => {
     await expect(titleDe(page)).toHaveValue("Listevent 12");
     await titleDe(page).fill("Listevent 12 geaendert");
 
-    const seen: Dialog[] = [];
-    page.once("dialog", (d) => {
-      seen.push(d);
-      void d.accept();
-    });
     await page.goBack();
-    await expect.poll(() => seen.length).toBe(1);
+    await page
+      .getByRole("alertdialog", { name: "Unsaved changes" })
+      .getByRole("button", { name: "Leave without saving" })
+      .click();
 
     await expect(page).toHaveURL(/\/events$/);
     await expect(totalCount(page, 35)).toBeVisible();

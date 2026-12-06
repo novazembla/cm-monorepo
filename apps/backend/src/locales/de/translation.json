@@ -170,6 +170,7 @@
     "info": {
       "pleasesafedraft": "Bitte speichern Sie einen Entwurf um weitere Funktionen freizuschalten"
     },
+    "leavewithoutsaving": "Ohne Speichern verlassen",
     "unsavedchanges": "Offenbar haben Sie Änderungen nicht gespeichert. Verlassen ohne zu speichern?"
   },
   "forms": {
@@ -1150,7 +1151,6 @@
         "never": "Nie",
         "none": "Keine offenen Links",
         "note": "Notiz",
-        "revoke": "Widerrufen",
         "title": "Offene Links"
       },
       "note": {
@@ -1158,6 +1158,7 @@
         "label": "Notiz (optional)"
       },
       "revoke": {
+        "confirm": "Link widerrufen",
         "message": "Der Link funktioniert sofort nicht mehr. Wer gerade darüber bearbeitet, verliert die Sitzung.",
         "title": "Diesen Link widerrufen?"
       },

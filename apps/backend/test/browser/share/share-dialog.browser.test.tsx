@@ -3,7 +3,7 @@
  * the notice that the last change came through an edit link.
  */
 import { describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { EventsUpdate } from "~/modules/Events/Update";
 import { LocationsUpdate } from "~/modules/Locations/Update";
@@ -82,7 +82,30 @@ const renderLocation = (
 
 const shareButton = () => page.getByRole("button", { name: "Share" });
 const dialog = () => page.getByRole("dialog", { name: "Edit link" });
-const dateField = () => dialog().getByLabelText("Valid until");
+const dateField = () =>
+  dialog().getByRole("textbox", { name: "Valid until", exact: true });
+
+// the field shows dd/MM/yy in English
+const shownDay = (d: Date) =>
+  [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100]
+    .map((n) => String(n).padStart(2, "0"))
+    .join("/");
+const shownOfValue = (value: string) => {
+  const [y, m, d] = value.split("-").map(Number);
+  return shownDay(new Date(y, m - 1, d));
+};
+const atNoon = (days: number) => {
+  const d = inDays(days);
+  d.setHours(12, 0, 0, 0);
+  return d;
+};
+// the calendar names a day button "Choose Friday, 3 May 2030", the selected one "Selected date. Friday, 3 May 2030"
+const dayButton = (d: Date) =>
+  page.getByRole("button", {
+    name: new RegExp(
+      `^(?:Choose |Selected date\\. ).*\\b${d.getDate()} ${d.toLocaleString("en-GB", { month: "long" })} ${d.getFullYear()}$`
+    ),
+  });
 
 const openDialog = async () => {
   await expect.element(shareButton()).toBeVisible();
@@ -96,7 +119,9 @@ describe("Edit link dialog", () => {
 
     await openDialog();
 
-    await expect.element(dateField()).toHaveValue(defaultExpiryDay());
+    await expect
+      .element(dateField())
+      .toHaveValue(shownOfValue(defaultExpiryDay()));
     await expect
       .element(dialog().getByRole("button", { name: "Create link" }))
       .toBeEnabled();
@@ -174,14 +199,11 @@ describe("Edit link dialog", () => {
     }
   });
 
-  it("sends the chosen date as the end of that day", async () => {
-    const r = renderLocation();
-    const day = dayValue(inDays(30));
-
-    await openDialog();
-    await dateField().fill(day);
+  const expectSentDay = async (
+    r: ReturnType<typeof renderLocation>,
+    day: string
+  ) => {
     await dialog().getByRole("button", { name: "Create link" }).click();
-
     await expect.poll(() => r.apollo.callsOf("shareLinkCreate").length).toBe(1);
     // the chosen day ends at its last millisecond, in the editor's time zone
     const sent = new Date(
@@ -194,29 +216,176 @@ describe("Edit link dialog", () => {
       sent.getSeconds(),
       sent.getMilliseconds(),
     ]).toEqual([23, 59, 59, 999]);
+  };
+
+  // a day next to the default one, in the month the calendar opens on
+  const neighbourOfDefault = () => {
+    const [y, m, d] = defaultExpiryDay().split("-").map(Number);
+    return new Date(y, m - 1, d > 1 ? d - 1 : d + 1);
+  };
+
+  it("sends the day picked in the calendar as the end of that day", async () => {
+    const r = renderLocation();
+    const picked = neighbourOfDefault();
+
+    await openDialog();
+    await dateField().click();
+    // the calendar shows above the dialog and can be clicked
+    await expect.element(dayButton(picked)).toBeVisible();
+    await dayButton(picked).click();
+
+    await expect.element(dateField()).toHaveValue(shownDay(picked));
+    await expect.element(dialog()).toBeVisible();
+    await expectSentDay(r, dayValue(picked));
   });
 
-  it("does not offer a date beyond 90 days", async () => {
+  it("sends the day typed into the field as the end of that day", async () => {
+    const r = renderLocation();
+    const typed = atNoon(30);
+
+    await openDialog();
+    await dateField().click();
+    await userEvent.fill(dateField(), shownDay(typed));
+    await userEvent.tab();
+
+    await expect.element(dateField()).toHaveValue(shownDay(typed));
+    await expectSentDay(r, dayValue(typed));
+  });
+
+  it("takes a day chosen from the keyboard in the calendar and keeps the dialog open", async () => {
+    const r = renderLocation();
+    const picked = neighbourOfDefault();
+    const [y, m, d] = defaultExpiryDay().split("-").map(Number);
+    const steps = picked.getDate() < d ? "{ArrowLeft}" : "{ArrowRight}";
+
+    await openDialog();
+    await dateField().click();
+    await expect.element(dayButton(new Date(y, m - 1, d))).toBeVisible();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.element(dayButton(new Date(y, m - 1, d))).toHaveFocus();
+    await userEvent.keyboard(`${steps}{Enter}`);
+
+    await expect.element(dateField()).toHaveValue(shownDay(picked));
+    await expect.element(dialog()).toBeVisible();
+    await expectSentDay(r, dayValue(picked));
+  });
+
+  it("keeps the calendar inside the screen when the dialog fills a small one", async () => {
+    await page.viewport(360, 640);
+    try {
+      renderLocation();
+      const [y, m, d] = defaultExpiryDay().split("-").map(Number);
+
+      await openDialog();
+      await dateField().click();
+      const day = dayButton(new Date(y, m - 1, d));
+      await expect.element(day).toBeVisible();
+
+      const content = (day.element() as HTMLElement).closest(
+        '[data-part="content"]'
+      ) as HTMLElement;
+      const box = content.getBoundingClientRect();
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+      expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+    } finally {
+      await page.viewport(1280, 900);
+    }
+  });
+
+  const monthHeading = (d: Date) =>
+    page.getByText(
+      d.toLocaleString("en-GB", { month: "long", year: "numeric" }),
+      { exact: true }
+    );
+
+  it("opens the calendar on the month and year of the shown day, and on the typed day's after it is typed", async () => {
+    renderLocation();
+    const [y, m, d] = defaultExpiryDay().split("-").map(Number);
+    const typed = atNoon(80);
+
+    await openDialog();
+    await dateField().click();
+    await expect.element(monthHeading(new Date(y, m - 1, d))).toBeVisible();
+
+    await userEvent.fill(dateField(), shownDay(typed));
+    await userEvent.tab();
+    await expect.element(dateField()).toHaveValue(shownDay(typed));
+    await dateField().click();
+    await expect.element(monthHeading(typed)).toBeVisible();
+  });
+
+  it("does not start on the calendar: the note has the focus when the dialog opens", async () => {
     renderLocation();
 
     await openDialog();
-    await dateField().fill(dayValue(inDays(120)));
 
     await expect
-      .element(
-        dialog().getByText("Please choose a date within the next 90 days.")
-      )
-      .toBeVisible();
+      .element(dialog().getByRole("textbox", { name: /Note/ }))
+      .toHaveFocus();
+    await expect
+      .element(page.getByRole("button", { name: /^Choose / }).first())
+      .not.toBeInTheDocument();
+  });
+
+  it("keeps the previous day when a day beyond 90 days is typed", async () => {
+    const r = renderLocation();
+
+    await openDialog();
+    await userEvent.fill(dateField(), shownDay(atNoon(120)));
+    await userEvent.tab();
+
+    await expect
+      .element(dateField())
+      .toHaveValue(shownOfValue(defaultExpiryDay()));
     await expect
       .element(dialog().getByRole("button", { name: "Create link" }))
-      .toBeDisabled();
+      .toBeEnabled();
+    await dialog().getByRole("button", { name: "Create link" }).click();
+    await expect.poll(() => r.apollo.callsOf("shareLinkCreate").length).toBe(1);
+    // nothing was changed, so the API's own default applies
+    expect(
+      r.apollo.lastCall("shareLinkCreate")?.variables.expiresAt
+    ).toBeUndefined();
+  });
+
+  it("keeps the previous day when a day in the past is typed", async () => {
+    renderLocation();
+
+    await openDialog();
+    await userEvent.fill(dateField(), shownDay(atNoon(-3)));
+    await userEvent.tab();
+
+    await expect
+      .element(dateField())
+      .toHaveValue(shownOfValue(defaultExpiryDay()));
+  });
+
+  it("does not let the calendar choose the day after the last one", async () => {
+    renderLocation();
+    const range = expiryDayRange();
+    const [y, m, d] = range.max.split("-").map(Number);
+    const last = new Date(y, m - 1, d);
+    const after = new Date(y, m - 1, d + 1);
+    const [dy, dm] = defaultExpiryDay().split("-").map(Number);
+    const months = (after.getFullYear() - dy) * 12 + after.getMonth() + 1 - dm;
+
+    await openDialog();
+    await dateField().click();
+    for (let i = 0; i < months; i++) {
+      await page.getByRole("button", { name: "Switch to next month" }).click();
+    }
+
+    await expect.element(dayButton(last)).toBeEnabled();
+    await expect.element(dayButton(after)).toBeDisabled();
   });
 
   it("starts the next link from the default date and an empty note", async () => {
     const r = renderLocation();
 
     await openDialog();
-    await dateField().fill(dayValue(inDays(30)));
+    await userEvent.fill(dateField(), shownDay(atNoon(30)));
+    await userEvent.tab();
     await dialog().getByRole("textbox", { name: /Note/ }).fill("First");
     await dialog().getByRole("button", { name: "Create link" }).click();
     await expect
@@ -225,7 +394,9 @@ describe("Edit link dialog", () => {
 
     await dialog().getByRole("button", { name: "Create another link" }).click();
 
-    await expect.element(dateField()).toHaveValue(defaultExpiryDay());
+    await expect
+      .element(dateField())
+      .toHaveValue(shownOfValue(defaultExpiryDay()));
     await expect
       .element(dialog().getByRole("textbox", { name: /Note/ }))
       .toHaveValue("");
@@ -263,7 +434,7 @@ describe("Edit link dialog", () => {
       .element(dialog().getByRole("cell", { name: "Never" }).first())
       .toBeVisible();
 
-    await dialog().getByRole("button", { name: "Revoke" }).first().click();
+    await dialog().getByRole("button", { name: "Revoke link" }).first().click();
     const confirm = page.getByRole("alertdialog", {
       name: "Revoke this link?",
     });
@@ -273,10 +444,10 @@ describe("Edit link dialog", () => {
     await confirm.getByRole("button", { name: "Cancel" }).click();
     expect(r.apollo.callsOf("shareLinkRevoke")).toHaveLength(0);
 
-    await dialog().getByRole("button", { name: "Revoke" }).first().click();
+    await dialog().getByRole("button", { name: "Revoke link" }).first().click();
     await page
       .getByRole("alertdialog", { name: "Revoke this link?" })
-      .getByRole("button", { name: "Yes" })
+      .getByRole("button", { name: "Revoke link" })
       .click();
 
     await expect.poll(() => r.apollo.callsOf("shareLinkRevoke").length).toBe(1);
@@ -308,6 +479,27 @@ describe("Edit link dialog", () => {
     expect(
       dialog().getByRole("textbox", { name: "Link" }).elements()
     ).toHaveLength(0);
+  });
+
+  it("puts the copy button in the end corner of the address field", async () => {
+    renderLocation();
+
+    await openDialog();
+    await dialog().getByRole("button", { name: "Create link" }).click();
+    const field = dialog().getByRole("textbox", { name: "Link" });
+    await expect.element(field).toHaveValue(URL_ONE);
+
+    const input = (field.element() as HTMLElement).getBoundingClientRect();
+    const button = (
+      dialog()
+        .getByRole("button", { name: "Copy link" })
+        .element() as HTMLElement
+    ).getBoundingClientRect();
+    // inside the field, at its end, and not taller than it
+    expect(button.right).toBeLessThanOrEqual(input.right);
+    expect(input.right - button.right).toBeLessThan(8);
+    expect(button.top).toBeGreaterThanOrEqual(input.top);
+    expect(button.bottom).toBeLessThanOrEqual(input.bottom);
   });
 
   it("shows the general error when the link cannot be made", async () => {
