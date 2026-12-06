@@ -6,7 +6,7 @@ Rules for that round: the frontend fixture (`packages/api/test/fixtures/frontend
 
 ## Open
 
-- Share access (owner, 2026-12-06, not scheduled; `plan-share-access.md`):
+- Share access (owner, 2026-12-06; open round `planning/share-access/`):
   - a sealed preview ticket from the API, posted to the website's `/api/preview`, replaces the preview secret in the admin app;
   - edit links for locations and events: new auth operation and link mutations.
   - Deploy together with the website.

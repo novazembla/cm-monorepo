@@ -1,0 +1,60 @@
+# Decisions: round `share-access`
+
+### D1 Owner decisions P1–P4 and S1–S19 (rule)
+- **What:** the owner decisions of 2026-12-06 on the sealed preview (P1–P4), edit links (S1–S17), the share session (S18, S19) and preview content for a link holder, first recorded in the backlog plan (removed when this round took it on; its full text is in git at commit cde95405).
+- **Who:** owner. **Undo:** a new owner decision.
+
+**Preview**
+- P1: The admin app holds no secret. The API seals a short-lived preview ticket with a symmetric key that only the API and the website server know. The admin app only carries the ticket. The website decrypts it.
+- P2: The admin app opens the preview by posting a small hidden form to `<frontend>/api/preview` in a new tab, not through a link. The ticket travels in the request body.
+- P3: The sealed preview is the first part of this round. The edit link's preview uses it.
+- P4: The old GET route with `secret` is dropped at the joint deploy. There is no transition period.
+
+**Edit links: who and what**
+- S1: The organiser edits in the admin app in a stripped-down share mode: only the edit form of the one record, Save and Preview. No menu, lists or other screens.
+- S2: A link is a random token. Only its hash is stored, in a new table, so a link can be listed, revoked and traced.
+- S3: The link holder is a new role that is not a contributor. It virtually owns the one record and may read and update it. It may not delete or create records, and may not touch any other record.
+- S4: Every save by the link holder sets the record to FORREVIEW. A published record goes offline until an editor publishes it again. The link holder never chooses a status.
+- S5: Share mode shows the fields a contributor would see on their own record, apart from the status and owner controls.
+- S6: Links exist for locations and events only.
+
+**Edit links: images**
+- S7: The link holder may upload, replace and edit the record's images, including images another user uploaded.
+- S8: An image the link holder uploads is owned by the editor or administrator who created the link.
+- S9: When the link holder removes an image from the record, the image is deleted, not only detached. An image that other records also use is only detached from the shared record.
+- S10: The link holder's rights over an image apply only while it is attached to the shared record.
+
+**Edit links: the link**
+- S11: Only editors and administrators create links.
+- S12: Default expiry 14 days. Links are created in a modal with a textarea showing the link, a copy button and a control to change the expiry. Changing the date generates a new URL.
+- S13: A record may have several active links.
+- S14: An existing link cannot be shown again; to send it again the editor makes a new one.
+- S15: A link ends when it expires, when it is revoked, or when its record is trashed or deleted. Publishing the record again does not end it.
+- S16: The editor copies the link into their own mail. The API sends no mail.
+- S17: Nobody is notified when a link holder saves. The record shows FORREVIEW in the lists, and the admin app shows that the last change came through a share link.
+
+**Edit links: the session**
+- S18: Opening the link exchanges the link token once for a short share access token and an `httpOnly` share refresh cookie. After that the app forgets the link token and renews through the cookie. Reload and new tabs work.
+- S19: A share session belongs to its link. Revoking the link, its expiry, or trash or delete of the record ends every session of that link at the next request or refresh. The share session never lives longer than its link.
+
+**Preview content for a link holder**
+- A link holder's preview shows the one shared record in any status except trashed or deleted, plus published content.
+
+### D2 No baseline run (round)
+- **What:** WP0 runs no baseline. The owner states (2026-12-06) that the last bug-fix round proved both repos green and that `feat/share-access` is at the `staging` commit. The first full gate is WP9's; the ledger baseline is the empty bug list.
+- **Alternatives:** the runbook's baseline run (about an hour of rig time).
+- **Who:** owner. **Undo:** run `verify:step` on the round's start commit.
+
+### D3 Ticket format (rule, orchestrator; contract between API and website)
+- **What:** `PREVIEW_KEY` is 32 bytes written as 64 hex characters, the same value in the API and the website server. A ticket is `v1.` + base64url of `iv (12 bytes) ‖ ciphertext ‖ tag (16 bytes)`, AES-256-GCM with associated data `cm-preview-ticket:v1`, over JSON `{ "token": <preview JWT>, "path": <site path>, "exp": <unix seconds> }`. Lifetime 120 s. The version prefix allows a later key rotation by a new version.
+- **Alternatives:** a JWE library (new dependency on both sides); signed but unencrypted ticket (the preview token would be readable in the form body).
+- **Who:** orchestrator (technical, within P1). **Undo:** a new version prefix.
+
+### D4 Who may ask for a preview ticket (rule, orchestrator; within P1)
+- **What:** `previewTicket` needs a valid access token of a contributor, editor or administrator (the roles whose preview shows more than published content), or later a share session (WP4). Role `user` is refused, although it holds `canPreview` through the role `preview`. The ticket's token is a fresh preview token with the caller's read permissions, as `authLogin` issues today.
+- **Alternatives:** gate on `canPreview` (lets role `user` in).
+- **Who:** orchestrator. **Undo:** change the guard.
+
+### D5 Shared test key (round)
+- **What:** the test value of `PREVIEW_KEY` is `7e577e577e577e577e577e577e577e577e577e577e577e577e577e577e577e57` in both repos (monorepo `packages/api/test/support/env.ts` and `e2e/serve-api.ts`; website `playwright.config.ts` and its test env). Neither repo reads the other's files.
+- **Who:** orchestrator. **Undo:** change both.
