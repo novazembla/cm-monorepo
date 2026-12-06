@@ -118,7 +118,8 @@ test.describe("Edit link screenshots @share @visual", () => {
       dialog(page).getByRole("cell", { name: "Museum office" })
     ).toBeVisible();
     await settle(page);
-    // the date, the address and the list's dates change with every run
+    // the date, the address and the list's dates change with every run; the column widths follow the
+    // dates, so the header row is masked too (SH-V1 shows the headers with fixed dates)
     await expect(dialog(page)).toHaveScreenshot(
       "shv2-share-dialog-created.png",
       {
@@ -128,6 +129,7 @@ test.describe("Edit link screenshots @share @visual", () => {
         mask: [
           dialog(page).getByLabel("Valid until"),
           address,
+          dialog(page).getByRole("row").nth(0),
           dialog(page).getByRole("row").nth(1),
         ],
       }
