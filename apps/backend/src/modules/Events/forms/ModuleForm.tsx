@@ -619,6 +619,8 @@ export const ModuleForm = ({
               </Table.ColumnHeader>
               <Table.ColumnHeader
                 pl="0"
+                w="1%"
+                whiteSpace="nowrap"
                 borderColor="gray.300"
                 fontSize="md"
                 color="gray.800"
@@ -630,6 +632,7 @@ export const ModuleForm = ({
               </Table.ColumnHeader>
               <Table.ColumnHeader
                 pl="0"
+                w="100%"
                 borderColor="gray.300"
                 fontSize="md"
                 color="gray.800"
