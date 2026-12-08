@@ -28,7 +28,15 @@ export const useEventCreateMutation = () => {
 
 export const useEventUpdateMutation = () => {
   const [mutation, mutationResults] = useMutation<
-    { eventUpdate: { id: number; status: number } },
+    {
+      eventUpdate: {
+        id: number;
+        status: number;
+        dates?:
+          | { id: number; date: string; begin: string; end: string }[]
+          | null;
+      };
+    },
     { id: number; data: Record<string, unknown> }
   >(eventUpdateMutationGQL, {
     // onCompleted: (data) => {},

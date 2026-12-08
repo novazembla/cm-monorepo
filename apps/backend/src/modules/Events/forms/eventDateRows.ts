@@ -56,6 +56,76 @@ export const atTime = (day: unknown, time: string) => {
   );
 };
 
+/** Minutes after midnight of the wall-clock time of `d`. */
+const minutesOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes();
+
+/**
+ * The night ends at 06:00: an End time before the Begin time and before this is the next night's, an End time
+ * before the Begin time and at or after this is before the begin.
+ */
+const NIGHT_ENDS_AT_MINUTES = 6 * 60;
+
+/** The End time (HH:MM) is earlier than the Begin time and too late in the day to be the next night's. */
+export const endIsBeforeBegin = (begin: Date, end: Date) => {
+  const endMinutes = minutesOfDay(end);
+  return (
+    endMinutes < minutesOfDay(begin) && endMinutes >= NIGHT_ENDS_AT_MINUTES
+  );
+};
+
+/** The End time (HH:MM) is earlier than the Begin time and still in the night: the end is on the next day. */
+export const endIsInNextNight = (begin: Date, end: Date) => {
+  const endMinutes = minutesOfDay(end);
+  return endMinutes < minutesOfDay(begin) && endMinutes < NIGHT_ENDS_AT_MINUTES;
+};
+
+/**
+ * The end of a row on the day its time belongs to: the row's day, or the next day when the End time is earlier
+ * than the Begin time and still in the night. Only the wall-clock time of `end` is used, never its day.
+ */
+export const endOnItsDay = (day: Date, begin: Date, end: Date) => {
+  const base = startOfDay(day);
+  return new Date(
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate() + (endIsInNextNight(begin, end) ? 1 : 0),
+    end.getHours(),
+    end.getMinutes(),
+    0
+  );
+};
+
+/** `row` with its end on the day its End time belongs to; a row without usable begin or end stays as it is. */
+export const withEndOnItsDay = <
+  T extends { date?: unknown; begin?: unknown; end?: unknown },
+>(
+  row: T
+): T => {
+  if (!isValidDate(row.begin) || !isValidDate(row.end)) return row;
+  return {
+    ...row,
+    end: endOnItsDay(
+      isValidDate(row.date) ? row.date : row.begin,
+      row.begin,
+      row.end
+    ),
+  };
+};
+
+/** The rows of the form as they are sent: every end on the day its End time belongs to. */
+export const withEndsOnTheirDays = (rows: unknown) =>
+  Array.isArray(rows) ? rows.map(withEndOnItsDay) : rows;
+
+/** The date as dd.MM.yyyy (German) or dd/MM/yyyy, the order of the row's date field with a four-digit year. */
+export const formatDayForNote = (d: Date, language: string) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return [
+    pad(d.getDate()),
+    pad(d.getMonth() + 1),
+    String(d.getFullYear()),
+  ].join(language.startsWith("de") ? "." : "/");
+};
+
 /** A new row: today, 10:00 to 18:00. */
 export const newDateRow = (now: Date = new Date()) => ({
   date: startOfDay(now),

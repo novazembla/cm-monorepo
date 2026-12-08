@@ -7,11 +7,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   atTime,
   cloneDateRowToNextDay,
+  endIsBeforeBegin,
+  endIsInNextNight,
+  endOnItsDay,
+  formatDayForNote,
   isValidDate,
   moveByDayDifference,
   newDateRow,
   nextDay,
   startOfDay,
+  withEndOnItsDay,
+  withEndsOnTheirDays,
 } from "~/modules/Events/forms/eventDateRows";
 
 /** The timestamp as Berlin wall time "YYYY-MM-DD HH:MM". */
@@ -134,5 +140,84 @@ describe("event date row helpers", () => {
     expect(berlin(clone.begin).endsWith("10:00")).toBe(true);
     expect(berlin(clone.end).endsWith("18:00")).toBe(true);
     expect(berlin(clone.date).endsWith("00:00")).toBe(true);
+  });
+
+  describe("the End time decides the day of the end", () => {
+    // 2030-05-01, begin 22:00 / 16:00 / 00:30, Berlin wall time
+    const at = (time: string, day = 1) => {
+      const [h, m] = time.split(":").map(Number);
+      return new Date(2030, 4, day, h, m);
+    };
+
+    it.each([
+      // begin, end, before begin, in the next night
+      ["22:00", "01:30", false, true],
+      ["22:00", "05:59", false, true],
+      ["22:00", "06:00", true, false],
+      ["16:00", "13:30", true, false],
+      ["16:00", "16:00", false, false],
+      ["16:00", "23:00", false, false],
+      ["00:30", "00:10", false, true],
+    ] as const)(
+      "begin %s, end %s: before the begin %s, next night %s",
+      (begin, end, before, night) => {
+        expect(endIsBeforeBegin(at(begin), at(end))).toBe(before);
+        expect(endIsInNextNight(at(begin), at(end))).toBe(night);
+      }
+    );
+
+    it("endOnItsDay uses the time of the end only: the row's day, or the day after in the night", () => {
+      const day = at("00:00");
+      // a stored end on another day does not matter
+      expect(berlin(endOnItsDay(day, at("22:00"), at("14:00", 9)))).toBe(
+        "2030-05-01 14:00"
+      );
+      expect(berlin(endOnItsDay(day, at("22:00"), at("01:30", 1)))).toBe(
+        "2030-05-02 01:30"
+      );
+      expect(berlin(endOnItsDay(day, at("10:00"), at("10:00", 2)))).toBe(
+        "2030-05-01 10:00"
+      );
+      // a refused end stays on the row's day
+      expect(berlin(endOnItsDay(day, at("16:00"), at("13:30", 2)))).toBe(
+        "2030-05-01 13:30"
+      );
+    });
+
+    it("endOnItsDay follows the wall-clock day across a clock change", () => {
+      // Saturday 2030-03-30 23:00 to 01:30 on the day the clocks go forward at 02:00
+      const day = new Date(2030, 2, 30);
+      const end = endOnItsDay(
+        day,
+        new Date(2030, 2, 30, 23, 0),
+        new Date(2030, 2, 30, 1, 30)
+      );
+      expect(berlin(end)).toBe("2030-03-31 01:30");
+    });
+
+    it("withEndOnItsDay changes only the end, and leaves a row without usable times alone", () => {
+      const row = {
+        id: 4,
+        date: startOfDay(at("00:00")),
+        begin: at("19:30"),
+        end: at("00:00"),
+      };
+      const fixed = withEndOnItsDay(row);
+      expect(berlin(fixed.end)).toBe("2030-05-02 00:00");
+      expect(fixed.id).toBe(4);
+      expect(berlin(row.end)).toBe("2030-05-01 00:00");
+      const partial = { date: row.date, begin: undefined, end: row.end };
+      expect(withEndOnItsDay(partial)).toBe(partial);
+      expect(withEndsOnTheirDays(undefined)).toBeUndefined();
+      expect(
+        berlin((withEndsOnTheirDays([row]) as (typeof row)[])[0].end)
+      ).toBe("2030-05-02 00:00");
+    });
+
+    it("formatDayForNote writes four-digit years in the order of the date field", () => {
+      const d = new Date(2026, 11, 10);
+      expect(formatDayForNote(d, "de")).toBe("10.12.2026");
+      expect(formatDayForNote(d, "en")).toBe("10/12/2026");
+    });
   });
 });

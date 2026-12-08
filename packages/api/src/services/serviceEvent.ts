@@ -1,4 +1,4 @@
-import type { Event, Prisma } from "../generated/prisma/client.js";
+import type { Event, EventDate, Prisma } from "../generated/prisma/client.js";
 import {
   daoEvent,
   daoEventAssertPlace,
@@ -95,7 +95,7 @@ export const eventUpdate = async (
   ability: AppAbility,
   id: number,
   data: EventInput
-): Promise<Event> => {
+): Promise<Event & { dates: EventDate[] }> => {
   const currentEventDates = await daoEventGetDatesById(ability, id);
 
   // `null` means "not given", as it does when an event is created
@@ -182,7 +182,8 @@ export const eventUpdate = async (
     }
   );
 
-  return event;
+  // the answer carries the saved dates, so a form can hold their ids
+  return { ...event, dates: await daoEventGetDatesById(ability, id) };
 };
 
 const ids = (rows: number[]) => rows.map((id) => ({ id }));

@@ -18,6 +18,7 @@ import {
   requiredNumber,
   slugRule,
 } from "~/validation/rules";
+import { endIsBeforeBegin } from "./eventDateRows";
 
 /** The event form shows the German fields only, so the hero image rule applies to German. */
 export const EVENT_FORM_LANGUAGES = ["de"];
@@ -99,7 +100,9 @@ export const ModuleEventCreateSchema = object().shape({
           if (!(end instanceof Date) || !(begin instanceof Date)) return true;
           if (Number.isNaN(end.getTime()) || Number.isNaN(begin.getTime()))
             return true;
-          return end.getTime() >= begin.getTime();
+          // the form shows the End time only: an end earlier in the day than the begin is before it,
+          // unless it is in the night after the begin, whatever day the stored end carries
+          return !endIsBeforeBegin(begin, end);
         }
       ),
     })

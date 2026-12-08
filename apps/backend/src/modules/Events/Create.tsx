@@ -17,7 +17,7 @@ import {
 } from "~/components/forms";
 
 import { ModuleEventCreateSchema } from "./forms";
-import { newDateRow } from "./forms/eventDateRows";
+import { newDateRow, withEndsOnTheirDays } from "./forms/eventDateRows";
 import { useEventCreateMutation } from "./hooks";
 import {
   useAuthentication,
@@ -168,7 +168,7 @@ export const EventsCreate = () => {
               }
             : {}),
           dates: {
-            create: newData.dates,
+            create: withEndsOnTheirDays(newData.dates),
           },
           address: newData?.address ?? "",
           organiser: newData?.organiser ?? "",

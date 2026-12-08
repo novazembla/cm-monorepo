@@ -6,6 +6,7 @@ import {
   Input,
   Heading,
   Table,
+  Text,
   HStack,
   VisuallyHidden,
   Flex,
@@ -60,6 +61,8 @@ import {
   atTime,
   startOfDay,
   cloneDateRowToNextDay,
+  endOnItsDay,
+  formatDayForNote,
   isValidDate,
   moveByDayDifference,
   newDateRow,
@@ -148,21 +151,21 @@ export const ModuleForm = ({
 }) => {
   const ability = useAbility();
 
-  const { t } = useTranslation();
+  const { t, i18n: i18nHook } = useTranslation();
 
   let updateActions: ReactNode;
   const event = data?.event;
 
   const {
-    formState: { errors },
+    formState: { errors, isSubmitted },
     register,
     control,
     getValues,
     setValue,
+    trigger,
     watch,
   } = useFormContext();
 
-  console.log(errors);
   const { fields, remove, insert, append } = useFieldArray({
     control,
     name: "dates",
@@ -657,8 +660,18 @@ export const ModuleForm = ({
           <tbody>
             {fields.map((f, index) => {
               const field = f as DateRowValues;
-              const endError = (errors as DateFieldErrors)?.dates?.[index]?.end
-                ?.message;
+              // adding a row validates the whole list, so messages wait for a save
+              const endError = isSubmitted
+                ? (errors as DateFieldErrors)?.dates?.[index]?.end?.message
+                : undefined;
+              const rowDate = watch(`dates[${index}].date`);
+              const rowEnd = watch(`dates[${index}].end`);
+              const nextDayDate =
+                isValidDate(rowDate) &&
+                isValidDate(rowEnd) &&
+                startOfDay(rowEnd).getTime() > startOfDay(rowDate).getTime()
+                  ? startOfDay(rowEnd)
+                  : undefined;
               return (
                 <tr key={f.fieldId}>
                   <Table.Cell pl="0" borderColor="gray.300">
@@ -680,18 +693,36 @@ export const ModuleForm = ({
                                 ? date
                                 : getValues(`dates[${index}].begin`);
                               onChange(startOfDay(day));
+                              const moved: Partial<
+                                Record<"begin" | "end", Date>
+                              > = {};
                               for (const key of ["begin", "end"] as const) {
-                                const path = `dates[${index}].${key}` as const;
-                                const current = getValues(path);
+                                const current = getValues(
+                                  `dates[${index}].${key}`
+                                );
                                 if (isValidDate(current) && isValidDate(from))
-                                  setValue(
-                                    path,
-                                    moveByDayDifference(current, from, day),
-                                    {
-                                      shouldDirty: true,
-                                    }
+                                  moved[key] = moveByDayDifference(
+                                    current,
+                                    from,
+                                    day
                                   );
                               }
+                              if (moved.begin)
+                                setValue(`dates[${index}].begin`, moved.begin, {
+                                  shouldDirty: true,
+                                });
+                              if (moved.end)
+                                // the day of the end follows its time, so the end is placed again on the new day
+                                setValue(
+                                  `dates[${index}].end`,
+                                  moved.begin
+                                    ? endOnItsDay(day, moved.begin, moved.end)
+                                    : moved.end,
+                                  { shouldDirty: true }
+                                );
+                              // a message on this row follows the corrected values
+                              if (isSubmitted)
+                                void trigger(`dates[${index}].end`);
                             }}
                             label={t(
                               "module.events.forms.event.field.date.placeholder",
@@ -725,14 +756,26 @@ export const ModuleForm = ({
                           return (
                             <TimeField
                               onChange={(_event, time) => {
-                                onChange(
-                                  atTime(
-                                    getValues(`dates[${index}].date`),
-                                    time
-                                  )
-                                );
+                                const day = getValues(`dates[${index}].date`);
+                                const begin = atTime(day, time);
+                                onChange(begin);
+                                // the End time stays, its day follows the new Begin time
+                                const end = getValues(`dates[${index}].end`);
+                                if (isValidDate(end))
+                                  setValue(
+                                    `dates[${index}].end`,
+                                    endOnItsDay(
+                                      isValidDate(day) ? day : begin,
+                                      begin,
+                                      end
+                                    ),
+                                    { shouldDirty: true }
+                                  );
+                                // a message on this row follows the corrected values
+                                if (isSubmitted)
+                                  void trigger(`dates[${index}].end`);
                               }}
-                              input={<Input id={`dates${index}begin`} />}
+                              input={<Input id={`dates${index}begin`} w="20" />}
                               value={time}
                             />
                           );
@@ -741,54 +784,85 @@ export const ModuleForm = ({
                     </label>
                   </Table.Cell>
                   <Table.Cell pl="0" borderColor="gray.300">
-                    <label htmlFor={`dates${index}end`}>
-                      <VisuallyHidden>
-                        {t("module.events.forms.event.field.end.label", "End")}
-                      </VisuallyHidden>
-                      <Controller
-                        control={control}
-                        name={`dates[${index}].end`}
-                        defaultValue={
-                          isValidDate(field.end)
-                            ? field.end
-                            : new Date(new Date().setHours(18, 0, 0))
-                        }
-                        render={({
-                          field: { onChange, value /* , onBlur, name, ref */ },
-                        }) => {
-                          const time = parseDateToTime(value, "18:00");
-                          return (
-                            <TimeField
-                              onChange={(_event, time) => {
-                                // an overnight end keeps its own day; a stored end that is no date
-                                // (the field then shows its default value) is built on the row's day
-                                const stored = getValues(`dates[${index}].end`);
-                                onChange(
-                                  atTime(
-                                    isValidDate(stored)
-                                      ? stored
-                                      : getValues(`dates[${index}].date`),
-                                    time
-                                  )
-                                );
-                              }}
-                              input={
-                                <Input
-                                  id={`dates${index}end`}
-                                  aria-invalid={endError ? true : undefined}
-                                  aria-describedby={
-                                    endError
-                                      ? `dates${index}end-error`
-                                      : undefined
-                                  }
-                                />
-                              }
-                              value={time}
-                            />
-                          );
-                        }}
-                      />
-                    </label>
+                    <Flex alignItems="center" gap="2">
+                      <label htmlFor={`dates${index}end`}>
+                        <VisuallyHidden>
+                          {t(
+                            "module.events.forms.event.field.end.label",
+                            "End"
+                          )}
+                        </VisuallyHidden>
+                        <Controller
+                          control={control}
+                          name={`dates[${index}].end`}
+                          defaultValue={
+                            isValidDate(field.end)
+                              ? field.end
+                              : new Date(new Date().setHours(18, 0, 0))
+                          }
+                          render={({
+                            field: {
+                              onChange,
+                              value /* , onBlur, name, ref */,
+                            },
+                          }) => {
+                            const time = parseDateToTime(value, "18:00");
+                            const describedBy = [
+                              nextDayDate ? `dates${index}end-note` : "",
+                              endError ? `dates${index}end-error` : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" ");
+                            return (
+                              <TimeField
+                                onChange={(_event, time) => {
+                                  // the End time decides the day of the end: the row's day, or the next day
+                                  // when it is earlier than the Begin in the night; a stored end that is no
+                                  // date (the field then shows its default value) is built on the row's day
+                                  const day = getValues(`dates[${index}].date`);
+                                  const begin = getValues(
+                                    `dates[${index}].begin`
+                                  );
+                                  const typed = atTime(day, time);
+                                  onChange(
+                                    isValidDate(begin)
+                                      ? endOnItsDay(
+                                          isValidDate(day) ? day : begin,
+                                          begin,
+                                          typed
+                                        )
+                                      : typed
+                                  );
+                                }}
+                                input={
+                                  <Input
+                                    id={`dates${index}end`}
+                                    w="20"
+                                    aria-invalid={endError ? true : undefined}
+                                    aria-describedby={describedBy || undefined}
+                                  />
+                                }
+                                value={time}
+                              />
+                            );
+                          }}
+                        />
+                      </label>
+                      {nextDayDate && (
+                        <Text id={`dates${index}end-note`} whiteSpace="nowrap">
+                          {t(
+                            "module.events.forms.event.field.end.nextDay",
+                            "(on {{date}})",
+                            {
+                              date: formatDayForNote(
+                                nextDayDate,
+                                i18nHook.language
+                              ),
+                            }
+                          )}
+                        </Text>
+                      )}
+                    </Flex>
                     {endError && (
                       <Field.Root
                         invalid

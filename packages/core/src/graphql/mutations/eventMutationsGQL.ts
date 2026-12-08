@@ -26,6 +26,12 @@ export const eventUpdateMutationGQL = gql`
       status
       description
       socialMedia
+      dates {
+        id
+        date
+        begin
+        end
+      }
     }
   }
 `;

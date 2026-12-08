@@ -53,7 +53,7 @@ Runbook: `docs/runbook.md`
   4. **Clone:** a cloned row shows no validation messages, and the clone does not bring up messages on other rows (defaults); a save still refuses an invalid row.
   5. The leftover `console.log(errors)` in `ModuleForm` goes.
   6. Rule text in `docs/rules/admin-app.md` (date rows) in the same commit.
-- **Owns:** the files above, `apps/backend/test/unit/events/date-rows.test.ts`, `apps/backend/test/browser/events/dates.browser.test.tsx`, `apps/backend/test/browser/admin/event-dates.browser.test.tsx`, `apps/backend/test/browser/events-dates/day-change.browser.test.tsx`, `e2e/tests/events/edit.spec.ts` only if a selector must follow
+- **Owns:** the files above, `apps/backend/test/unit/events/date-rows.test.ts`, `apps/backend/test/browser/events/dates.browser.test.tsx`, `apps/backend/test/browser/admin/event-dates.browser.test.tsx`, `apps/backend/test/browser/events-dates/day-change.browser.test.tsx`, `e2e/tests/events/edit.spec.ts` only if a selector must follow; amended 2026-12-08 after review: the `eventUpdate` selection in `packages/core/src/graphql/mutations/eventMutationsGQL.ts` (returns the saved dates, so a second save does not add a new row again) and one case in the event update integration test; the V3 visual seed gets an overnight row
 - **Closes:** none; a bug found and fixed here is red-first, no ID (runbook §8)
 - **Keeps:** accessible names "Begin", "End", "Clone current line"; values sent to the API; the "end before begin is refused" test
 - **Test changes expected:** with Q1 (b) the test "editing only the End time of an overnight row keeps the end on the following day" is rewritten to the new rule (rule decision D2)

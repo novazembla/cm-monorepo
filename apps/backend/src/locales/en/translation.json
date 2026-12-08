@@ -400,7 +400,8 @@
               "removedate": "Remove"
             },
             "end": {
-              "label": "End"
+              "label": "End",
+              "nextDay": "(on {{date}})"
             },
             "label": {
               "description": "Description",

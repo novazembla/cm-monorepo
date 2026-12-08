@@ -130,6 +130,38 @@ describe("eventUpdate: fields and relations", () => {
     expect(fresh[0].id).toBeGreaterThan(expectFound(drop.id, "drop.id"));
   });
 
+  it("eventUpdate answers the saved dates with their ids, a new row included", async () => {
+    const api = await startTestApi();
+    const ev = await getFactories().event({ dates: [{ day: "2030-05-01" }] });
+    const editor = await api.loginAs("editor");
+    const form = await formStateOf(ev.id);
+    const [kept] = expectFound(form.dates, "form.dates");
+    const added = dateRow(berlin, "2030-05-20", "11:00", "13:00");
+
+    const res = await api.gql<{
+      eventUpdate: { dates: { id: number; begin: string; end: string }[] };
+    }>(
+      eventUpdateMutationGQL,
+      { id: ev.id, data: updatePayload({ ...form, dates: [kept, added] }) },
+      { as: editor }
+    );
+    expect(res.errors).toBeUndefined();
+
+    const stored = await testDb().eventDate.findMany({
+      where: { eventId: ev.id },
+      orderBy: { begin: "asc" },
+    });
+    expect(stored).toHaveLength(2);
+    const answered = [...(res.data?.eventUpdate.dates ?? [])].sort((a, b) =>
+      a.begin.localeCompare(b.begin)
+    );
+    expect(answered.map((d) => d.id)).toEqual(stored.map((d) => d.id));
+    expect(answered[1]).toMatchObject({
+      begin: added.begin,
+      end: added.end,
+    });
+  });
+
   it("E23 eventUpdate without `dates` deletes all dates (intended for now, Q17)", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ dates: 3 });

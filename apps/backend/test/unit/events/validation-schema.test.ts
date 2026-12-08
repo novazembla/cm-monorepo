@@ -289,6 +289,37 @@ describe("Events validation schema: the date rows", () => {
       );
     });
 
+    it(`${name}: the End time decides, whatever day the stored end carries`, async () => {
+      // 15:00 and an end of 14:00 on the next day: the form shows 14:00, which is before the begin
+      expect(
+        await atEnd(
+          getSchema(),
+          rowOf(
+            new Date("2027-02-06T14:00:00Z"),
+            new Date("2027-02-07T13:00:00Z")
+          )
+        )
+      ).toEqual(END_BEFORE_BEGIN);
+      // 22:00 to 01:30 is the next night, whether stored on the row's day or the next
+      for (const end of ["2030-05-02T23:30:00Z", "2030-05-01T23:30:00Z"])
+        expect(
+          await atEnd(
+            getSchema(),
+            rowOf(new Date("2030-05-02T20:00:00Z"), new Date(end))
+          )
+        ).toBe("valid");
+      // 05:59 is still the night, 06:00 is not
+      expect(
+        await atEnd(
+          getSchema(),
+          rowOf(
+            new Date("2030-05-02T20:00:00Z"),
+            new Date("2030-05-03T04:00:00Z")
+          )
+        )
+      ).toEqual(END_BEFORE_BEGIN);
+    });
+
     it(`${name}: a row without a usable begin or end is left to the other rules`, async () => {
       expect(
         await atEnd(

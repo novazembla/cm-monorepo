@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
@@ -21,7 +21,12 @@ import {
 } from "~/components/forms";
 
 import { ModuleEventUpdateSchema } from "./forms";
-import { startOfDay } from "./forms/eventDateRows";
+import {
+  isValidDate,
+  startOfDay,
+  withEndOnItsDay,
+  withEndsOnTheirDays,
+} from "./forms/eventDateRows";
 import { useEventUpdateMutation } from "./hooks";
 import {
   useAuthentication,
@@ -147,12 +152,15 @@ const parseIncomingDates = (dates: IncomingDate[] | null | undefined) => {
   if (Array.isArray(dates))
     return dates.reduce<Record<string, unknown>[]>((acc, date) => {
       try {
-        acc.push({
-          id: date.id,
-          date: startOfDay(new Date(date.date)),
-          begin: new Date(date.begin),
-          end: new Date(date.end),
-        });
+        // the form shows the end on the day its End time belongs to, whatever day was stored
+        acc.push(
+          withEndOnItsDay({
+            id: date.id,
+            date: startOfDay(new Date(date.date)),
+            begin: new Date(date.begin),
+            end: new Date(date.end),
+          })
+        );
       } catch {
         // do nothing
       }
@@ -160,6 +168,33 @@ const parseIncomingDates = (dates: IncomingDate[] | null | undefined) => {
     }, []);
 
   return [];
+};
+
+type FormDateRow = { id?: number; begin?: unknown; end?: unknown };
+
+/**
+ * The rows of the form with the ids of the dates the save answered: a row that was added gets the id of the
+ * stored date with the same begin and end, so the next save updates it instead of adding it again.
+ */
+const withSavedIds = <T extends FormDateRow>(
+  rows: T[],
+  saved: IncomingDate[] | null | undefined
+): T[] => {
+  const free = parseIncomingDates(saved) as FormDateRow[];
+  const known = new Set(rows.map((row) => row.id));
+  const open = free.filter((d) => !known.has(d.id));
+  const same = (a: unknown, b: unknown) =>
+    isValidDate(a) && isValidDate(b) && a.getTime() === b.getTime();
+  return rows.map((row) => {
+    if (row.id !== undefined && row.id !== null) return row;
+    const at = open.findIndex(
+      // the row was sent with its end on its day, so it is compared that way
+      (d) => same(d.begin, row.begin) && same(d.end, withEndOnItsDay(row).end)
+    );
+    if (at < 0) return row;
+    const [match] = open.splice(at, 1);
+    return { ...row, id: match.id };
+  });
 };
 
 export const EventsUpdate = () => {
@@ -209,13 +244,28 @@ export const EventsUpdate = () => {
     reset,
     setError,
     setValue,
+    getValues,
     watch,
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
+  // what the form was last filled from: an answer that only changes the cached event (the save answers
+  // without the dates) must not replace what the form holds
+  const filledFrom = useRef<{ id: number; inputs: unknown[] } | null>(null);
+
   useEffect(() => {
     // the place term checkboxes need the place taxonomies, so the form is filled once they are known
     if (!data?.event || placeLoading) return;
+
+    const inputs = [reset, config.activeLanguages, placeTaxonomies];
+    const last = filledFrom.current;
+    if (
+      last &&
+      last.id === data.event.id &&
+      last.inputs.every((input, i) => input === inputs[i])
+    )
+      return;
+    filledFrom.current = { id: data.event.id, inputs };
 
     const event = data.event;
     const moduleTerms: Record<string, boolean> = {};
@@ -383,7 +433,7 @@ export const EventsUpdate = () => {
             isFree: !!newData.isFree,
             ticketFee: newData?.ticketFee ?? "",
             isImported: !!newData.isImported,
-            dates: newData.dates,
+            dates: withEndsOnTheirDays(newData.dates),
             status: newData.status,
             socialMedia: pick(newData, ["facebook", "instagram", "website"]),
             terms: {
@@ -410,6 +460,10 @@ export const EventsUpdate = () => {
           const savedStatus = saved?.eventUpdate?.status ?? newData.status;
           if (savedStatus !== Number(newData.status))
             setValue("status", savedStatus);
+
+          const rows = getValues("dates");
+          if (Array.isArray(rows))
+            setValue("dates", withSavedIds(rows, saved?.eventUpdate?.dates));
 
           keepSavedValuesAsDefaults(formMethods);
 
