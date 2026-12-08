@@ -49,7 +49,7 @@ Runbook: `docs/runbook.md`
 - **Changes** (`apps/backend/src/modules/Events/forms/ModuleForm.tsx`, `eventDateRows.ts`, locales):
   1. **Torsten's bug first:** reproduce "a typed End time is lost on the first save" red-first in a browser test (stored end 00:00 on the row's day; the save answer differs from the cached event, so the query emits again). Likely fix: the form is not reset from stale cached dates after a save (return `dates` from the update mutation, or keep the saved values). If it does not reproduce, the worker reports and the step goes on.
   2. **Save checks what the form shows** (owner screenshot, 2026-12-08: a single row 06/02/27 15:00 – 14:00 saved with "The data has been saved", because its end was stored on 07/02). Red-first browser test: a row whose stored end is on the next day, End 14:00 typed with Begin 15:00, save → message at End, no mutation; the same for a loaded row that is never edited.
-  3. **End day** (D2 + Q1): the End time decides the day: at or after the begin → the row's day; earlier and within the night (Q1) → next day with a "+1 day" marker; otherwise refused at End. A loaded row is shown the same way. The yup check follows the same rule.
+  3. **End day** (D2 + Q1): the End time decides the day: at or after the begin → the row's day; earlier and within the night (Q1) → next day, and the form shows that day's date in brackets next to the End field ("(am 10.12.2026)" / "(on 10/12/2026)", D6); otherwise refused at End. A loaded row is shown the same way, and the note updates as Begin, End or the row date change. The Begin and End time fields get narrower so the note fits in the row; the date-rows visual shots are re-taken and go to the owner on the review page. The yup check follows the same rule.
   4. **Clone:** a cloned row shows no validation messages, and the clone does not bring up messages on other rows (defaults); a save still refuses an invalid row.
   5. The leftover `console.log(errors)` in `ModuleForm` goes.
   6. Rule text in `docs/rules/admin-app.md` (date rows) in the same commit.
@@ -68,11 +68,12 @@ Answers in `work/event-end-questions.md`.
 |---|---|---|---|
 | D1 | berlin.de without end time | begin + 2.5 h (owner, 2026-12-08) | decided |
 | D2 | End HH:MM decides its day | 01:30 after 22:00 = next night; 13:30 with 16:00 = refused (owner, 2026-12-08) | decided |
+| D6 | Next-day end shows its date | "(am 10.12.2026)" next to End, narrower time fields (owner, 2026-12-08) | decided |
 | Q1 | Where "the next night" stops | (a) before 06:00 | 06:00 (D2) |
 | Q2 | Events already imported | (a) deploy note: one sync with `CALENDAR_UPDATE_ALL=1` | (a) (D3) |
 | Q3 | Blank end | (a) not in this round, backlog | no blank end; an end is needed for invalidation (D4) |
 
-Defaults by analogy: cloning shows no messages (on the new row or others) until touched or saved; "+1 day" marker on a next-night end; rule files change with the code.
+Defaults by analogy: cloning shows no messages (on the new row or others) until touched or saved; the next-day date in brackets next to a next-night end (D6); rule files change with the code.
 
 ## 6b. Scopes and ID blocks
 `scripts/test/bug-scopes.mjs`: `CURRENT_ROUND = "event-end"`, scopes `event-end-wp0` `block(240)`, `event-end-wp1` `block(241)`, `event-end-wp2` `block(242)` (KB-24001…24019, KB-24101…24119, KB-24201…24219, SEC alike); the same blocks added to bug policy §3.3 with the plan's approval. WP0 also updates the `wpScope` expectation in `scripts/test/repo-checks/check-bugs.test.ts`, the comments in `bug-scopes.mjs` and the support README line naming the round.

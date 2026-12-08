@@ -9,7 +9,7 @@
 - **Undo:** revert WP1
 
 ### D2 The End time of a date row decides its day
-- **What:** in the admin event form an End time (HH:MM) at or after the Begin time is on the row's day; an End time earlier than the Begin and before 06:00 is in the next night (shown with a "+1 day" marker); any other End time earlier than the Begin is before the begin and is refused at the End field. Example: 22:00 – 01:30 is overnight, 16:00 – 13:30 is refused.
+- **What:** in the admin event form an End time (HH:MM) at or after the Begin time is on the row's day; an End time earlier than the Begin and before 06:00 is in the next night (shown with its date, D6); any other End time earlier than the Begin is before the begin and is refused at the End field. Example: 22:00 – 01:30 is overnight, 16:00 – 13:30 is refused.
 - **Alternatives:** keep the stored end's day (current); no ends after midnight; a longest duration of 12 hours instead of the 06:00 line.
 - **Why:** "we're using HH:MM so 01:30 is the next night, while 13:30 would be before the start of an event starting at 16:00"; the night stops at 06:00 (Q1).
 - **Who:** owner, 2026-12-08
@@ -32,7 +32,15 @@
 - **Undo:** none needed
 
 ### D5 Defaults approved as a block
-- **What:** a cloned row shows no validation messages and brings up none on other rows until a row is touched or the form is saved; a save still refuses an invalid row. An end in the next night carries the marker "+1 Tag" / "+1 day". The rule files change in the commits that change the behaviour.
+- **What:** a cloned row shows no validation messages and brings up none on other rows until a row is touched or the form is saved; a save still refuses an invalid row. The rule files change in the commits that change the behaviour.
 - **Who:** owner, 2026-12-08 (no objection to the default block)
 - **Kind:** rule (`docs/rules/admin-app.md`)
 - **Undo:** revert WP2
+
+### D6 An end in the next night shows its date
+- **What:** when the End time puts the end on the next day (D2), the form shows that day's date in brackets next to the End field: "(am 10.12.2026)" in German, "(on 10/12/2026)" in English, in the same day–month–year order as the row's date field. The Begin and End time fields are drawn narrower to make room. Replaces the "+1 day" marker of D5.
+- **Alternatives:** a "+1 day" marker (D5 default); no note.
+- **Why:** 22:00 – 01:30 must not read as an end before the begin; a date says it plainly.
+- **Who:** owner, 2026-12-08
+- **Kind:** rule (`docs/rules/admin-app.md`)
+- **Undo:** revert the WP2 change
