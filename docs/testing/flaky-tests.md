@@ -156,6 +156,14 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Fix:** the test fakes the timers the debounce uses. The clock stands still while typing; the test asserts no search before the window has passed and exactly one after it. Checked red with the debounce removed.
 - **Status:** fixed (2026-11-29; the entry stays one round, then is deleted).
 
+### FLAKE-22 Browser test: the tours list's page-size select times out during a reload in a full run
+
+- **Test:** `apps/backend/test/browser/tours/index.browser.test.tsx › Tours list: response order after Reset keeps the rows on screen while a keyword search and then a page-size change are loading`.
+- **Error:** the test hit the 15 s limit at the page-size `selectOptions` (16.6 s).
+- **First seen:** 2026-12-08 (round `event-end`, baseline full run at a machine load of about 9; the round had not changed any code yet). The test alone right after it: 5 of 5 passed.
+- **Cause:** not found; most likely load (the FLAKE-13 family of 15 s browser limits).
+- **Status:** seen once; watch.
+
 ## Gaps in the records
 
 - Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs.
