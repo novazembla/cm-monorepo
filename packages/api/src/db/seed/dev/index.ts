@@ -50,6 +50,7 @@ import {
   berlin,
   CENTRE,
   createRng,
+  UNUSED_END_MINUTES,
   dateRow,
   day,
   daysBetween,
@@ -1237,9 +1238,18 @@ async function seedImportedEvents(ctx: SeedContext) {
         ...t,
         tag_von: addDays(t.tag_von, OTHER_EVENTS_SHIFT_DAYS),
       }))
-      .map((t) =>
-        dateRow(t.tag_von, t.uhrzeit_von.slice(0, 5), t.uhrzeit_bis.slice(0, 5))
-      );
+      .map((t) => {
+        const begin = t.uhrzeit_von.slice(0, 5);
+        if (String(t.uhrzeit_bis_nutzen) !== "0") {
+          return dateRow(t.tag_von, begin, t.uhrzeit_bis.slice(0, 5));
+        }
+        // the feed marks the end as unused: the import assumes a fixed length, counted as elapsed time
+        const row = dateRow(t.tag_von, begin, begin);
+        return {
+          ...row,
+          end: new Date(row.begin.getTime() + UNUSED_END_MINUTES * 60_000),
+        };
+      });
     if (!dates.length) continue;
     const titleEn =
       event.event_titel_en !== "" ? event.event_titel_en : event.event_titel_de;

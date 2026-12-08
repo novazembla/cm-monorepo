@@ -35,6 +35,7 @@ export interface BerlinFeedDate {
   tag_von: string;
   uhrzeit_von: string;
   uhrzeit_bis: string;
+  uhrzeit_bis_nutzen?: number | string;
   [key: string]: unknown;
 }
 
@@ -224,15 +225,27 @@ export const nextSaturday = () => day((5 - weekday(TODAY) + 7) % 7);
 
 export type DateRow = { date: Date; begin: Date; end: Date };
 
-/** One EventDate row: midnight of the day, begin and end in Berlin time; an end before the begin runs to the next day. */
+/**
+ * One EventDate row: midnight of the day, begin and end in Berlin time. An end at or after the
+ * begin is on the same day; an earlier end before 06:00 runs into the next night; any other
+ * earlier end is a mistake in the seed data.
+ */
 export function dateRow(dayStr: string, begin: string, end: string): DateRow {
-  const endDay = end <= begin ? addDays(dayStr, 1) : dayStr;
+  if (end < begin && end >= "06:00") {
+    throw new Error(
+      `dateRow(): end ${end} is before begin ${begin} and not in the night`
+    );
+  }
+  const endDay = end < begin ? addDays(dayStr, 1) : dayStr;
   return {
     date: berlin(dayStr),
     begin: berlin(`${dayStr} ${begin}`),
     end: berlin(`${endDay} ${end}`),
   };
 }
+
+/** The length of a termin whose end the berlin.de feed marks as unused, as the import assumes it. */
+export const UNUSED_END_MINUTES = 150;
 
 /** firstEventDate / lastEventDate as the DAO denormalises them (earliest and latest `date`). */
 export function firstAndLast(dates: DateRow[]): {

@@ -208,12 +208,37 @@ describe("berlin.de sync – end time (Europe/Berlin)", () => {
   });
 
   it.each(["00:00:00", "20:00:00"])(
-    "uhrzeit_bis_nutzen 0 with uhrzeit_bis %s: end = begin (Q4)",
+    "uhrzeit_bis_nutzen 0 with uhrzeit_bis %s: end = begin + 2.5 hours",
     async (to) => {
       const day = DAYS.winter;
       const d = await importOne(day, "11:00", to, 0);
       expect(d.begin.toISOString()).toBe(berlin(`${day} 11:00`).toISOString());
-      expect(d.end.toISOString()).toBe(d.begin.toISOString());
+      expect(d.end.toISOString()).toBe(berlin(`${day} 13:30`).toISOString());
+    }
+  );
+
+  it("uhrzeit_bis_nutzen 0 with begin 22:00: end is 00:30 on the next day (Berlin)", async () => {
+    const day = DAYS.winter;
+    const next = new Date(`${day}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    const nextDay = next.toISOString().slice(0, 10);
+    const d = await importOne(day, "22:00", "00:00:00", 0);
+    expect(d.begin.toISOString()).toBe(berlin(`${day} 22:00`).toISOString());
+    expect(d.end.toISOString()).toBe(berlin(`${nextDay} 00:30`).toISOString());
+  });
+
+  it.each([
+    ["springForward", "01:00"],
+    ["fallBack", "01:00"],
+  ] as const)(
+    "uhrzeit_bis_nutzen 0 on a clock-change night (%s, begin %s): end is exactly 150 minutes after begin",
+    async (season, from) => {
+      const day = DAYS[season];
+      const d = await importOne(day, from, "00:00:00", 0);
+      expect(d.begin.toISOString()).toBe(
+        berlin(`${day} ${from}`).toISOString()
+      );
+      expect(d.end.getTime() - d.begin.getTime()).toBe(150 * 60_000);
     }
   );
 
@@ -226,6 +251,30 @@ describe("berlin.de sync – end time (Europe/Berlin)", () => {
       const d = await importOne(day, "11:00", "20:00", 1);
       expect(d.begin.toISOString()).toBe(berlin(`${day} 11:00`).toISOString());
       expect(d.end.toISOString()).toBe(berlin(`${day} 20:00`).toISOString());
+    }
+  );
+
+  it.each([
+    ["18:00", "00:00:00", "next", "00:00"],
+    ["22:00", "01:30:00", "next", "01:30"],
+    ["16:00", "13:30:00", "same", "13:30"],
+  ] as const)(
+    "uhrzeit_bis_nutzen 1 with begin %s and end %s: end is on the %s day at its time",
+    async (from, to, which, wall) => {
+      const day = DAYS.winter;
+      const endDay =
+        which === "next"
+          ? new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000)
+              .toISOString()
+              .slice(0, 10)
+          : day;
+      const d = await importOne(day, from, to, 1);
+      expect(d.begin.toISOString()).toBe(
+        berlin(`${day} ${from}`).toISOString()
+      );
+      expect(d.end.toISOString()).toBe(
+        berlin(`${endDay} ${wall}`).toISOString()
+      );
     }
   );
 });

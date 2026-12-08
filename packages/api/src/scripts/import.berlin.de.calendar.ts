@@ -33,6 +33,9 @@ import {
 } from "./lib/jobRun.js";
 import type { TaxMappingKey } from "./lib/jobRun.js";
 
+/** How long a termin lasts when the feed marks its end time as unused. */
+const UNUSED_END_MINUTES = 150;
+
 /** A date of an event in the berlin.de feed. */
 interface FeedDate {
   tag_von: string;
@@ -99,17 +102,37 @@ const wallTimeOrThrow = (day: string, field: string, time?: string) => {
   return at;
 };
 
+/** The calendar day after a feed day (YYYY-MM-DD); a malformed day is returned unchanged for the wall-time check to reject. */
+const nextDay = (day: string) => {
+  const at = new Date(`${day}T12:00:00Z`);
+  if (Number.isNaN(at.getTime())) return day;
+  at.setUTCDate(at.getUTCDate() + 1);
+  return at.toISOString().slice(0, 10);
+};
+
+/** An end earlier than the begin and before 06:00 is in the night after the begin's day; any other earlier end stays as sent. */
+const endsInNextNight = (d: FeedDate) =>
+  typeof d.uhrzeit_von === "string" &&
+  typeof d.uhrzeit_bis === "string" &&
+  d.uhrzeit_bis < d.uhrzeit_von &&
+  d.uhrzeit_bis < "06:00:00";
+
 /** Berlin wall time to an instant, one conversion per timestamp. */
 const prepareDatesForDb = (dates: FeedDate[]) => {
   if (Array.isArray(dates))
     return dates.map((d) => {
       const date = wallTimeOrThrow(d.tag_von, "tag_von", "00:00:00");
       const begin = wallTimeOrThrow(d.tag_von, "uhrzeit_von", d.uhrzeit_von);
-      // an end time that the feed marks as unused is no end: the date ends where it begins
+      // an end time that the feed marks as unused is no end: the date is assumed to last 2.5 hours,
+      // counted as elapsed time so a clock-change night still gives 2.5 real hours
       const end =
         String(d.uhrzeit_bis_nutzen) === "0"
-          ? begin
-          : wallTimeOrThrow(d.tag_von, "uhrzeit_bis", d.uhrzeit_bis);
+          ? new Date(begin.getTime() + UNUSED_END_MINUTES * 60_000)
+          : wallTimeOrThrow(
+              endsInNextNight(d) ? nextDay(d.tag_von) : d.tag_von,
+              "uhrzeit_bis",
+              d.uhrzeit_bis
+            );
 
       return {
         date: date.toISOString(),
