@@ -224,6 +224,8 @@ test.describe("Events screenshots @events @visual", () => {
         { day: "2030-05-01", begin: "10:00", end: "18:00" },
         { day: "2030-05-02", begin: "19:30", end: "22:00" },
         { day: "2030-05-03", begin: "11:00", end: "13:00" },
+        // stored with the end on the same day, as older imports did; the form shows it in the next night with its date
+        { day: "2030-05-04", begin: "22:00", end: "01:30" },
       ],
     });
     await loginAs(page, "editor");
@@ -239,7 +241,7 @@ test.describe("Events screenshots @events @visual", () => {
     const dates = page.getByRole("table");
     await expect(
       page.getByRole("textbox", { name: "Date", exact: true })
-    ).toHaveCount(3);
+    ).toHaveCount(4);
     await dates.scrollIntoViewIfNeeded();
     await settle(page);
     await expect(dates).toHaveScreenshot("v3-event-dates-table.png", SHOT);
