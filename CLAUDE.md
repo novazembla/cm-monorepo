@@ -11,7 +11,7 @@
 ## Bugs (binding: `docs/testing/bug-policy.md`)
 
 Any bug you find gets, in the same working step:
-- a failing test titled `[BUG] <ID> <intended behaviour>` that fails by assertion;
+- a failing test titled `[BUG] <ID> <intended behaviour>` that fails by assertion (a new bug takes a random ID from `node scripts/test/new-bug-id.mjs`, `--sec` for a security issue; legacy numeric IDs stay);
 - an entry in `docs/known-bugs/` in the existing format, with **Proven by** naming the test as `<file> › <full test title>`. One module in its **Module** bullet: `docs/known-bugs/<module>.md`; two or more: `cross-cutting.md` (rules: `docs/known-bugs/README.md`);
 - a `**Pattern:**` bullet when the cause is shared or copied code, with a slug from the `## Patterns` table in `docs/known-bugs/README.md` (add a row for a new shared cause);
 - for a security issue, a `**Security:** SEC-n – <rating> – <what an attacker can do>` bullet. `docs/known-security-issues.md` is generated from these (`node scripts/test/security-view.mjs`); never edit it by hand.
@@ -21,7 +21,7 @@ The lists hold open bugs only: a fixed bug's entry is deleted, and an entry move
 ## Tests
 
 - `npm run test:all` runs everything (incl. `[BUG]` tests, except visual) and must end with `RESULT: OK`.
-- `node scripts/test/check-bugs.mjs` cross-checks `[BUG]` tests with the lists: default (used by `test:all`), `--strict`, `--final`, `--summary` (counts). Filters: `--scope <name>`, `--wp WPn`, `--module <name>`, `--only <IDs>`.
+- `node scripts/test/check-bugs.mjs` cross-checks `[BUG]` tests with the lists: default (used by `test:all`), `--strict`, `--final`, `--summary` (counts). Filters: `--scope <name>` (frozen scopes of closed rounds), `--module <name>`, `--only <IDs>`.
 - Helpers, layout, commands and what must not run concurrently: `packages/api/test/support/README.md`.
 - Hand-run commands that load API code go through `node scripts/test/with-test-env.mjs -- <cmd>`.
 - Tests use only the Testcontainers database, never a developer database, and no network except loopback (pulling the pinned Docker images is infrastructure).

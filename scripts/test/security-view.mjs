@@ -22,6 +22,7 @@
  * This module does not import check-bugs.mjs (no import cycle).
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { BUG_ID_SRC, SEC_ID_SRC, compareSecIds } from "./bug-ids.mjs";
 import { KNOWN_BUGS_DIR, loadKnownBugs } from "./known-bugs-files.mjs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,10 +34,12 @@ export const KNOWN_SEC_PATH = resolve(
   "docs/known-security-issues.md"
 );
 
-const ID_RE = /^(?:(?:EV|IO|BD|CSV|XLS|UI|KB)-\d+|[SDFA]\d+)$/;
+const ID_RE = new RegExp(`^${BUG_ID_SRC}$`);
 const RATINGS = ["critical", "high", "medium", "low"];
-const SEC_DEF =
-  /^(SEC-\d+)\s*[–—-]\s*(critical|high|medium|low)\s*[–—-]\s*(.+)$/i;
+const SEC_DEF = new RegExp(
+  String.raw`^(${SEC_ID_SRC})\s*[–—-]\s*(critical|high|medium|low)\s*[–—-]\s*(.+)$`,
+  "i"
+);
 const NOT_SECURITY = /^judged not a security issue\b[^:]*:\s*(.+)$/i;
 
 /** Parse the entries of the bug list (all files joined) with the bullets this view needs. */
@@ -126,11 +129,11 @@ export function collectIssues(entries) {
       continue;
     }
     const ns = NOT_SECURITY.exec(v);
-    if (ns && !/SEC-\d+/.test(v)) {
+    if (ns && !new RegExp(SEC_ID_SRC).test(v)) {
       reviewed.push({ entry: e, text: ns[1].trim() });
       continue;
     }
-    const ids = v.match(/SEC-\d+/g) ?? [];
+    const ids = v.match(new RegExp(SEC_ID_SRC, "g")) ?? [];
     if (!ids.length)
       problems.push(
         `${e.id}: **Security:** bullet names no SEC issue and is not "judged not a security issue: …"`
@@ -147,8 +150,6 @@ export function collectIssues(entries) {
   }
   return { issues, problems, reviewed };
 }
-
-const secNum = (id) => Number(id.slice(4));
 
 function testLine(e) {
   const p = e.provenText ?? "";
@@ -197,7 +198,7 @@ export function generateSecurityList(knownBugsText) {
   for (const rating of RATINGS) {
     const list = [...issues.values()]
       .filter((i) => i.rating === rating)
-      .sort((a, b) => secNum(a.id) - secNum(b.id));
+      .sort((a, b) => compareSecIds(a.id, b.id));
     out.push("---", "", `## ${rating[0].toUpperCase()}${rating.slice(1)}`, "");
     if (!list.length) out.push("None.", "");
     for (const i of list) {

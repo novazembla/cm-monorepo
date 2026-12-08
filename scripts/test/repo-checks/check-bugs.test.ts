@@ -17,12 +17,7 @@ import {
   patternCatalogueProblems,
   parseArgs,
 } from "../check-bugs.mjs";
-import {
-  SCOPES,
-  scopeMatcher,
-  scopeTestPattern,
-  wpScope,
-} from "../bug-scopes.mjs";
+import { SCOPES, scopeMatcher, scopeTestPattern } from "../bug-scopes.mjs";
 import { loadKnownBugs, placementProblems } from "../known-bugs-files.mjs";
 import {
   REPO_ROOT,
@@ -166,7 +161,7 @@ describe("check-bugs parser", () => {
     expect(sec[0].testBugIds).toEqual(["IO-5", "IO-1"]);
   });
 
-  it("scopes: ranges, ids, patterns, excludes, --wp alias and the test pattern", () => {
+  it("scopes: ranges, ids, patterns, excludes and the test pattern", () => {
     const wp4 = scopeMatcher(SCOPES["r2-wp4"]);
     expect(
       ["KB-401", "KB-419", "SEC-405", "CSV-6", "D4"].every((id) => wp4(id))
@@ -178,7 +173,6 @@ describe("check-bugs parser", () => {
     expect(scopeMatcher(SCOPES["r2-wp1"])("KB-101")).toBe(true);
     expect(scopeMatcher(SCOPES["r1-wp3"])("BD-13")).toBe(true);
     expect(scopeMatcher({ modules: ["events"] })("X-1", ["events"])).toBe(true);
-    expect(wpScope("WP1")).toBe("event-end-wp1");
     const deps0 = scopeMatcher(SCOPES["admin-deps-wp0"]);
     expect(
       ["KB-17001", "KB-18219", "SEC-18301", "KB-18319"].every((id) => deps0(id))

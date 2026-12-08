@@ -63,7 +63,7 @@ Status: **draft for the owner, not scheduled.** Written 2026-12-06 from a discus
 
 ## 4. Steps (proposal)
 
-**WP0 – Baseline.** As in the runbook. It includes a scope and ID block in `scripts/test/bug-scopes.mjs`.
+**WP0 – Baseline.** As in the runbook. It lists the target IDs in the plan steps; new IDs come from `scripts/test/new-bug-id.mjs`.
 
 **Part A: sealed preview**
 

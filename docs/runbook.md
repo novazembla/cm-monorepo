@@ -14,7 +14,7 @@ This runbook names no module, round or decision. Those belong in a round's plan 
   - A round has a **kind**:
     - **test round:** pins today's correct behaviour of an area with normal tests and proves every bug it finds with a `[BUG]` test. It does not fix bugs and changes production code only through seams the owner approved.
     - **upgrade round:** changes production code, dependencies or the toolchain. That covers a library upgrade, a refactor into shared modules, or a batch of bug fixes. It keeps every pinned behaviour and **closes** bugs.
-  - Name: a short lowercase slug (`api`, `chakra`, `admin-deps`). The name is used in `planning/<round>/`, in run ids, in `bug-scopes.mjs` and in the git tag `round/<round>`.
+  - Name: a short lowercase slug (`api`, `chakra`, `admin-deps`). The name is used in `planning/<round>/`, in run ids and in the git tag `round/<round>`.
   - Two rounds never run at the same time on one branch.
 - **Step (WPn):** one unit of work inside a round, with owned paths, one working agent, one review and one gate.
   - In an upgrade round, one step is **one commit** and leaves the tree green.
@@ -78,14 +78,14 @@ Rules:
 3. **Owner approval.** The round starts from a clean tree. If `git status` shows changes the round did not make, ask the owner whether to commit them first or leave them out of every commit. The approved plan and decisions file are committed.
 4. **WP0, alone.**
    - **Baseline on the untouched tree, first**, saved in `work/<round>-baseline/`: `test:all` counts and the ledger; for an upgrade `verify:step` instead of `test:all`, and also `verify:build`, `check-bugs --final`, `flake-report` and `npm ls` of the packages the round changes. Never reuse numbers from an earlier round.
-   - **Scopes and ID blocks** in `scripts/test/bug-scopes.mjs` (§6), so `npm run test:bugs -- --wp WPn` shows each step's targets red before it starts.
+   - **Target IDs per step** in the plan step (new IDs from `node scripts/test/new-bug-id.mjs`), so `npm run test:bugs -- --only <IDs>` shows each step's targets red before it starts. A round adds nothing to `bug-scopes.mjs`.
    - The harness changes and seams the plan lists, each with its smoke.
    - Then the full run again: same ledger, passed = baseline + smokes.
 5. **Stability check** if the baseline or any run showed a non-assertion failure: one agent, alone, finds the cause and guards start-ups. Proof is one clean full run (§12).
 6. **Steps WP1…n.**
    - **Upgrade rounds** run steps one after the other by default, because production changes share files. Steps may run in parallel (at most three) only when their owned paths, including shared modules, are disjoint. A step that changes dependencies, the lockfile, the build or the e2e stack always runs alone.
    - **Test rounds** run at most three steps at the same time, each in its own **new** directories; test files of earlier rounds are read-only to them. Largest first. A step that needs the e2e stack or a build runs when nothing else runs.
-   - Each step: runs its targets red (`test:bugs -- --wp WPn`), does the work, runs its targeted checks (§7), handles bugs (§8, §9), gets Biome lint and `tsc` clean, reports. The orchestrator then accepts it (§14).
+   - Each step: runs its targets red (`test:bugs -- --only <IDs>`), does the work, runs its targeted checks (§7), handles bugs (§8, §9), gets Biome lint and `tsc` clean, reports. The orchestrator then accepts it (§14).
    - A step that needs an owner decision waits; its question goes into `work/<round>-questions.md` (§5). Independent steps go on.
 7. **Bug-list step** (an agent or the orchestrator): cross-step proofs, pattern rows, leads, `security-view`, `check-bugs --final`. Most of this already happens per step; this step catches what spans steps.
 8. **Verification** (one agent, alone, checks only):
@@ -129,11 +129,11 @@ After each phase: update the scratchpad, log decisions, report to the owner in p
 
 ## 6. Briefs
 
-- One shared `work/<round>/_common.md` per round (the contract parts the round touches, helper limits, run rules; the agent rules and the report format are already in the agent definitions, §7) and one short brief per step. The brief points to its plan section and adds only what is specific: owned paths, ID block, pre-assigned IDs, existing entries, leads to probe, cross-step proofs to report.
+- One shared `work/<round>/_common.md` per round (the contract parts the round touches, helper limits, run rules; the agent rules and the report format are already in the agent definitions, §7) and one short brief per step. The brief points to its plan section and adds only what is specific: owned paths, target IDs, pre-assigned IDs, existing entries, leads to probe, cross-step proofs to report.
 - **Check every path in a brief with `ls` or `grep`.** Wrong example paths cost agents time and invite invented locations.
 - Name the existing tests of the same area, so agents copy their setup and do not duplicate them. "Already pinned by `file › title`" is a valid result for a case.
 - **Upgrade steps** also get: the IDs the step closes, each with its Proven-by tests (`check-bugs --only <IDs>`) and its pattern row, the copies without an entry, and the entry's **What it should do** (that sentence, not the test alone, is what the fix must deliver); the **Keeps** tests and the contract parts the step touches; the sentence "behaviour outside the listed IDs stays unchanged; a normal test that fails is a regression of this step, not a new bug"; for dependency steps the exact versions, the upgrade guides and the plan's breaking-change list; the groundwork to follow and, for a groundwork step, the design note.
-- **Run ids, scopes and ID blocks:** each step gets its own run id (`CM_TEST_RUN_ID=<round>-wpN`), its scope in `bug-scopes.mjs` and an ID block. ID blocks are the next free blocks above the highest ID in use (`block(m)` gives `KB-m01…m19`); reserved blocks listed in bug policy §3.3 are off limits. Adding blocks to bug policy §3.3 changes a binding document and needs the owner's approval, usually with the plan. Switching `CURRENT_ROUND` in `bug-scopes.mjs` also needs the `wpScope` expectation in `scripts/test/repo-checks/check-bugs.test.ts`, the comments in `bug-scopes.mjs` and the line in the support README that names the round; give them to WP0, or the repo checks turn `test:all` red.
+- **Run ids and target IDs:** each step gets its own run id (`CM_TEST_RUN_ID=<round>-wpN`). A step's target IDs are listed in its plan step and in the brief; runs use `test:bugs -- --only <IDs>` and `check-bugs --only <IDs> --report …`. New bugs take random IDs from `node scripts/test/new-bug-id.mjs` (bug policy §3.3), so no step reserves a block and nothing is added to `bug-scopes.mjs`.
 - A **"lead to probe, report only"** checks a suspicion without committing to a test: the agent reports, the owner decides.
 - Brief agents like peers: goal, what is ruled out, where to read, exact scope. The report format is in the agent definition (§7).
 
@@ -153,13 +153,13 @@ A change to an agent rule is a **process** decision (§5) and edits the definiti
 - A copy of a bug in another module states the rule itself in **What it should do**, not "same as <ID>".
 - **Pattern rows:** agents use existing slugs only; new rows and extended rows are reported, the orchestrator writes them.
 - **Shared lists:** Edit tool only, targeted inserts, re-read the section right before each edit, never rewrite a file, only own entries.
-- **Cross-step proofs:** a test that proves another step's entry is reported (`file › title`); the orchestrator adds the sub-bullet after both finish. `check-bugs --wp` ignores `[BUG]` tests of IDs outside the scope; check them with `--only`.
+- **Cross-step proofs:** a test that proves another step's entry is reported (`file › title`); the orchestrator adds the sub-bullet after both finish. `check-bugs --only <IDs>` ignores `[BUG]` tests of IDs outside the list; name the other step's ID there to check them.
 - If a pre-assigned `[BUG]` test passes, the code is correct: keep it as a normal test, the ID stays unused, report it.
 - `check-bugs --final` needs reports that contain the older proofs too: use the reports of a full run.
 
 **New bugs in an upgrade round:**
 - **Inside the step's scope, fixed in the step:** write the test first and run it on the unfixed code, where it must fail **by assertion** (the report shows the output); then fix it. The test is a normal test from the start, without `[BUG]`. No ID and no entry; the commit message and the handover describe the bug in words. A security issue goes first in the handover, and the reviewer checks it like a planned security fix. (Listed exception in the bug policy.)
-- **Outside the step's scope:** the full bug policy §3.1 record (ID from the step's block, `[BUG]` test, entry). Do not fix it; the owner decides whether a later step takes it.
+- **Outside the step's scope:** the full bug policy §3.1 record (random ID from `new-bug-id.mjs`, `[BUG]` test, entry). Do not fix it; the owner decides whether a later step takes it.
 - **A failure the step's own uncommitted change causes** in a test that passes on the baseline is unfinished work, not a bug. Once a commit contains it, it is a bug.
 - **`pending` and `no test yet` entries** the step closes: the `[BUG]` test first, red by assertion on the unfixed code, then the fix.
 - **Exempt entries** are closed by deleting the entry with the fix; the reviewer confirms by reading the code.
@@ -229,7 +229,7 @@ A behaviour change can make a `[BUG]` test's scenario impossible (the owner chos
 
 ## 12. Running things in parallel, visual specs, flakiness
 
-- **One long run at a time:** only one agent runs a long or global command (`test:all`, `verify`, `verify:step`, `test:gate`, `test:bugs` without `--wp`, builds, e2e, visual), and then nothing else runs. At most three working agents at a time.
+- **One long run at a time:** only one agent runs a long or global command (`test:all`, `verify`, `verify:step`, `test:gate`, `test:bugs` without `--only`, builds, e2e, visual), and then nothing else runs. At most three working agents at a time.
 - **Shared test rig across sessions:** the lock below is per machine, not per repo, branch or round. Every session on the machine shares the rig: this repo, its other worktrees, and the frontend repo. They share Docker and its Testcontainers, the CPU and memory, and the fixed e2e ports (the API at 4599 for the frontend, the admin e2e and visual ports).
   - **Which runs need it:** `verify:step`, `verify`, `test:all`, `test:gate`, T3 checkpoints, e2e and visual runs, `verify:build` and other builds, and dependency installs. Targeted Vitest runs of a few files do not, unless another session's gate is running: then they wait too.
   - **Take it** with `mkdir /tmp/cm-test-rig.lock`. `mkdir` either creates the folder or fails, so only one session gets the lock. If it fails, read `/tmp/cm-test-rig.lock/owner` and wait for the holder's release message. Once you hold it, write `holder=<repo> <round> (<session name>)`, `run=<what runs>` and `since=<ISO time>` into the `owner` file.
@@ -252,7 +252,7 @@ A behaviour change can make a `[BUG]` test's scenario impossible (the owner chos
 ## 13. Checking an agent's result
 
 1. `git status --short`: only the step's owned paths and its own entries changed; nothing staged. With several agents in one tree, snapshot `git status --short` and `git diff --stat docs/known-bugs/` when an agent starts and compare at its end. If an agent dies mid-edit, inspect its half-written shared-list entries before restarting it.
-2. `node scripts/test/check-bugs.mjs --wp WPn --report <its reports>` → 0 errors; `security-view --check` up to date.
+2. `node scripts/test/check-bugs.mjs --only <its target IDs> --report <its reports>` → 0 errors; `security-view --check` up to date.
 3. Read the report's doubts, requests and leads into the scratchpad.
 4. Seams: read the diff yourself and confirm behaviour is unchanged.
 
@@ -311,7 +311,7 @@ Once the owner has accepted the handover and no run of the round is still going:
 4. **Commit** these changes. Then **tag** that commit `round/<round>` (`git tag round/<round> <commit>`); the owner pushes tags with the branch.
 5. **Delete** `planning/<round>/` in the next commit.
 6. **One line in `docs/rounds.md`:** name, kind, dates, goal in a sentence, outcome in a sentence, tag.
-7. `CURRENT_ROUND` in `bug-scopes.mjs` stays as it is; the next round's WP0 switches it (§6). The round's scopes stay too: `check-bugs --scope` still uses them.
+7. `bug-scopes.mjs` is not touched: the scopes of closed rounds are frozen history and `check-bugs --scope` still uses them.
 8. **Clean up test results:** `node scripts/test/clean-results.mjs <round> --stale-caches 14` (dry run; check the list, add `--except <other round>` when a shorter name matches a longer one), then with `--yes`. The same command also removes the round's Vite caches in `node_modules/.vite`, and with `--stale-caches` the caches of run ids that name no round and that no run has used for 14 days, so caches of runs still going in other sessions stay. `test-results/flake-history.jsonl` stays.
 9. **Clean up work files.** Nothing of the round stays in `work/` or in a worktree:
    - `ls -la work/` and assign every entry. Delete the round's entries: `work/<round>*` (folder, baseline, questions file, ledgers, logs, spike folders), plus entries without the prefix that the round created or consumed (the visual review page `work/review/`, an input note from an earlier session once its content is in the plan or handover). Entries that belong to no open round and that the round did not make: ask the owner, never delete on a guess.

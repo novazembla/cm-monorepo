@@ -19,7 +19,7 @@ Branch `chore/upgrade`. This folder is the single list of the **open** bugs know
 **IDs.** Each entry is headed by one ID, and its `[BUG]` tests use exactly that ID:
 - **Test ID** (`EV-`, `IO-`, `BD-`, `CSV-`, `XLS-`, `UI-`) from round one. When a README defect describes the same bug, it is merged into that entry and listed under **Also**.
 - Otherwise the **README defect ID** (`S…` security, `D…` data integrity, `F…` functional API/scripts, `A…` admin SPA). If a README row bundles several defects and only part of it is in a test entry, the rest keeps the README ID with "(rest)" in the title.
-- **`KB-n`** for bugs that appear in neither table. A new bug takes the next free number above the highest one in use (policy §3.3).
+- **`KB-<6 characters>`** (random, for example `KB-YH76TX`) for bugs that appear in neither table; legacy entries keep their numeric `KB-n`. A new bug takes its ID from `node scripts/test/new-bug-id.mjs` (policy §3.3).
 
 **Entry format** (policy §3.1): Severity, Class and Module (policy §3.5), Pattern if one applies, What the code does, What it should do, Where (`file › function or component`, no line numbers; paths relative to the repo root), Proven by, and Security if it applies.
 

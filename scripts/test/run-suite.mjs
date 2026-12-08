@@ -3,7 +3,7 @@
  * run-suite – `npm run test:all` and `npm run test:bugs`.
  *
  *   node scripts/test/run-suite.mjs --all  [--run-id <id>] [--skip-e2e]
- *   node scripts/test/run-suite.mjs --bugs [--run-id <id>] [--scope <name>]... [--wp WPn] [--module <name>] [--only <IDs>] [--skip-e2e]
+ *   node scripts/test/run-suite.mjs --bugs [--run-id <id>] [--scope <name>]... [--module <name>] [--only <IDs>] [--skip-e2e]
  *
  * --all : Vitest unit + integration + browser and Playwright e2e (incl. [BUG] tests;
  *         the `visual` project is excluded). Keeps going after failures, then prints a
@@ -11,16 +11,17 @@
  *         runs check-bugs.mjs. Exit 0 only if there are no other failures and
  *         check-bugs passes.
  * --bugs: only tests whose title contains [BUG] (Vitest -t, Playwright --grep), then
- *         check-bugs.mjs against docs/known-bugs/. With --scope <name> (repeatable,
- *         scripts/test/bug-scopes.mjs) or --wp WPn (= --scope <CURRENT_ROUND>-wpN), only the
- *         [BUG] tests of the scope's IDs run (all directories; WPs add tests in each other's
- *         files) and only the scope's entries are checked. --module <name> / --only <IDs>
- *         are passed to check-bugs (they do not narrow the test run).
+ *         check-bugs.mjs against docs/known-bugs/. With --only <IDs> (a step's targets,
+ *         listed in its plan step), only the [BUG] tests of those IDs run (all directories) and
+ *         only those entries are checked. With --scope <name> (repeatable, frozen scopes of
+ *         closed rounds in scripts/test/bug-scopes.mjs) only the scope's IDs run; with both, --only
+ *         decides the tests (the narrower set, the same intersection check-bugs checks). --module <name> is passed to check-bugs (it does
+ *         not narrow the test run).
  * Round one re-assembled work/findings.md here; that step is gone (docs/known-bugs/ is the
  * source of truth since round two).
  *
  * Reports go to test-results/<run-id>/ (run id: --run-id, else $CM_TEST_RUN_ID, else
- * "all" / "bugs" / "bugs-<scope>"; a plain folder name: an existing FILE of that name in test-results/
+ * "all" / "bugs" / "bugs-<scope>" / "bugs-only-<IDs>"; a plain folder name: an existing FILE of that name in test-results/
  * is refused, e.g. flake-history.jsonl). Give concurrent runs different run ids. Never run two e2e runs
  * at the same time (fixed ports 4498/4499).
  *
@@ -55,7 +56,12 @@ import {
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUG_IN_TITLE, classifyFailure, readReport } from "./check-bugs.mjs";
-import { SCOPES, scopeTestPattern, wpScope } from "./bug-scopes.mjs";
+import {
+  SCOPES,
+  onlyRunId,
+  onlyTestPattern,
+  scopeTestPattern,
+} from "./bug-scopes.mjs";
 import { runBuildStep } from "./incremental-build.mjs";
 import { snapshotMachine } from "./machine-load.mjs";
 
@@ -69,7 +75,13 @@ const mode = argv.includes("--bugs")
     : null;
 if (!mode) {
   console.error(
-    "usage: run-suite.mjs --all|--bugs [--run-id <id>] [--scope <name>]... [--wp WPn] [--module <name>]... [--only <IDs>] [--skip-e2e]"
+    "usage: run-suite.mjs --all|--bugs [--run-id <id>] [--scope <name>]... [--module <name>]... [--only <IDs>] [--skip-e2e]"
+  );
+  process.exit(2);
+}
+if (argv.includes("--wp")) {
+  console.error(
+    "run-suite: --wp is gone: list the step's target IDs in its plan step and pass them with --only <IDs>"
   );
   process.exit(2);
 }
@@ -81,7 +93,7 @@ const opts = (name) =>
   argv.flatMap((a, i) =>
     a === name && argv[i + 1] !== undefined ? [argv[i + 1]] : []
   );
-const scopes = [...opts("--scope"), ...opts("--wp").map(wpScope)];
+const scopes = opts("--scope");
 for (const sc of scopes) {
   if (!SCOPES[sc]) {
     console.error(
@@ -94,11 +106,24 @@ const passThrough = [
   ...opts("--module").flatMap((m) => ["--module", m]),
   ...(opt("--only") ? ["--only", opt("--only")] : []),
 ];
-const scopePattern = scopes.length ? scopeTestPattern(scopes) : null;
+const onlyIds = (opt("--only") ?? "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+// --only is the narrower selection, so it decides the tests even together with --scope
+const scopePattern = onlyIds.length
+  ? onlyTestPattern(onlyIds)
+  : scopes.length
+    ? scopeTestPattern(scopes)
+    : null;
 const rawRunId =
   opt("--run-id") ??
   process.env.CM_TEST_RUN_ID ??
-  (scopes.length ? `${mode}-${scopes.join("+")}` : mode);
+  (onlyIds.length
+    ? onlyRunId(onlyIds)
+    : scopes.length
+      ? `${mode}-${scopes.join("+")}`
+      : mode);
 // The run id names a directory that is deleted below: refuse anything that is not one plain name.
 if (
   rawRunId.trim() === "" ||

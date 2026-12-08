@@ -47,45 +47,13 @@ For example, the test for entry `### S1 …` is titled `[BUG] S1 anonymous uploa
 
 In `[BUG]` titles and in the bug list, an ID like `D4` always means the README bug ID. Round decisions are numbered within their round's decisions file, and rounds before the restructure used prefixed IDs (`R2-D1`, `API-D4`, …), so they cannot be confused with bug IDs.
 
-**New bugs** get the next free ID from the agent's own block, so two agents running in parallel never pick the same number:
-
-- WP1: KB-101…119 and SEC-101…119
-- WP2: KB-201…219 and SEC-201…219
-- WP3: KB-301…319 and SEC-301…319
-- WP4: KB-401…419 and SEC-401…419
-- WP5: KB-501…519 and SEC-501…519
-- WP6: KB-601…619 and SEC-601…619
-- WP7: KB-701…719 and SEC-701…719
-
-Locations round (owner approval of its plan, 2026-11-19; tag `round/locations`), with `block(90 + n)`: WP0 KB-9001…9019 and SEC-9001…9019, WP1 KB-9101…9119 and SEC-9101…9119, WP2 KB-9201…9219, WP3 KB-9301…9319, WP4 KB-9401…9419, WP5 KB-9501…9519, WP6 KB-9601…9619, WP7 KB-9701…9719 (SEC numbers alike). After this round the rule below continues above the highest number in use, i.e. above KB-9719 (owner answer QL-11).
-
-Tours round (owner approval, 2026-11-20; tag `round/tours`), with `block(100 + n)`: WP0 KB-10001…10019 and SEC-10001…10019, WP1 KB-10101…10119, WP2 KB-10201…10219, WP3 KB-10301…10319, WP4 KB-10401…10419, WP5 KB-10501…10519 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-Round `users` (owner approval, 2026-11-20; tag `round/users`), with `block(106 + n)`: WP0 KB-10601…10619 and SEC-10601…10619, WP1 KB-10701…10719, WP2 KB-10801…10819, WP3 KB-10901…10919, WP4 KB-11001…11019, WP5 KB-11101…11119, WP6 KB-11201…11219, spare KB-11301…11319 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-Round `admin` (owner approval, 2026-11-20; tag `round/admin`), with `block(114 + n)`: WP0 KB-11401…11419 and SEC-11401…11419, WP1 KB-11501…11519, WP2 KB-11601…11619, WP3 KB-11701…11719, WP4 KB-11801…11819, WP5 KB-11901…11919, WP6 KB-12001…12019, WP7 KB-12101…12119, WP8 KB-12201…12219 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Upgrade round `api` (owner approval of its plan, 2026-11-21; tag `round/api`), with `block(123 + n)`: WP0a and WP0c share KB-12301…12319 and SEC-12301…12319, WP1 KB-12401…12419, WP2 KB-12501…12519, … WP30 KB-15301…15319, WP17b KB-15401…15419 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Upgrade round `chakra` (owner approval, 2026-11-22; tag `round/chakra`), with `block(158 + n)`: WP0 KB-15801…15819 and SEC-15801…15819, WP1 KB-15901…15919, WP2 KB-16001…16019, WP3 KB-16101…16119, WP4 KB-16201…16219, WP5 KB-16301…16319, WP6 KB-16401…16419, WP7 KB-16501…16519, WP8 KB-16601…16619, WP-V KB-16701…16719, WP9 KB-16801…16819, WP10 KB-16901…16919 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Upgrade round `admin-deps` (2026-11-23; tag `round/admin-deps`), with `block(170 + n)`: WP0 KB-17001…17019 and SEC-17001…17019 (WP0a and WP0b agent 1), WP1 KB-17101…17119, … WP8 KB-17801…17819, WP-V KB-17901…17919, WP9 KB-18001…18019, WP10 KB-18101…18119; the parallel WP0b agents 2 and 3 KB-18201…18219 and KB-18301…18319; WP8m (maps) KB-18401…18419, WP-S (session flow) KB-18501…18519, the follow-up steps WP11–WP15 (AD-D19) KB-19001…19019 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Round `fast-track` (owner approval, 2026-11-25; tag `round/fast-track`), with `block(200 + n)`: WP0 KB-20001…20019 and SEC-20001…20019, WP1 KB-20101…20119, WP2 KB-20201…20219, WP3 KB-20301…20319, WP4 KB-20401…20419, WP5 KB-20501…20519, WP6 KB-20601…20619, WP7 KB-20701…20719 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Round `dead-code` (owner approval, 2026-11-26; tag `round/dead-code`), with `block(210 + n)`: WP0 KB-21001…21019 and SEC-21001…21019, WP1 KB-21101…21119 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Round `graphql-17` (owner approval, 2026-11-26), with `block(212 + n)`: WP0 KB-21201…21219 and SEC-21201…21219, WP1 KB-21301…21319, WP2 KB-21401…21419, WP4 KB-21601…21619, WP5 KB-21701…21719 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Round `admin-lists` (owner approval, 2026-12-01), with `block(230 + n)`: WP0 KB-23001…23019 and SEC-23001…23019, WP1 KB-23101…23119, WP2 KB-23201…23219, WP3 KB-23301…23319, WP4 KB-23401…23419, WP5 KB-23501…23519, WP6 KB-23601…23619, WP7 KB-23701…23719, WP8 KB-23801…23819 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Round `event-end` (owner approval, 2026-12-08), with `block(240 + n)`: WP0 KB-24001…24019 and SEC-24001…24019, WP1 KB-24101…24119, WP2 KB-24201…24219 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-
-Outside a round, a session takes the next free number above the highest one in use.
+**New bugs and new security issues** take a random ID from `node scripts/test/new-bug-id.mjs`: `KB-` plus 6 characters, and with `--sec` `SEC-` plus 6 characters, for example `KB-YH76TX` and `SEC-4M9QRA`. The characters come from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (no 0, 1, O, I, L, which look alike) and every new ID contains at least one letter, so it never looks like a legacy number. The command checks that the ID occurs nowhere in the repo's files and not twice in one output (`--count n` prints several). A security issue's ID is independent of its bug's ID. Legacy numeric IDs (`KB-<digits>`, `SEC-<digits>`, the round-one families and the README IDs) stay valid and unchanged. Parallel agents and branches need no coordination: nobody reserves a block or looks for the next free number. `[BUG]` titles follow the same terminator rule as before: `[BUG] KB-YH76TXx` and `[BUG] KB-YH76TX-2` do not name `KB-YH76TX`.
 
 **Editing the shared lists while agents run in parallel:**
 - Use only the Edit tool, with targeted replacements or inserts.
 - Re-read the relevant part of the file just before each edit.
 - Never rewrite the whole file, and never edit from a stale copy.
-- Edit only your own entries: those of your WP (Appendix A) plus the new ones in your ID block.
+- Edit only your own entries: those of your WP (Appendix A) plus the entries you created.
 - Never write or change counts. From the bug-list step on, the lists contain no stored counts at all; `check-bugs --summary` calculates them on demand (§3.7).
 
 ### 3.4 Exemptions
@@ -160,4 +128,4 @@ The list should cost almost nothing to keep. These rules keep it that way:
 
 ## Tooling
 
-- `node scripts/test/check-bugs.mjs` checks `[BUG]` tests against `docs/known-bugs/` (all files; misplaced entries are errors) and `docs/known-security-issues.md`: default (errors only for broken links between tests and entries), `--strict` (every entry proven or exempt, every SEC issue tested), `--final` (also Class and Module bullets, generated security list up to date), `--summary` (counts on demand). Filters: `--scope`, `--wp`, `--module`, `--only`. Details: `packages/api/test/support/README.md` › "Bug policy".
+- `node scripts/test/check-bugs.mjs` checks `[BUG]` tests against `docs/known-bugs/` (all files; misplaced entries are errors) and `docs/known-security-issues.md`: default (errors only for broken links between tests and entries), `--strict` (every entry proven or exempt, every SEC issue tested), `--final` (also Class and Module bullets, generated security list up to date), `--summary` (counts on demand). Filters: `--scope` (frozen scopes of closed rounds), `--module`, `--only`. Details: `packages/api/test/support/README.md` › "Bug policy".

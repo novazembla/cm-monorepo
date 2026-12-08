@@ -1,7 +1,7 @@
 /**
  * bug-scopes – named sets of bug entries for `check-bugs --scope <name>` and
  * `run-suite --bugs --scope <name>` (one data module; the scripts need no change
- * when a round, WP or module is added – add an entry here).
+ * when a module is added – add it to MODULES).
  *
  * A scope is any combination of (an entry is in scope if it matches ANY of them):
  *   ids:      explicit heading IDs, e.g. ["S4", "KB-1", "SEC-9"]
@@ -11,14 +11,15 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now event-end-wpN, round `event-end`; it
- * stays after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
+ *
+ * The scopes below are frozen history: the rounds that used them are closed and a new round adds
+ * nothing here. New bugs have random IDs (scripts/test/bug-ids.mjs, new-bug-id.mjs); a step's
+ * targets are listed in its plan step and selected with `--only <IDs>`.
  */
 
-/** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "event-end";
+import { createHash } from "node:crypto";
 
 /** Module names of plan §3.5 (used in **Module:** bullets). */
 export const MODULES = [
@@ -38,17 +39,7 @@ export const MODULES = [
   "admin-app",
 ];
 
-/**
- * New-bug ID block of a WP: KB-n01…n19 and SEC-n01…n19 (round two: n = WP number; locations round:
- * n = 90 + WP number; tours round: n = 100 + WP number, e.g. KB-10101…10119; round `users`:
- * n = 106 + WP number, e.g. KB-10701…10719 for WP1; round `admin`: n = 114 + WP number; round `api`:
- * n = 123 + WP number, e.g. KB-12401…12419 for WP1; WP17b uses n = 154; round `chakra`: n = 158 + WP number; round `admin-deps`: n = 170 + WP number,
- * WP-V 179, WP9 180, WP10 181, the parallel WP0b agents 2 and 3 use 182 and 183; round `build-tools`: WP0 186, WP1 187;
- * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195, WP4 196;
- * round `fast-track`: n = 200 + WP number, e.g. KB-20101…20119 for WP1;
- * round `dead-code`: WP0 210, WP1 211;
- * round `graphql-17`: WP0 212, WP1 213, WP2 214, WP4 216, WP5 217; round `joint-1`: WP0..WP3 220..223; round `event-place`: WP0..WP5 224..229; round `admin-lists`: WP0..WP8 230..238; round `lint-recommended`: WP1 239; round `event-end`: WP0..WP2 240..242).
- */
+/** Numeric ID block of a closed round's WP: KB-n01..n19 and SEC-n01..n19 (used by the frozen scopes only). */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
 export const SCOPES = {
@@ -803,9 +794,6 @@ export const SCOPES = {
   "event-end-wp2": { ranges: block(242) },
 };
 
-/** Resolve `--wp WPn` to a scope name. */
-export const wpScope = (wp) => `${CURRENT_ROUND}-${String(wp).toLowerCase()}`;
-
 const parseRange = (r) => {
   const m = /^([A-Z]+)-(\d+)\.\.(\d+)$/.exec(r);
   if (!m)
@@ -854,5 +842,32 @@ export function scopeTestPattern(names) {
     for (const re of def.patterns ?? [])
       alts.push(re.source.replace(/^\^/, "").replace(/\$$/, ""));
   }
+  return alts.length ? `\\[BUG\\] (?:${alts.join("|")})(?![\\w-])` : null;
+}
+
+/**
+ * Default run id of a `--only` run (names `test-results/<id>/` and the Vite cache): the IDs joined
+ * by "+", or a short hash of them when that gets long, so parallel runs with different IDs never
+ * share a folder.
+ */
+export function onlyRunId(ids) {
+  const joined = ids
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .join("+")
+    .replace(/[^\w.+-]/g, "_");
+  if (joined.length <= 40) return `bugs-only-${joined}`;
+  return `bugs-only-${createHash("sha1").update(joined).digest("hex").slice(0, 12)}`;
+}
+
+/**
+ * A Vitest `-t` / Playwright `--grep` pattern selecting the `[BUG]` tests of the given IDs
+ * (the `--only` list). Null when the list is empty.
+ */
+export function onlyTestPattern(ids) {
+  const alts = ids
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .map((id) => id.replace(/[^A-Za-z0-9]/g, (c) => `\\${c}`));
   return alts.length ? `\\[BUG\\] (?:${alts.join("|")})(?![\\w-])` : null;
 }

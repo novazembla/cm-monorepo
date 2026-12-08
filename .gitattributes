@@ -6,3 +6,4 @@
 *.webp binary
 *.jpex binary
 *.xslx binary
+docs/rounds.md merge=union

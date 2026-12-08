@@ -6,14 +6,14 @@
  *
  * Usage:
  *   node scripts/test/check-bugs.mjs [--strict | --final] [--summary] [--report <json>]... [--run-id <id>]
- *        [--scope <name>]... [--wp WPn] [--module <name>]... [--pattern <slug>]... [--only EV-1,S4]
+ *        [--scope <name>]... [--module <name>]... [--pattern <slug>]... [--only EV-1,S4]
  *        [--out <bug-report.md>]
  *        [--bugs <known-bugs folder or one .md file>] [--sec <known-security-issues.md>]
  *
  * Reports: Vitest JSON and Playwright JSON. Without --report, every *.json in
  * test-results/<run-id>/ is read (run id: --run-id, else $CM_TEST_RUN_ID, else "local").
  *
- * Entries: every `### <ID> …` heading in docs/known-bugs/*.md, ID forms EV|IO|BD|CSV|XLS|UI|KB-n
+ * Entries: every `### <ID> …` heading in docs/known-bugs/*.md, ID forms EV|IO|BD|CSV|XLS|UI-n, KB-n or the random KB-<6 characters>
  * and README S|D|F|A<n> (an entry titled "… (rest)" still has the plain ID in its heading).
  * Bullets read: **Proven by:**, **Also:** (README aliases), **Security:** (SEC refs; the
  * new form "SEC-n – rating – text" defines SEC-n), **Severity:**, **Class:**, **Module:**,
@@ -54,11 +54,10 @@
  *            (plan §3.7: the lists store no counts).
  *
  * Filters (combine as an intersection; --scope, --module and --pattern are each a union):
- *   --scope <name>   scopes from scripts/test/bug-scopes.mjs (r1-wp1…7, r2-wp1…7, …)
- *   --wp WPn         alias for --scope <CURRENT_ROUND>-wpN (bug-scopes.mjs, now api)
+ *   --scope <name>   frozen scopes of closed rounds from scripts/test/bug-scopes.mjs (r1-wp1…7, r2-wp1…7, …)
  *   --module <name>  entries whose **Module:** bullet names <name> (plan §3.5 module names)
  *   --pattern <slug> entries whose **Pattern:** bullet names <slug> (warns if not in the catalogue)
- *   --only <IDs>     comma-separated IDs
+ *   --only <IDs>     comma-separated IDs (a step's targets, listed in its plan step; `--wp` no longer exists)
  * Filters restrict entries, SEC entries (own ID or referenced by an entry in scope) and
  * [BUG] tests (by their ID).
  *
@@ -76,7 +75,8 @@ import {
 } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SCOPES, scopeMatcher, wpScope } from "./bug-scopes.mjs";
+import { SCOPES, scopeMatcher } from "./bug-scopes.mjs";
+import { BUG_ID_SRC, SEC_ID_SRC, compareSecIds } from "./bug-ids.mjs";
 import { generateSecurityList, securityProblems } from "./security-view.mjs";
 import {
   KNOWN_BUGS_DIR,
@@ -88,7 +88,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const KNOWN_BUGS = KNOWN_BUGS_DIR;
 export const KNOWN_SEC = resolve(REPO_ROOT, "docs/known-security-issues.md");
 
-const ID_SRC = String.raw`(?:(?:EV|IO|BD|CSV|XLS|UI|KB)-\d+|[SDFA]\d+)`;
+const ID_SRC = BUG_ID_SRC;
 export const ID_RE = new RegExp(`^${ID_SRC}$`);
 export const BUG_IN_TITLE = new RegExp(
   String.raw`\[BUG\]\s+(${ID_SRC})(?![\w-])`
@@ -215,7 +215,7 @@ export function classifyFailure(message) {
 /* ---------------- docs/known-bugs/ (one file at a time) ---------------- */
 
 const README_IDS = /README\s+([SDFA]\d+)/g;
-const SEC_REF = /SEC-\d+/g;
+const SEC_REF = new RegExp(SEC_ID_SRC, "g");
 
 /** Parse a "**Proven by:**" value (+ its sub-bullet lines) into { state, tests, reason, raw }. */
 export function parseProvenBy(value, subLines = []) {
@@ -339,9 +339,10 @@ export function parseKnownBugs(text) {
       } else if (lastBullet === "security") {
         current.secRefs.push(...(value.match(SEC_REF) ?? []));
         // new format (plan §3.1): "SEC-n – <rating> – <what an attacker can do>" defines SEC-n
-        const def = /^(SEC-\d+)\s*[–—-]\s*(critical|high|medium|low)\b/i.exec(
-          value.trim()
-        );
+        const def = new RegExp(
+          String.raw`^(${SEC_ID_SRC})\s*[–—-]\s*(critical|high|medium|low)\b`,
+          "i"
+        ).exec(value.trim());
         if (def)
           current.securityDefines = {
             id: def[1],
@@ -505,7 +506,9 @@ export function parseSecurity(text) {
   let inTest = false;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trimEnd();
-    const h3 = /^###\s+(SEC-\d+)\b\s*(.*)$/.exec(line);
+    const h3 = new RegExp(String.raw`^###\s+(${SEC_ID_SRC})\b\s*(.*)$`).exec(
+      line
+    );
     if (h3) {
       cur = {
         id: h3[1],
@@ -634,7 +637,10 @@ export function parseArgs(argv) {
     };
     if (a === "--report") o.reports.push(v());
     else if (a === "--scope") o.scopes.push(v());
-    else if (a === "--wp") o.scopes.push(wpScope(v()));
+    else if (a === "--wp")
+      throw new Error(
+        "--wp is gone: list the step's target IDs in its plan step and pass them with --only <IDs>"
+      );
     else if (a === "--module") o.modules.push(v());
     else if (a === "--pattern") o.patterns.push(v());
     else if (a === "--only")
@@ -787,6 +793,17 @@ export function checkBugs(opts) {
   const bugTests = tests
     .map((t) => ({ ...t, id: BUG_IN_TITLE.exec(t.title)?.[1] ?? null }))
     .filter((t) => t.id && testInScope(t.id));
+  // an --only ID that is no entry, no alias, no SEC issue and no [BUG] test is most likely a typo
+  const titleIds = new Set(
+    tests.map((t) => BUG_IN_TITLE.exec(t.title)?.[1]).filter(Boolean)
+  );
+  const unknownOnly = (opts.only ?? []).filter(
+    (id) => !resolveId(id) && !secIds.has(id) && !titleIds.has(id)
+  );
+  if (unknownOnly.length)
+    warnings.push(
+      `--only: ${unknownOnly.join(", ")} match no entry and no [BUG] test (typo?)`
+    );
   const findTests = (b) =>
     tests.filter(
       (t) =>
@@ -929,9 +946,7 @@ export function checkBugs(opts) {
   }
 
   /* SEC cross-check */
-  const allSec = [...secIds].sort(
-    (x, y) => Number(x.slice(4)) - Number(y.slice(4))
-  );
+  const allSec = [...secIds].sort(compareSecIds);
   const secScoped = allSec.filter(
     (id) =>
       !filtered || inScope(id, []) || scoped.some((e) => e.secRefs.includes(id))
