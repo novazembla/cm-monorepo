@@ -360,6 +360,8 @@ describe("Event date rows: the End time decides the end's day", () => {
               status: stored.status,
               description: stored.description,
               socialMedia: stored.socialMedia,
+              lastSavedByShareLink: false,
+              updatedAt: stored.updatedAt,
             },
           },
         }),
@@ -513,6 +515,8 @@ describe("Event date rows: what a save leaves in the form", () => {
               status: stored.status,
               description: stored.description,
               socialMedia: stored.socialMedia,
+              lastSavedByShareLink: false,
+              updatedAt: stored.updatedAt,
               dates: (
                 vars.data as { dates: Record<string, unknown>[] }
               ).dates.map((d, i) => ({ ...d, id: d.id ?? 200 + i })),
@@ -562,6 +566,8 @@ describe("Event date rows: what a save leaves in the form", () => {
               status: stored.status,
               description: stored.description,
               socialMedia: stored.socialMedia,
+              lastSavedByShareLink: false,
+              updatedAt: stored.updatedAt,
               dates: (vars.data as { dates: Record<string, unknown>[] }).dates,
             },
           },
