@@ -77,6 +77,8 @@ Round `graphql-17` (owner approval, 2026-11-26), with `block(212 + n)`: WP0 KB-2
 
 Round `admin-lists` (owner approval, 2026-12-01), with `block(230 + n)`: WP0 KB-23001…23019 and SEC-23001…23019, WP1 KB-23101…23119, WP2 KB-23201…23219, WP3 KB-23301…23319, WP4 KB-23401…23419, WP5 KB-23501…23519, WP6 KB-23601…23619, WP7 KB-23701…23719, WP8 KB-23801…23819 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
+Round `event-end` (owner approval, 2026-12-08), with `block(240 + n)`: WP0 KB-24001…24019 and SEC-24001…24019, WP1 KB-24101…24119, WP2 KB-24201…24219 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+
 Outside a round, a session takes the next free number above the highest one in use.
 
 **Editing the shared lists while agents run in parallel:**

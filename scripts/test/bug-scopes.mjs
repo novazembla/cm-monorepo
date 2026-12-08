@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now lint-recommended-wpN, round `lint-recommended`; it
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now event-end-wpN, round `event-end`; it
  * stays after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "lint-recommended";
+export const CURRENT_ROUND = "event-end";
 
 /** Module names of plan §3.5 (used in **Module:** bullets). */
 export const MODULES = [
@@ -47,7 +47,7 @@ export const MODULES = [
  * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195, WP4 196;
  * round `fast-track`: n = 200 + WP number, e.g. KB-20101…20119 for WP1;
  * round `dead-code`: WP0 210, WP1 211;
- * round `graphql-17`: WP0 212, WP1 213, WP2 214, WP4 216, WP5 217; round `joint-1`: WP0..WP3 220..223; round `event-place`: WP0..WP5 224..229; round `admin-lists`: WP0..WP8 230..238; round `lint-recommended`: WP1 239).
+ * round `graphql-17`: WP0 212, WP1 213, WP2 214, WP4 216, WP5 217; round `joint-1`: WP0..WP3 220..223; round `event-place`: WP0..WP5 224..229; round `admin-lists`: WP0..WP8 230..238; round `lint-recommended`: WP1 239; round `event-end`: WP0..WP2 240..242).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -797,6 +797,10 @@ export const SCOPES = {
   "admin-lists-wp8": { ranges: block(238) },
   /* round lint-recommended (plan in planning/lint-recommended while open): Biome recommended rules, promise rules, no explicit any */
   "lint-recommended-wp1": { ranges: block(239) },
+  /* round event-end (plan in planning/event-end while open): berlin.de dates without an end, the end time's day in the admin form, validation on save */
+  "event-end-wp0": { ranges: block(240) },
+  "event-end-wp1": { ranges: block(241) },
+  "event-end-wp2": { ranges: block(242) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */
