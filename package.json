@@ -131,11 +131,7 @@
     "prisma@7.10.1": true,
     "protobufjs@7.6.6": true,
     "ssh2@1.17.0": true,
-    "@apollo/protobufjs@1.2.7": true,
-    "@apollo/protobufjs@1.2.6": true,
-    "@parcel/watcher@2.5.1": true,
     "@prisma/engines@7.10.1": true,
-    "fsevents@2.3.3": true,
     "@swc/core@1.16.22": true
   }
 }
