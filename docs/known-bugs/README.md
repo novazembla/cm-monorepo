@@ -44,6 +44,7 @@ Shared causes in code (rules above). `check-bugs --pattern <slug>` lists the bug
 
 | Pattern | What goes wrong | Code (every copy) | Generic fix |
 |---|---|---|---|
+| `update-form-refill-from-cache` | An admin update screen refills its whole form from the query data on every emit. A save answer that Apollo merges into the same cached record emits it again, and every field the answer does not return goes back to its pre-save value; the form takes those as saved, and the next save sends them back. | `apps/backend/src/modules/Locations/Update.tsx › LocationsUpdate` (every save: the answer carries `updatedAt`); unchecked copies, which revert when a save also changes a returned field: `apps/backend/src/modules/Pages/Update.tsx › PagesUpdate`, `apps/backend/src/modules/Tours/Update.tsx › ToursUpdate` (also its tour stop list), `apps/backend/src/modules/Tours/UpdateTourStop.tsx › UpdateTourStop`, `apps/backend/src/modules/Taxonomies/Update.tsx › TaxonomiesUpdate` | Fill the form once per loaded record (as the event screen does); after a save keep the form's values and set only what the server decides (the status) explicitly. |
 
 ## Area notes
 
