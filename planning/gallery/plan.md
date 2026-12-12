@@ -185,3 +185,9 @@ Defaults by analogy are listed in the question file (D-a to D-f).
 - **Tests:** jsdom: an ERROR image with credits shows no "©" line; a processing image shows its credit once the poll answers READY; a READY image keeps its credit. The existing ERROR test of the event gallery changes its assertion (owner-decided).
 - **Rule:** `../frontend/docs/rules/site.md`.
 - **Gate:** website `verify:step`; visual run (shots with an ERROR or processing gallery image may change, owner approval).
+
+### WP5 API: public reads leave out failed images (added 2026-12-13, D12)
+- **Kind:** implementing. **Change:** every public read (no login, or the public view of a reader) of a gallery or a hero or single image leaves out images with status ERROR, TRASHED or DELETED; a left-out hero reads as null. Admin and share reads unchanged. **Tests:** per module (location, event, tour, tour stop, page, lists and cards, quick search if it carries images): public read leaves them out, admin read keeps them; a processing image stays. **Contract:** no schema change; note in `planned-contract-changes.md` Done; `documents.json` unchanged unless the website's documents change. **Rules:** `docs/rules/content.md` or `uploads.md`. **Gate:** T2 (unit, integration, contract, types, lint).
+
+### WP6 Website: no box and no credit for an image that is not ready (added 2026-12-13, D12)
+- **Kind:** implementing, in `../frontend`. **Change:** galleries skip a not-ready image's box; hero and single images draw no credit without their picture (the `caption` of `ApiImage`). **Tests:** jsdom per page kind. **World:** re-recorded from the WP5 commit if the API answers change for recorded records. **Rule:** `site.md`. **Gate:** website `verify:step`, visual run.
