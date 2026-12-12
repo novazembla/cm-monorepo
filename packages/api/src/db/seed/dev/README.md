@@ -18,16 +18,15 @@ npm run package:api:db:seed:dev:init
 ## Staging seed
 
 ```sh
-cd ~/cm-api-live                                          # the checkout the last deploy built
 npm run package:core:build && npm run package:api:build   # if anything was pulled since the deploy
 npm run package:api:db:seed:staging:init -- --passwords /path/outside/the/checkout/seed-passwords.json
 ```
 
 The same data set for a staging server, without the open logins of the dev seed.
 
-- **Run it in `cm-api-live`.** The deploy builds core and api there, and its code matches the database schema the running API uses. `cm-api-build` holds the previous checkout: its build is usually stale, so rebuild core and api before you seed from it.
+- **Run it in the checkout the running API was built from.** Its code matches the database schema the running API uses. In any other checkout, rebuild core and api first.
 
-- **Password file (mandatory):** a JSON object with exactly the four role logins, each password at least ten characters (example: [`seed-passwords.example.json`](seed-passwords.example.json)). Pass it with `--passwords <file>` or set `SEED_PASSWORDS_FILE` in `.env`. Keep it outside the checkouts: a deploy swaps `cm-api-build` and `cm-api-live`, and `seed-passwords*.json` is gitignored. The file is read and checked before the database is touched; a missing entry, an unknown entry or a short password stops the seed with nothing changed.
+- **Password file (mandatory):** a JSON object with exactly the four role logins, each password at least ten characters (example: [`seed-passwords.example.json`](seed-passwords.example.json)). Pass it with `--passwords <file>` or set `SEED_PASSWORDS_FILE` in `.env`. Keep it outside the checkouts: a deploy may replace the checkout, and `seed-passwords*.json` is gitignored. The file is read and checked before the database is touched; a missing entry, an unknown entry or a short password stops the seed with nothing changed.
 - **Users outside the seed are kept:** every account whose address is not one of the seed's keeps its row, password, sessions and profile image. Accounts with a seed address (for example from an earlier dev seed) are removed with their sessions and created again, so their old passwords stop working at once.
 - **Passwords:** `administrator@user.com`, `editor@user.com`, `contributor@user.com` and `user@user.com` get the passwords of the file; every other seed user gets a random password that is never stored or shown (they own content and show account states, but nobody logs in as them).
 - **Technical owners:** when a kept account already owns event imports, submitted suggestions or content on delete, the seed's owner account does not get that flag (the app uses the first match).

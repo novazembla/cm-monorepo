@@ -37,7 +37,7 @@ Where the shared code lives:
 | Database | `packages/api/prisma/schema.prisma`, `migrations/` | PostgreSQL. Locally it runs from `docker-compose.yml`; tests start their own container |
 | Public website | separate repo | Next.js site that reads the API (public queries, suggestions, previews) |
 | Jobs | `packages/api/src/cron-jobs`, `src/scripts` | Cron jobs run inside the API process and start the heavy work as child processes |
-| Deploy | `scripts/cm_*_deploy.sh` | Shell scripts run by hand on the host: pull, `npm ci`, build, `prisma migrate deploy` (API), swap the build folder into place, restart the API under monit |
+| Deploy | outside this repo | `npm ci`, build, `prisma migrate deploy` (API), restart the API; what a deploy needs: root `README.md`, "Deploying and configuring" |
 
 ```mermaid
 flowchart LR
@@ -144,4 +144,3 @@ Follow the module slice. Copy an existing module (pages are the smallest complet
 | Access rules | `packages/core/src/roles`, `packages/core/src/ability`, `packages/api/src/dao/ability.ts` |
 | Jobs | `packages/api/src/startApi.ts` (schedules), `cron-jobs/`, `scripts/` |
 | Admin app | `apps/backend/src/app`, `config/routes.ts`, `modules/Pages` as an example |
-| Deploy | `scripts/cm_api_deploy.sh`, `scripts/cm_backend_deploy.sh` |

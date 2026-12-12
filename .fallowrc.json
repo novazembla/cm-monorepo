@@ -33,7 +33,7 @@
   ],
 
   "ignoreDependencies": [
-    // Required at the root by `node -e` in scripts/cm_api_deploy.sh, outside the import graph.
+    // Required at the root by the deploy, which reads DATABASE_URL from .env with `node -e`, outside the import graph.
     "dotenv",
     // Listed in packages/api; the root script scripts/seed/fetch-images.mjs resolves the hoisted copy.
     "sharp"

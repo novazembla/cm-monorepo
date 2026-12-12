@@ -78,12 +78,11 @@ Logins (password = role name): `administrator@user.com` / `administrator`, `edit
 To put the same data set on a staging server without the open logins:
 
 ```console
-cd ~/cm-api-live
 npm run package:core:build && npm run package:api:build
 npm run package:api:db:seed:staging:init -- --passwords /path/outside/the/checkout/seed-passwords.json
 ```
 
-Run it in `cm-api-live`, the checkout the last deploy built. The build step is needed only if code was pulled there since the deploy, and is harmless otherwise. `cm-api-build` holds the previous checkout with a usually stale build.
+Run it in the checkout the running API was built from. The build step is needed only if code was pulled there since the deploy, and is harmless otherwise.
 
 The password file is mandatory. It is a JSON object that sets the passwords of the four role logins (at least ten characters each; example: [`seed-passwords.example.json`](packages/api/src/db/seed/dev/seed-passwords.example.json)). You can also give its path in `SEED_PASSWORDS_FILE`. Every other seed user gets a random password nobody knows. Accounts outside the seed keep their password, sessions and profile image; everything else is emptied and written again. Details: [packages/api/src/db/seed/dev/README.md](packages/api/src/db/seed/dev/README.md), "Staging seed".
 
@@ -95,7 +94,7 @@ Where each setting lives:
 | --- | --- | --- |
 | Environment variables of the API (`DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, mail, JWT, base URLs) | `.env` or process environment | [apps/api/README.md](apps/api/README.md#environment-variables) |
 | Database URL, pool and TLS (`sslmode`), Prisma CLI | `DATABASE_URL` | [apps/api/README.md](apps/api/README.md#database) |
-| Site config of the API (upload limits, rate limits, page sizes, geocoding) | `apps/api/culturemap.js` – not in git; copy `apps/api/culturemap.example.js`. On the server each checkout (`cm-api-build`, `cm-api-live`) keeps its own copy | [apps/api/README.md](apps/api/README.md#site-config-appsapiculturemapjs) |
+| Site config of the API (upload limits, rate limits, page sizes, geocoding) | `apps/api/culturemap.js` – not in git; copy `apps/api/culturemap.example.js` | [apps/api/README.md](apps/api/README.md#site-config-appsapiculturemapjs) |
 | Reverse proxy and CORS | web server config, `CORS_ALLOWED_ORIGINS` | [Reverse proxy and CORS](#reverse-proxy-and-cors) |
 | Preview settings of the website (`PREVIEW_KEY`, the same value as the API's; `PREVIEW_ORIGIN`, the admin app's origin, i.e. the origin of `BASE_URL_BACKEND`) | the website's environment | the website repo's `README.md` (environment variables) |
 | Admin app build variables (`VITE_*`, public only; no preview secret any more) and app settings | shell or `.env` at build time, `apps/backend/src/config/tmpappconfig.ts` | [apps/backend/README.md](apps/backend/README.md#build-time-variables) |
@@ -104,14 +103,14 @@ Do not copy real values into the repository. `.env.example` has example values o
 
 ## Deploy notes for the owner
 
-The deploy scripts are `scripts/cm_api_deploy.sh` and `scripts/cm_backend_deploy.sh`. You do not need to know which migrations a release contains.
+The deploy itself is not part of this repository. You do not need to know which migrations a release contains.
 
 **API deploy**
 
 1. Back up the database.
 2. Check `.env`: `DATABASE_URL` (including `sslmode`), `CORS_ALLOWED_ORIGINS`, `BASE_URL_*`, `JWT_SECRET`, `PREVIEW_KEY` (64 hex characters, the same value as the website's; the API does not start without it), mail settings. `BASE_URL_BACKEND` must be the admin app's public URL: edit links (`/share#<token>`) are built from it. The website needs `PREVIEW_KEY` (same value) and `PREVIEW_ORIGIN` (the origin of `BASE_URL_BACKEND`), or every preview is refused. See [apps/api/README.md](apps/api/README.md#environment-variables).
-3. Prepare the site config in the build checkout: `cm-api-build/apps/api/culturemap.js` (start from the live copy, `cm-api-live/apps/api/culturemap.js`, and add what the release needs; `culturemap.example.js` shows every key). The live copy is not touched, so a failed deploy leaves the running API with its config. The deploy stops if the file is missing.
-4. Run the deploy script. It does, in order: `git pull`, checks the site config and shows how it differs from the live one, `npm ci` at the repo root, `npm run build:api` (generates the Prisma client and builds), `prisma migrate deploy` (applies every pending migration; after the build, so a failed build migrates nothing), stops the service, swaps the build folders, starts the service, regenerates the sitemaps.
+3. Prepare the site config `apps/api/culturemap.js` of the release (start from the running one and add what the release needs; `culturemap.example.js` shows every key).
+4. Deploy, in this order: `npm ci` at the repo root, `npm run build:api` (generates the Prisma client and builds), `npx prisma migrate deploy --config ./packages/api/prisma.config.ts` (applies every pending migration; after the build, so a failed build migrates nothing), restart the API, regenerate the sitemaps (`node packages/api/dist/scripts/generateSitemaps.js`).
 5. Check `logs/error.log` after the restart.
 
 Rules for the API:
@@ -126,7 +125,7 @@ Rules for the API:
 **Admin app deploy**
 
 1. Check the build values in `.env`: `BASE_URL_API`, `BASE_URL_FRONTEND`, `APP_MAP_JSON`. They must match the API and the frontend. See [apps/backend/README.md](apps/backend/README.md#what-must-match-the-api).
-2. Run the deploy script. It pulls, runs `npm ci`, runs `npm run build:backend-read-env` and swaps the build folders. The result is static files, no restart is needed.
+2. Deploy: `npm ci`, `npm run build:backend-read-env`, then serve the new build. The result is static files, no restart is needed.
 3. The web server must serve `index.html` for every path that is not a file.
 
 One-off steps for the next deploy (migrations, behaviour changes, new settings): [planning/backlog/todo-on-deploy.md](planning/backlog/todo-on-deploy.md).

@@ -24,7 +24,7 @@ Both build `packages/core` first and then run `npm run build -w backend` (`tsc &
 | `npm run build:backend`          | `VITE_*` variables already in the shell environment                                          |
 | `npm run build:backend-read-env` | Reads the `.env` file in the repo root and sets the `VITE_*` variables from it (table below) |
 
-The deploy script uses `build:backend-read-env`. (`app:backend:build` and `app:backend:build-read-env` are the same without the core build.)
+The deploy uses `build:backend-read-env`. (`app:backend:build` and `app:backend:build-read-env` are the same without the core build.)
 
 Mapping of `build:backend-read-env`:
 
@@ -82,12 +82,11 @@ Nothing in this repository configures the web server.
 
 ## Deploy
 
-`scripts/cm_backend_deploy.sh` is the deploy script of the production server (paths are specific to that server). In order:
+The deploy is not part of this repository. It must do, in order:
 
-1. Loads `nvm`, goes to the build checkout `cm-backend-build`, discards local changes (`git stash`, `git stash drop`) and runs `git pull`. Stops on failure.
-2. Switches to Node 24 and runs `npm ci` at the repo root. Stops on failure.
-3. `npm run build:backend-read-env`, with the `.env` of that checkout. Stops on failure.
-4. Swaps the folders `cm-backend-live` and `cm-backend-build`, so the new build is live. No restart is needed because the app is static.
+1. `npm ci` at the repo root.
+2. `npm run build:backend-read-env`, with the `.env` of that checkout.
+3. Serve the new build. No restart is needed because the app is static.
 
 Checklist for every admin app deploy:
 

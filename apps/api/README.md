@@ -14,7 +14,7 @@ Never commit real values. `.env.example` in the repo root lists the variables wi
 
 | Topic             | Fact                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node              | `>=24.15.0` (root `package.json` `engines`; the deploy scripts run `nvm use 24`)                                                                                                                                                                                                                                                                                                             |
+| Node              | `>=24.15.0` (root `package.json` `engines`)                                                                                                                                                                                                                                                                                                                                                  |
 | Start             | `npm run start:api` = `NODE_ENV=production node ./apps/api/build/index.js`, run from the repo root                                                                                                                                                                                                                                                                                           |
 | Working directory | Must be the repo root. `public`, `csv` and `logs` are resolved against the working directory                                                                                                                                                                                                                                                                                                 |
 | Port              | `API_PORT`, else `DEV_API_PORT`, else `PORT`                                                                                                                                                                                                                                                                                                                                                 |
@@ -152,7 +152,7 @@ After a fresh clone or `npm ci`, run `npm run package:api:db:generate` before de
 
 `apps/api/src/index.ts` imports `apps/api/culturemap.js` and merges it over the defaults with `config.updateApiConfig(...)` before the app is created. The file is a plain ES module with `export default settings`. `apps/api/culturemap.example.js` is the template.
 
-The file is loaded at run time from `apps/api/`, it is not part of the TypeScript build. All keys are read once at start, so a change needs a restart of the API. `culturemap.js` is **not** in git (`.gitignore`): copy `culturemap.example.js` to create it. On the server each of the two deploy checkouts keeps its own copy, so the running API keeps its config when a deploy fails. Before a deploy, prepare `cm-api-build/apps/api/culturemap.js` (copy the live one and add what the release needs); the deploy script stops if it is missing and prints how it differs from the live one. To change the config without a deploy, edit `cm-api-live/apps/api/culturemap.js` and restart. The tests and the e2e stack use their own copy, `packages/api/test/fixtures/site-config/culturemap.js`.
+The file is loaded at run time from `apps/api/`, it is not part of the TypeScript build. All keys are read once at start, so a change needs a restart of the API. `culturemap.js` is **not** in git (`.gitignore`): copy `culturemap.example.js` to create it. Before a deploy, prepare the copy of the release (start from the running one and add what the release needs). To change the config without a deploy, edit the running copy and restart. The tests and the e2e stack use their own copy, `packages/api/test/fixtures/site-config/culturemap.js`.
 
 Objects are merged deeply: you only name the keys you change. An array you set replaces the default array (checked with the merge settings of the config module), except `privateJSONDataKeys`, which is added to the built-in lists.
 
@@ -206,23 +206,19 @@ The start-up stops with an error when: a kind is unknown, a kind is missing, `ma
 
 ## Deploy
 
-`scripts/cm_api_deploy.sh` is the deploy script of the production server (paths and `monit` are specific to that server). In order:
+The deploy is not part of this repository. It must do, in order:
 
-1. Loads `nvm` and switches to Node 24.
-2. In the build checkout `cm-api-build`: discards local changes to tracked files (`git stash`, `git stash drop`; the git-ignored site config stays) and runs `git pull`. Stops on failure.
-3. Checks that `apps/api/culturemap.js` exists in the build checkout (stops if not) and prints how it differs from `cm-api-live/apps/api/culturemap.js`.
-4. `npm ci` at the repo root. Stops on failure.
-5. Takes `DATABASE_URL` from the environment, else from `.env` in the checkout. Stops if it is empty.
-6. `npm run build:api`: builds `packages/core`, then `packages/api` (this generates the Prisma client), then `apps/api`. Stops on failure.
-7. `npx prisma migrate deploy --config ./packages/api/prisma.config.ts`. Stops on failure. This applies every pending migration. It runs after the build, so a failed build leaves the database untouched.
-8. `monit stop api`, waits 15 seconds, swaps the folders `cm-api-live` and `cm-api-build` (the new build becomes live), `monit start api`.
-9. Regenerates the sitemaps with `node packages/api/dist/scripts/generateSitemaps.js`.
+1. `npm ci` at the repo root.
+2. `npm run build:api`: builds `packages/core`, then `packages/api` (this generates the Prisma client), then `apps/api`.
+3. `npx prisma migrate deploy --config ./packages/api/prisma.config.ts`. This applies every pending migration. Run it after the build, so a failed build leaves the database untouched. It needs `DATABASE_URL` in the environment (Prisma does not read `.env` itself).
+4. Restart the API, so the new build and the current `.env` and site config are read.
+5. Regenerate the sitemaps with `node packages/api/dist/scripts/generateSitemaps.js`.
 
-Notes about the script:
+Notes:
 
-- The migration runs before the service is stopped, so the old code runs for a few seconds against the new schema. Migrations must stay backward compatible (add, don't remove or rename in the same release).
-- The script swaps two checkouts, so a `.env` and a `apps/api/culturemap.js` have to exist in both folders. After a deploy, `cm-api-build` holds the previous release with its config: copy the live config into it before the next deploy (the script's diff shows if you forgot). (a consequence of the swap, not tested here).
-- Check the output of every step. A step that fails stops the script before the swap, and the old version keeps running.
+- When the migration runs while the old code still serves, the old code runs for a few seconds against the new schema. Migrations must stay backward compatible (add, don't remove or rename in the same release).
+- `apps/api/culturemap.js` and `.env` are not in git: a deploy that builds in a fresh checkout needs both there.
+- Check the output of every step, and do not switch to the new build when a step failed.
 
 ### Checklist for every API deploy
 
@@ -249,4 +245,4 @@ npm run package:api:db:generate   # once after a fresh clone or npm ci
 
 - `eventDataImportScriptName` has no reader outside the config module (it looks unused).
 - `uselibpqcompat=true` was read in the driver source only.
-- Behaviour of the web server or `monit` in front of the API: that is not part of this repository.
+- Behaviour of the web server or process manager in front of the API: that is not part of this repository.
