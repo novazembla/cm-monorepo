@@ -25,7 +25,7 @@
 - **Kind:** round
 
 ### D4 WP2: the stale validation schema is fixed in this round
-- **What:** the WP1 review found that a mounted location, event or taxonomy update screen keeps the previous record's required-taxonomy rules when it switches to a record without them. WP2 fixes it, red-first without an ID; gate T2 (browser and unit projects).
+- **What:** the WP1 review found that a mounted location, event or taxonomy update screen keeps a required rule from an earlier load when the rule no longer holds at the next load (the taxonomy stopped being required or lost its terms, the module has no taxonomies, or no module takes taxonomies any more). WP2 fixes it, red-first without an ID; gate T2 (browser and unit projects).
 - **Alternatives:** leave it as a lead in `planning/backlog/leads.md`.
 - **Why:** the owner asked to fix it right away. The tier is the orchestrator's choice: three admin screens, no shared module beyond them.
 - **Who:** owner (fix in this round), orchestrator (tier)
