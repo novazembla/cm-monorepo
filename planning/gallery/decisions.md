@@ -12,3 +12,5 @@ The product decisions come from `planning/backlog/plan-event-gallery.md` §5 (ow
 - **D8 No deploy list (Q2, 2026-12-12):** `planning/backlog/todo-on-deploy.md` stays deleted and is not replaced; the READMEs no longer point to it. This round's deploy notes go into the handover only.
 - **D9 Event gallery in German only (Q3, 2026-12-12):** the event gallery shows and requires alt text and credits in German only, like the rest of the event form; a save leaves stored English texts untouched. Location and tour stop galleries keep both languages.
 - **Bug found in review:** KB-CV53DD (an image's gallery position is stored on the image, so galleries that share an image share its order); recorded, not fixed in this round.
+- **D10 Visual baselines (Q4, 2026-12-12):** all 14 retaken shots approved (admin 3, website 11).
+- **D11 No credit without a picture (Q5, 2026-12-12):** a gallery image that is not shown (failed processing, or not ready yet) shows no credit line; the credit appears when the picture does. Done in this round as WP4 (website).

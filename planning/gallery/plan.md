@@ -178,3 +178,10 @@ Defaults by analogy are listed in the question file (D-a to D-f).
 - [ ] the rule texts are in `docs/rules/` (both repos); the contract entry is under "Done"
 - [ ] `plan-event-gallery.md` deleted at close (its content is done); the backlog's other pointer, `plan-event-embed.md`, no longer says "together with the gallery"
 - [ ] handover from `docs/templates/handover.md`, with deploy notes: the API and website deploy together, plus the count query before the deploy
+
+### WP4 Website: no credit line without a picture (added 2026-12-12, D11)
+- **Kind:** implementing, in `../frontend`.
+- **Change:** `components/ui/Images` shows an image's credit only while its picture is shown (status READY, or READY after the status poll); an image in ERROR or still processing shows no credit. Used by the location, event and tour stop pages.
+- **Tests:** jsdom: an ERROR image with credits shows no "©" line; a processing image shows its credit once the poll answers READY; a READY image keeps its credit. The existing ERROR test of the event gallery changes its assertion (owner-decided).
+- **Rule:** `../frontend/docs/rules/site.md`.
+- **Gate:** website `verify:step`; visual run (shots with an ERROR or processing gallery image may change, owner approval).
