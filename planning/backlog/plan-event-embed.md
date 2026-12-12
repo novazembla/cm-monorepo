@@ -95,16 +95,20 @@ Agreed with the client on 2026-12-12 (owner):
   - e2e: an editor makes an event archivable, the job archives it, and the editor moves it to the trash;
   - e2e: a future date publishes the event again.
 
-**A4 – Seed.**
+**A4 – Seed.** Every state the round adds gets a dev seed record, so the admin app, the website's world and the shots can show it. From the committed photos only.
 - An event category such as "Lange Nacht" with these events:
-  - current events with a venue;
-  - one with its own place;
-  - an archived one;
-  - one without a point.
-- An archivable event that has ended, which the job archives.
-- An imported one, which the job skips.
+  - current events with a venue, at least two on different days (the order);
+  - one with its own place (its point, not the organiser's);
+  - one with neither its own place nor a venue (a card without a point);
+  - two archived ones with different dates (the order "newest first"), one of them with a gallery and a hero image (the details in the embed);
+  - one archivable event that is still current (checkbox on, not yet archived).
+- A second category with one current and one archived event, so the selection by one category and by two can be told apart.
+- An archived event outside both categories (must not appear in either embed).
+- An archivable event that has ended, which the job archives; an imported one, which the job skips.
+- An archivable event owned by `contributor@user.com`, for the role rule of the checkbox.
 - More than 300 events in a category is not seeded; the cap is tested in the API.
-- Update `dev-seed.test.ts`, the seed README and `DESIGN.md`.
+- Update `dev-seed.test.ts`, the seed `README.md` and `DESIGN.md`.
+- The website's world record set (`../frontend/test/fixtures/world/record-set.mjs`) gets the new events and the embed selections (A6).
 
 **A5 – Website (`../frontend`).**
 - **A new event embed** with its own address, apart from `/embed/search/…`, whose existing addresses keep working. The address carries the chosen categories (key as the event list uses, `tet`).
@@ -124,7 +128,7 @@ Agreed with the client on 2026-12-12 (owner):
 
 **A6 – Contract recording**, as in `plan-event-gallery.md` G5:
 1. The monorepo commits A1–A4.
-2. The website re-records its world from that commit, then commits A5.
+2. The website adds the A4 records to its world record set, re-records its world from that commit, then commits A5.
 3. `documents.json` is re-recorded from that website commit.
 4. C1/C7 are green.
 5. The API and the website are deployed together.

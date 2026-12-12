@@ -74,6 +74,7 @@ Rules:
    - The template gives the sections and the fields of each step (**Kind**, **Changes**, **Owns**, **Closes**, **Keeps**, **Test changes expected**, **Contract impact**, **Gate tier**, **Undo**). **Owns** lists exact paths; **Closes** lists IDs and pattern slugs, including the copies the pattern row lists without an entry; the contract the round must keep is `docs/rules/contract.md`.
    - **Test rounds** add one appendix per step with numbered cases (`L-A1`, …; the case ID ends the test title), `[BUG]` marked where a bug is expected, and the **pre-assigned new IDs** and existing entries each step may edit.
    - **Order:** fixes into shared modules on the current stack come before stack changes, so a later framework swap only moves the attachment point. Risky or unverified items get a spike first.
+   - **Dev and test data:** a round that changes the data model or adds a feature plans a seed step. The dev seed (`packages/api/src/db/seed/dev/`) gets records that show the new fields and states, each edge case the feature has, and the empty case; `dev-seed.test.ts`, the seed `README.md` and `DESIGN.md` follow. Images come from the committed photos. When the website reads the change, the new records are added to its world record set and the world is re-recorded, and the monorepo re-records the website's documents (§11). A plan without such a step says why none is needed.
    - **Ask the owner every behaviour and contract question up front**, in the question file and format of §5. Group "defaults by analogy" (same rule as in another module) in one block the owner can approve at once; ask the rest one by one. Record answers as decisions (§5).
 3. **Owner approval.** The round starts from a clean tree. If `git status` shows changes the round did not make, ask the owner whether to commit them first or leave them out of every commit. The approved plan and decisions file are committed.
 4. **WP0, alone.**
@@ -223,6 +224,7 @@ A behaviour change can make a `[BUG]` test's scenario impossible (the owner chos
   - Inside one step, the agent may still go major by major (internal stops: no commit, no review, no gate; the report lists them).
   - A multi-major step that fails its gate is split, not retried blindly.
 - **Installs** (`npm install`) run alone; the lockfile changes only in that step. After a dependency, build or toolchain change, `npm run verify:build`, alone.
+- **Seed with the model:** every model or feature change brings dev seed records for it in the same round (§4 step 2). A change the website reads is re-recorded in its world (`../frontend/test/fixtures/world/record-set.mjs`, `../frontend/scripts/test/record-world.mjs`) from the monorepo commit, and the monorepo then runs `npm run fixtures:frontend:record` so the C8 documents match.
 - **Migrations:** generated migrations are read in the report; `npm run verify:migrations` passes; nothing runs against a developer database; deploy steps go into the handover's deploy notes.
 - **Removing dependencies:** with the last use, in the same step; then `npm run fallow:dead-code`.
 - **Docker images** stay pinned. Changing one is its own step with its own baseline.
