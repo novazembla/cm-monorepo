@@ -4,7 +4,7 @@
  *   BUILD_STEPS          the only part that changes with the build tool (today `tsc -b` on the root solution file)
  *   await buildOnce()    runs the steps once per process; throws with the tail of stderr on a failed step
  *   relativeImportProblems()   "<file> -> <specifier>" for every relative specifier that is not an existing file
- *   deployScriptPaths()  the cron and deploy script paths the code and the deploy files name
+ *   deployScriptPaths()  the cron and deploy script paths the code, the npm scripts and the README deploy notes name
  *   linkErrors(stderr)   the module-linking error lines of a plain-Node import
  *
  * No step deletes dist/build or runs prisma generate: the e2e stack and the e2e job runs read packages/core/dist
@@ -66,7 +66,10 @@ export function relativeImportProblems(files: string[]): string[] {
   return problems;
 }
 
-/** Cron and deploy script paths (repo-relative, de-duplicated) named by the code and the deploy files. */
+/**
+ * Cron and deploy script paths (repo-relative, de-duplicated) named by the code, the npm scripts and the
+ * deploy notes in the root README (the deploy itself lives outside this repo).
+ */
 export function deployScriptPaths(): string[] {
   const paths = new Set<string>();
   const cronDir = resolve(REPO_ROOT, "packages/api/src/cron-jobs");
@@ -75,7 +78,7 @@ export function deployScriptPaths(): string[] {
     for (const m of text.matchAll(/\/dist\/scripts\/([\w.-]+\.js)/g)) paths.add(`packages/api/dist/scripts/${m[1]}`);
     for (const m of text.matchAll(/script = "([\w.-]+\.js)"/g)) paths.add(`packages/api/dist/scripts/${m[1]}`);
   }
-  for (const file of ["package.json", "scripts/cm_api_deploy.sh"]) {
+  for (const file of ["package.json", "README.md"]) {
     const text = readFileSync(resolve(REPO_ROOT, file), "utf8");
     for (const m of text.matchAll(/\b((?:packages\/api\/dist|apps\/api\/build)\/[\w./-]+\.js)\b/g)) paths.add(m[1]);
   }
