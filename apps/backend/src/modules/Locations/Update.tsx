@@ -280,31 +280,33 @@ export const LocationsUpdate = () => {
       const location = data.location;
       const moduleTerms: Record<string, boolean> = {};
 
-      if (data.moduleTaxonomies) {
-        const requiredModules: ObjectShape = {};
-        for (const m of data.moduleTaxonomies) {
-          if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
-            continue;
+      const requiredModules: ObjectShape = {};
+      for (const m of data.moduleTaxonomies ?? []) {
+        if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
+          continue;
 
-          const keys = m.terms.map((t) => `tax_${m.id}_${t.id}`);
+        const keys = m.terms.map((t) => `tax_${m.id}_${t.id}`);
 
-          Object.assign(
-            requiredModules,
-            requiredChoiceShape(`tax_${m.id}`, keys)
-          );
-        }
+        Object.assign(
+          requiredModules,
+          requiredChoiceShape(`tax_${m.id}`, keys)
+        );
+      }
 
-        if (Object.keys(requiredModules).length > 0) {
-          setExtendedValidationSchema(
-            baseSchema.concat(
+      // always set, so that a screen kept mounted for another record drops a rule
+      // that no longer holds
+      setExtendedValidationSchema(
+        Object.keys(requiredModules).length > 0
+          ? baseSchema.concat(
               object().shape({
                 // t("validation.array.minOneItem", "Please select at least one item")
                 ...requiredModules,
               })
             )
-          );
-        }
+          : baseSchema
+      );
 
+      if (data.moduleTaxonomies) {
         for (const m of data.moduleTaxonomies) {
           if (!Array.isArray(m.terms) || m.terms.length === 0) continue;
 

@@ -102,17 +102,19 @@ export const TaxonomiesUpdate = () => {
 
       const moduleKeys = activeModules.map((m) => `modules_${m.id}`);
 
-      if (moduleKeys.length) {
-        setExtendedValidationSchema(
-          ModuleTaxonomySchema.concat(
-            object().shape({
-              // t("validation.array.minOneItem", "Please select at least one item")
+      // always set: the rule follows the configured modules, so it is dropped when
+      // no module takes taxonomies any more
+      setExtendedValidationSchema(
+        moduleKeys.length
+          ? ModuleTaxonomySchema.concat(
+              object().shape({
+                // t("validation.array.minOneItem", "Please select at least one item")
 
-              ...requiredChoiceShape("modules", moduleKeys),
-            })
-          )
-        );
-      }
+                ...requiredChoiceShape("modules", moduleKeys),
+              })
+            )
+          : ModuleTaxonomySchema
+      );
 
       reset(
         {
