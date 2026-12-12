@@ -152,6 +152,10 @@ export interface RelationRule {
   schema: z.ZodType;
   on: ReadonlyArray<RelationAction>;
   link?: LinkRule;
+  /** a list that holds at most this many rows after a write (a gallery) */
+  max?: number;
+  /** an upload link: the relation of the target record that the new image joins, which is where its `max` is read */
+  into?: string;
 }
 
 export interface ModelAllowlist {
@@ -187,7 +191,14 @@ const heroImage = (): RelationRule => ({
   },
 });
 
-const gallery = (): RelationRule => ({
+/** the most images a location or event gallery holds */
+export const GALLERY_MAX_IMAGES = 10;
+
+/** the answer when a write would leave more images than a gallery holds */
+export const GALLERY_LIMIT_MESSAGE = `A gallery holds at most ${GALLERY_MAX_IMAGES} images.`;
+
+/** a gallery; `max` is its upper bound, a gallery without one is unlimited */
+const gallery = (max?: number): RelationRule => ({
   schema: relation.images(),
   on: both,
   link: {
@@ -196,6 +207,7 @@ const gallery = (): RelationRule => ({
     action: "update",
     writesImages: true,
   },
+  ...(max === undefined ? {} : { max }),
 });
 
 const terms = (): RelationRule => ({
@@ -207,11 +219,13 @@ const terms = (): RelationRule => ({
 /** what an upload connects the new image or file to */
 const uploadLink = (
   target: Prisma.ModelName,
-  subject: AppSubjectName = target as AppSubjectName
+  subject: AppSubjectName = target as AppSubjectName,
+  into?: string
 ): RelationRule => ({
   schema: relation.connectOnly(),
   on: onCreate,
   link: { target, subject, action: "update" },
+  ...(into === undefined ? {} : { into }),
 });
 
 const stopUploadLink = (): RelationRule => ({
@@ -770,6 +784,7 @@ export const allowlist: Record<Prisma.ModelName, ModelAllowlist> = {
       },
       dates: { schema: relation.eventDates(), on: both },
       heroImage: heroImage(),
+      images: gallery(GALLERY_MAX_IMAGES),
     },
     foreignKeys: ["heroImageId"],
   },
@@ -779,7 +794,7 @@ export const allowlist: Record<Prisma.ModelName, ModelAllowlist> = {
       terms: terms(),
       primaryTerms: terms(),
       heroImage: heroImage(),
-      images: gallery(),
+      images: gallery(GALLERY_MAX_IMAGES),
     },
     foreignKeys: ["heroImageId"],
   },
@@ -819,7 +834,8 @@ export const allowlist: Record<Prisma.ModelName, ModelAllowlist> = {
       heroImageTourStops: stopUploadLink(),
       heroImagePages: uploadLink("Page"),
       tourStops: stopUploadLink(),
-      locations: uploadLink("Location"),
+      locations: uploadLink("Location", "Location", "images"),
+      events: uploadLink("Event", "Event", "images"),
       profileImageUsers: uploadLink("User"),
     },
   },

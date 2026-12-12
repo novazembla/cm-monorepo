@@ -25,8 +25,9 @@ import {
 import { abilityWhere, readShape } from "./ability.js";
 import { ownerInclude } from "./owner.js";
 import { daoShareLinksEndForRecord, isEndedStatus } from "./shareLink.js";
+import { GALLERY_MAX_IMAGES } from "./allowlist.js";
 import { defineModelDao } from "./model.js";
-import { byIdOrder, eventDateOrderBy } from "./order.js";
+import { byIdOrder, eventDateOrderBy, galleryOrderBy } from "./order.js";
 import type { ModelDeclaration, ModelDelegate } from "./model.js";
 
 export const daoEventFullTextKeys = [
@@ -324,6 +325,20 @@ const eventDeclaration: ModelDeclaration<Event> = {
           },
         };
 
+      if (fields.has("images"))
+        include = {
+          ...include,
+          images: {
+            select: {
+              id: true,
+              status: true,
+              meta: true,
+              ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+            },
+            orderBy: galleryOrderBy,
+          },
+        };
+
       if (fields.has("locations"))
         include = {
           ...include,
@@ -450,7 +465,7 @@ export const daoEventLoadForCopy = async (
       primaryTerms: { select: { id: true }, orderBy: byIdOrder },
       placeTerms: { select: { id: true }, orderBy: byIdOrder },
       locations: { select: { id: true }, orderBy: byIdOrder },
-      images: { select: { id: true }, orderBy: byIdOrder },
+      images: { select: { id: true }, orderBy: galleryOrderBy },
     },
   });
 
@@ -569,12 +584,15 @@ export const daoEventLinkableForCopy = async (
         ? null
         : ((await keep("image", "Image", "update", [source.heroImageId]))[0] ??
           null),
-    galleryIds: await keep(
-      "image",
-      "Image",
-      "update",
-      source.images.map((r) => r.id)
-    ),
+    // a copy holds at most what a gallery may hold: the first images in gallery order
+    galleryIds: (
+      await keep(
+        "image",
+        "Image",
+        "update",
+        source.images.map((r) => r.id)
+      )
+    ).slice(0, GALLERY_MAX_IMAGES),
   };
 };
 

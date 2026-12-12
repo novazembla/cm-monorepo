@@ -16,6 +16,7 @@ export const formStateOf = async (id: number): Promise<UpdateOptions> => {
       terms: true,
       locations: true,
       heroImage: true,
+      images: { orderBy: [{ orderNumber: "asc" }, { id: "asc" }] },
     },
   });
   if (!e) throw new Error(`event ${id} not found in test DB`);
@@ -46,6 +47,15 @@ export const formStateOf = async (id: number): Promise<UpdateOptions> => {
       instagram: sm.instagram,
       website: sm.website,
     },
+    ...(e.images.length
+      ? {
+          images: e.images.map((image) => ({
+            id: image.id,
+            alt: { de: image.alt_de, en: image.alt_en },
+            credits: { de: image.credits_de, en: image.credits_en },
+          })),
+        }
+      : {}),
     ...(e.heroImage
       ? {
           heroImage: {

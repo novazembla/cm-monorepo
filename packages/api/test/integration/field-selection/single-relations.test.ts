@@ -221,6 +221,23 @@ describe("event(id): one relation per query", () => {
     expect(res.errors).toBeUndefined();
     expect(sortedIds(res.data?.event?.locations)).toEqual(sortedIds(locations));
   });
+
+  it("images alone answers the gallery images", async () => {
+    const { api, as } = await asEditor();
+    const event = await getFactories().event({ images: 2 });
+
+    const res = await api.gql<{
+      event?: { images?: { id: number }[] } | null;
+    }>(
+      "query ($id: Int!) { event(id: $id) { images { id } } }",
+      { id: event.id },
+      as
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect(sortedIds(res.data?.event?.images)).toEqual(sortedIds(event.images));
+    expect(res.data?.event?.images).toHaveLength(2);
+  });
 });
 
 describe("location(id): one relation per query", () => {

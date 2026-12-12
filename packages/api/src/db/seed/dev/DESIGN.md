@@ -129,7 +129,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 `Location: no coordinates` · `Location: next to another` (two points 5 m apart; map spiderfy) · `Location: same address A` / `Location: same address B` ·
 `Location: 3 institution types` (primary term differs from the other two) · `Location: no terms` ·
 `Location: owned by contributor` · `Location: image processing failed` (hero image in status ERROR) ·
-`Location: many images` (12 gallery images; ordering) ·
+`Location: many images` (10 gallery images, the most a gallery holds; ordering) ·
 `Location: changed through an edit link` (for review; written last, dev seed only, see "Edit links" below).
 
 ### Events

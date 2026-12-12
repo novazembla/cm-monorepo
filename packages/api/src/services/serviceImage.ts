@@ -6,7 +6,7 @@ import { ImageStatus, defineSystemAbility } from "@culturemap/core";
 import { ApiError } from "../utils/index.js";
 import { getApiConfig } from "../config/index.js";
 import { nanoid } from "nanoid";
-import { daoImage, daoUserQueryFirst } from "../dao/index.js";
+import { daoImageCreateForUpload, daoUserQueryFirst } from "../dao/index.js";
 import { logger } from "./serviceLogging.js";
 
 export const imageGetUploadInfo = async (): Promise<{
@@ -55,8 +55,10 @@ export const imageCreate = async (
   type: "image" | "profile" | "suggestion" = "image",
   connectWith?: Record<string, unknown>
 ): Promise<Image> => {
-  const image: Image = await daoImage.create(ability, connectWith ?? {}, {
-    server: {
+  const image: Image = await daoImageCreateForUpload(
+    ability,
+    connectWith ?? {},
+    {
       owner: { connect: { id: ownerId } },
       nanoid: imageNanoId,
       meta,
@@ -65,8 +67,8 @@ export const imageCreate = async (
       ...(type === "profile"
         ? { profileImageUsers: { connect: { id: ownerId } } }
         : {}),
-    },
-  });
+    }
+  );
 
   if (!image)
     throw new ApiError(

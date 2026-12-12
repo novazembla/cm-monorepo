@@ -116,6 +116,59 @@ describe("event(id) for the Update screen", () => {
   });
 });
 
+describe("event(id): the gallery", () => {
+  const GALLERY_QUERY = /* GraphQL */ `
+    query event($id: Int!) {
+      event(id: $id) {
+        images { id status alt credits meta }
+      }
+    }
+  `;
+
+  it("answers the gallery images in gallery order: by order number, equal numbers by id", async () => {
+    const api = await startTestApi();
+    const ev = await getFactories().event({
+      images: [
+        { orderNumber: 2 },
+        { orderNumber: 0, alt: { de: "Erstes", en: "First" } },
+        { orderNumber: 2 },
+        { orderNumber: 1, credits: { de: "Foto", en: "Photo" } },
+      ],
+    });
+    const [a, b, c, d] = ev.images.map((i) => i.id);
+
+    const editor = await api.loginAs("editor");
+    const res = await api.gql<EventsData>(
+      GALLERY_QUERY,
+      { id: ev.id },
+      { as: editor }
+    );
+
+    expect(res.errors).toBeUndefined();
+    const images = expectData<EventsData>(res).event?.images ?? [];
+    expect(images.map((i) => i?.id)).toEqual([b, d, a, c]);
+    expect(images[0]).toMatchObject({
+      status: 4,
+      alt: { de: "Erstes", en: "First" },
+    });
+    expect(images[1]?.credits).toEqual({ de: "Foto", en: "Photo" });
+  });
+
+  it("the public reads the gallery of a published event, and an event without a gallery answers an empty list", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const withGallery = await f.event({ images: 2 });
+    const without = await f.event();
+
+    const read = async (id: number) =>
+      expectData<EventsData>(await api.gql<EventsData>(GALLERY_QUERY, { id }))
+        .event?.images;
+
+    expect(await read(withGallery.id)).toHaveLength(2);
+    expect(await read(without.id)).toEqual([]);
+  });
+});
+
 describe("event(slug) and event without arguments", () => {
   it("E13 anonymous finds a published event by slug (de and en); an unpublished one gives an error and data null", async () => {
     const api = await startTestApi();

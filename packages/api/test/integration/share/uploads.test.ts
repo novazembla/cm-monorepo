@@ -124,6 +124,38 @@ describe("an upload by a link holder", () => {
     ).toBe(creatorId);
   });
 
+  it("joins the gallery of the shared event, and a link to another event's gallery is refused", async () => {
+    const { api, record, img, token } = await setUp("Event");
+    const other = await getFactories().event();
+
+    const res = await upload(api, "/image", {
+      file: { path: img.png },
+      fields: { connectWith: { events: { connect: { id: record.id } } } },
+      token,
+    });
+
+    expect(res.status).toBe(200);
+    const gallery = await testDb().event.findUniqueOrThrow({
+      where: { id: record.id },
+      include: { images: true },
+    });
+    expect(gallery.images.map((i) => i.id)).toEqual([
+      res.json<{ id: number }>().id,
+    ]);
+    expect(gallery.status).toBe(PublishStatus.FORREVIEW);
+
+    const filesBefore = listStoredFiles();
+    const imagesBefore = (await storedUploads()).images.length;
+    const refusedUpload = await upload(api, "/image", {
+      file: { path: img.jpeg },
+      fields: { connectWith: { events: { connect: { id: other.id } } } },
+      token,
+    });
+    expect(refusedUpload.status).toBe(400);
+    expect(listStoredFiles()).toEqual(filesBefore);
+    expect((await storedUploads()).images).toHaveLength(imagesBefore);
+  });
+
   const refused: [string, (id: number) => unknown, number][] = [
     ["no connectWith", () => undefined, 400],
     ["an empty connectWith", () => ({}), 400],

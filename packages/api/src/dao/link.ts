@@ -4,6 +4,7 @@ import type { AppAbility } from "@culturemap/core";
 
 import { authorizationRejected } from "../errors/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient } from "../db/client.js";
 import { allowlist, invalidInput } from "./allowlist.js";
 import type { ModelDelegate, Row } from "./model.js";
 import type { LinkRule, RelationAction } from "./allowlist.js";
@@ -18,8 +19,11 @@ interface RelationInput {
   update?: unknown;
 }
 
-const delegateOf = (model: Prisma.ModelName): ModelDelegate =>
-  (getPrismaClient() as unknown as Record<string, ModelDelegate>)[
+const delegateOf = (
+  model: Prisma.ModelName,
+  client: ApiDbClient = getPrismaClient()
+): ModelDelegate =>
+  (client as unknown as Record<string, ModelDelegate>)[
     model.charAt(0).toLowerCase() + model.slice(1)
   ];
 
@@ -50,14 +54,16 @@ interface Plan {
  *
  * It runs after the checks of the record itself, so a caller who may not
  * change the record is refused first. The shape of the input was checked
- * before (`allowlist`).
+ * before (`allowlist`). `client` is the transaction's client when the write is
+ * one step of a transaction: the reads then use its connection.
  */
 export const assertCanLink = async (
   ability: AppAbility,
   prismaModel: Prisma.ModelName,
   input: Row,
   stored: Row | null,
-  action: RelationAction
+  action: RelationAction,
+  client?: ApiDbClient
 ): Promise<void> => {
   const entries = Object.entries(allowlist[prismaModel].relations).flatMap(
     ([key, rule]) =>
@@ -74,7 +80,7 @@ export const assertCanLink = async (
   let linkedNow: Record<string, IdRow[] | undefined> = {};
   if (stored && toMany.length > 0) {
     linkedNow =
-      ((await delegateOf(prismaModel).findUnique({
+      ((await delegateOf(prismaModel, client).findUnique({
         where: { id: stored.id },
         select: Object.fromEntries(
           toMany.map(({ key }) => [key, { select: { id: true } }])
@@ -149,7 +155,7 @@ export const assertCanLink = async (
     const found =
       ids.size === 0
         ? []
-        : ((await delegateOf(target).findMany({
+        : ((await delegateOf(target, client).findMany({
             where: { id: { in: [...ids] } },
           })) as IdRow[]);
     rows.set(target, new Map(found.map((row) => [row.id, row])));
@@ -164,7 +170,7 @@ export const assertCanLink = async (
       .map((id) => rows.get(rule.target)?.get(id)?.[parentRule.column])
       .filter((id): id is number => typeof id === "number");
 
-    const found = (await delegateOf(parentRule.target).findMany({
+    const found = (await delegateOf(parentRule.target, client).findMany({
       where: { id: { in: parentIds } },
     })) as IdRow[];
     parents.set(

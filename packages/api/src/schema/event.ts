@@ -59,6 +59,7 @@ export type EventShape = EventRow & {
   placeTerms?: TermShape[];
   locations?: LocationShape[];
   heroImage?: ImageShape | null;
+  images?: ImageShape[];
   owner?: OwnerShape | null;
 };
 
@@ -144,6 +145,11 @@ Event.implement({
       resolve: (p) => p.locations,
     }),
     heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
+    images: t.field({
+      type: [Image],
+      nullable: { list: true, items: true },
+      resolve: (p) => p.images,
+    }),
     address: t.exposeString("address"),
     fullAddress: t.expose("fullAddress", { type: "JSON" }),
     directions: t.exposeString("directions", { nullable: true }),
@@ -204,6 +210,7 @@ const EventUpsertInput = builder.inputType("EventUpsertInput", {
     dates: t.field({ type: "JSON" }),
     locations: t.field({ type: "JSON" }),
     heroImage: t.field({ type: "JSON" }),
+    images: t.field({ type: "JSON" }),
     socialMedia: t.field({ type: "JSON" }),
   }),
 });

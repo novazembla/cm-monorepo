@@ -1,9 +1,9 @@
 import type { ShareGrant } from "@culturemap/core";
 
-/** The relation keys an upload of a link holder may name: the hero image of the record, and the gallery of a location. */
+/** The relation keys an upload of a link holder may name: the hero image of the record, and its gallery. */
 const SHARE_CONNECT_KEYS: Record<ShareGrant["subject"], readonly string[]> = {
   Location: ["heroImageLocations", "locations"],
-  Event: ["heroImageEvents"],
+  Event: ["heroImageEvents", "events"],
 };
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>

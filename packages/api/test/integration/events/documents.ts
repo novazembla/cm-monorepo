@@ -263,6 +263,13 @@ export const createPayload = (o: CreateOptions): Record<string, unknown> => {
   };
 };
 
+/** One gallery image as the form holds it: its id and texts, in gallery order. */
+export interface GalleryImageForm {
+  id: number;
+  alt?: { de: string; en: string };
+  credits?: { de: string; en: string };
+}
+
 export interface UpdateOptions {
   ownerId: number;
   status: number;
@@ -285,6 +292,8 @@ export interface UpdateOptions {
     alt?: { de: string; en: string };
     credits?: { de: string; en: string };
   };
+  /** the gallery, sent as `set` plus `update` of texts and order, as a location's form does */
+  images?: GalleryImageForm[];
 }
 
 /** Variables `data` exactly as Update.tsx builds them. */
@@ -313,6 +322,23 @@ export const updatePayload = (o: UpdateOptions): Record<string, unknown> => ({
             credits_de: o.heroImage.credits?.de ?? "",
             credits_en: o.heroImage.credits?.en ?? "",
           },
+        },
+      }
+    : {}),
+  ...(o.images?.length
+    ? {
+        images: {
+          set: o.images.map((img) => ({ id: img.id })),
+          update: o.images.map((img, index) => ({
+            where: { id: img.id },
+            data: {
+              orderNumber: index,
+              alt_de: img.alt?.de ?? "",
+              alt_en: img.alt?.en ?? "",
+              credits_de: img.credits?.de ?? "",
+              credits_en: img.credits?.en ?? "",
+            },
+          })),
         },
       }
     : {}),

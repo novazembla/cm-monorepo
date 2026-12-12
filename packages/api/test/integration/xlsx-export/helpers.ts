@@ -40,7 +40,12 @@ export const COL = {
   isFree: 16,
   eventType1: 17,
   featuredImage: 27,
+  /** the first of the ten gallery columns "Further images (1)" … "(10)", up to column 37 */
+  furtherImage1: 28,
 } as const;
+
+/** the number of gallery columns after the featured image */
+export const GALLERY_COLUMNS = 10;
 
 /** Cell value of a row by 1-based column; empty cells (hole, null, undefined) become "". */
 export const cell = (row: unknown[] | undefined, col: number): unknown => {

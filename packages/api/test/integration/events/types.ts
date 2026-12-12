@@ -30,6 +30,12 @@ export interface EventNode {
     terms: { id: number; taxonomyId: number; iconKey: string }[];
   }[];
   heroImage: Record<string, unknown> | null;
+  images?: ({
+    id: number;
+    status: number;
+    alt: Localized;
+    credits: Localized;
+  } | null)[];
 }
 
 export interface TaxonomyNode {

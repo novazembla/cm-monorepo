@@ -19,6 +19,7 @@ const IMAGE_RELATIONS = [
   "heroImageTourStops",
   "heroImagePages",
   "locations",
+  "events",
   "tourStops",
 ] as const;
 

@@ -22,6 +22,8 @@ import type { z } from "zod";
 import { defineSystemAbility } from "@culturemap/core";
 import { expectFound } from "../../support/graphql-result";
 import {
+  GALLERY_LIMIT_MESSAGE,
+  GALLERY_MAX_IMAGES,
   allowlist,
   mailScopeRule,
   parseFilters,
@@ -345,6 +347,48 @@ describe("parseOrReject", () => {
         statusCode: 422,
       })
     );
+  });
+});
+
+describe("the limit of a gallery", () => {
+  it("the galleries of locations and events hold at most ten images, the gallery of a tour stop is unlimited", () => {
+    expect({
+      location: allowlist.Location.relations.images.max,
+      event: allowlist.Event.relations.images.max,
+      tourStop: allowlist.TourStop.relations.images.max,
+    }).toEqual({
+      location: GALLERY_MAX_IMAGES,
+      event: 10,
+      tourStop: undefined,
+    });
+    expect(GALLERY_MAX_IMAGES).toBe(10);
+  });
+
+  it("an upload into a location or event gallery names the relation its image joins", () => {
+    expect({
+      locations: allowlist.Image.relations.locations.into,
+      events: allowlist.Image.relations.events.into,
+      tourStops: allowlist.Image.relations.tourStops.into,
+      heroImageEvents: allowlist.Image.relations.heroImageEvents.into,
+    }).toEqual({
+      locations: "images",
+      events: "images",
+      tourStops: undefined,
+      heroImageEvents: undefined,
+    });
+  });
+
+  it("every `into` names a relation of its target with a limit", () => {
+    for (const rule of Object.values(allowlist.Image.relations)) {
+      if (!rule.into || !rule.link) continue;
+      expect(
+        allowlist[rule.link.target].relations[rule.into]?.max
+      ).toBeGreaterThan(0);
+    }
+  });
+
+  it("the message names the limit", () => {
+    expect(GALLERY_LIMIT_MESSAGE).toBe("A gallery holds at most 10 images.");
   });
 });
 

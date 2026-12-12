@@ -9,7 +9,7 @@
  * row per event: id, publish state, last update, title DE/EN, event location
  * id, location id and title DE/EN, description DE/EN, organiser, event
  * location (address), dates (localised and ISO), free entry, ten event-type
- * columns, featured image URL. The labels a status gets are what XLS-c8
+ * columns, featured image URL, ten gallery image URLs (export-gallery.test.ts). The labels a status gets are what XLS-c8
  * asserts.
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -128,8 +128,10 @@ describe("XLSX event export: columns", () => {
     expect(eventTypeCols(en.byId.get(noEventType.id))).toEqual(
       Array(10).fill("")
     );
-    // nothing beyond column 27
-    expect(en.sheet.data.every((r) => r.length <= 27)).toBe(true);
+    // nothing beyond the last gallery column (37)
+    expect(en.sheet.data.every((r) => r.length <= COL.furtherImage1 + 9)).toBe(
+      true
+    );
   });
 
   describe("dates (two dates, given out of order: summer first, winter second)", () => {

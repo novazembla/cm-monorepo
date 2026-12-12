@@ -488,6 +488,38 @@ describe("eventDuplicate", () => {
       expect(await testDb().image.count()).toBe(3);
     });
 
+    it("a source with twelve gallery images gives a copy with the first ten in gallery order; the source keeps all twelve", async () => {
+      const api = await startTestApi();
+      const editor = await api.loginAs("editor");
+      // the order numbers do not follow the ids, and two images share a number
+      const numbers = [7, 3, 11, 0, 5, 9, 1, 10, 2, 8, 4, 4];
+      const source = await getFactories().event({
+        images: numbers.map((orderNumber) => ({ orderNumber })),
+      });
+      const inGalleryOrder = source.images
+        .map((image, index) => ({ id: image.id, number: numbers[index] }))
+        .sort((a, b) => a.number - b.number || a.id - b.id)
+        .map((image) => image.id);
+
+      const res = await api.gql<EventsData>(
+        eventDuplicateMutationGQL,
+        { id: source.id },
+        { as: editor }
+      );
+
+      expect(res.errors).toBeUndefined();
+      const copyId = expectData<EventsData>(res).eventDuplicate.id;
+      const read = await api.gql<EventsData>(
+        "query ($id: Int!) { event(id: $id) { images { id } } }",
+        { id: copyId },
+        { as: editor }
+      );
+      expect(
+        expectData<EventsData>(read).event.images?.map((image) => image?.id)
+      ).toEqual(inGalleryOrder.slice(0, 10));
+      expect((await copyOf(source.id)).images).toHaveLength(12);
+    });
+
     it("a contributor's own event with another user's hero image: the copy is made without a hero image", async () => {
       const api = await startTestApi();
       const base = getBaseline();

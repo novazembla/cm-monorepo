@@ -17,6 +17,11 @@ import {
   refusedOrMissing,
 } from "./ability.js";
 import { invalidInput } from "./allowlist.js";
+import {
+  daoGalleryAssertWithinLimit,
+  daoGalleryLock,
+  uploadGalleryTargets,
+} from "./galleryLimit.js";
 import { daoShareRecordChanged } from "./shareLink.js";
 import { defineModelDao } from "./model.js";
 import type { ModelDeclaration } from "./model.js";
@@ -72,6 +77,38 @@ const imageDeclaration: ModelDeclaration<Image> = {
 
 /** query, count, getById, getFirst, create, update, delete and changeOwner of images: every call takes the caller's ability */
 export const daoImage = defineModelDao<Image>(imageDeclaration);
+
+/**
+ * The row of an uploaded image. An upload that joins the gallery of a record
+ * locks the record first, as a save of it does, creates the image and then
+ * counts the gallery, all in one transaction: of two uploads at nine images
+ * the second one waits, counts ten and more, and is refused with 400. The
+ * refusal rolls the row back. Only the row is written inside the transaction;
+ * the file is already stored and is removed by the caller when this throws.
+ */
+export const daoImageCreateForUpload = async (
+  ability: AppAbility,
+  connectWith: Record<string, unknown>,
+  server: Record<string, unknown>
+): Promise<Image> => {
+  const targets = uploadGalleryTargets(connectWith);
+
+  if (targets.length === 0)
+    return daoImage.create(ability, connectWith, { server });
+
+  return getPrismaClient().$transaction(async (tx) => {
+    await daoGalleryLock(tx, targets);
+
+    const image = await daoImage.create(ability, connectWith, {
+      server,
+      client: tx,
+    });
+
+    await daoGalleryAssertWithinLimit(tx, targets, httpStatus.BAD_REQUEST);
+
+    return image;
+  });
+};
 
 /**
  * A public suggestion takes over the image that its visitor uploaded for a
@@ -268,6 +305,7 @@ export const daoImageChangeOwner = (
 
 const defaults = {
   daoImage,
+  daoImageCreateForUpload,
   daoImageClaimSuggestionImage,
   daoImageSetToDelete,
   daoImageRemoveFromShared,

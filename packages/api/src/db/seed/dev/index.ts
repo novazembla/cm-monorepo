@@ -1023,7 +1023,7 @@ async function createFeatureLocation(
     case "manyImages":
       return createLocation(ctx, {
         ...base(),
-        galleryPhotos: [1, 2, 4, 5, 6, 7, 10, 12, 13, 16, 17, 18],
+        galleryPhotos: [1, 2, 4, 5, 6, 7, 10, 12, 13, 16],
       });
     case "edgeOfArea": {
       // on the ellipse, due north of the centre (a hair inside, so rounding keeps it in the area)

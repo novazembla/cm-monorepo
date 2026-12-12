@@ -26,6 +26,12 @@ import {
   parseOrReject,
 } from "./allowlist.js";
 import type { RelationAction } from "./allowlist.js";
+import {
+  assertNewGalleriesWithinLimit,
+  daoGalleryAssertWithinLimit,
+  limitedRelations,
+  limitedTargetsOf,
+} from "./galleryLimit.js";
 import { assertCanLink } from "./link.js";
 import { stableOrderBy } from "./order.js";
 import { mapJsonToTranslatedColumns } from "../translations/index.js";
@@ -286,6 +292,13 @@ const notFound = () => new ApiError(httpStatus.NOT_FOUND, "Not found");
  * against the rules. Only `dao/` touches Prisma.
  */
 export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
+  // a limit is counted under the row lock of the record, so a model with a
+  // limited relation must lock on update
+  if (limitedRelations(d.prismaModel).length > 0 && !d.lockOnUpdate)
+    throw new Error(
+      `${d.prismaModel} has a limited relation and needs lockOnUpdate`
+    );
+
   const privateKeys = () =>
     getApiConfig().db.privateJSONDataKeys[d.privateKeysScope];
 
@@ -686,7 +699,16 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       assertCan(ability, "create", d.model, before, after);
 
-      await assertCanLink(ability, d.prismaModel, data, null, "create");
+      await assertCanLink(
+        ability,
+        d.prismaModel,
+        data,
+        null,
+        "create",
+        options.client
+      );
+
+      assertNewGalleriesWithinLimit(d.prismaModel, data);
 
       await checkSlug(input);
 
@@ -792,6 +814,14 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
             await options.check?.(tx);
 
             const row = await write(tx);
+
+            // counted after the write: the gallery as this save leaves it,
+            // under the row lock that every upload into the gallery also takes
+            await daoGalleryAssertWithinLimit(
+              tx,
+              limitedTargetsOf(d.prismaModel, input, id),
+              httpStatus.UNPROCESSABLE_ENTITY
+            );
             await d.afterUpdateInTransaction?.(row, tx);
 
             return row;

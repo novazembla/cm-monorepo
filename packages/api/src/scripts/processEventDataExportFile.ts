@@ -13,9 +13,10 @@ import {
   dataImportHeadersEvent,
   defineAbilityFor,
 } from "@culturemap/core";
+import { GALLERY_MAX_IMAGES } from "../dao/allowlist.js";
 import { daoDataExportCheckFilters } from "../dao/dataExport.js";
 import { daoEventNullsLast } from "../dao/event.js";
-import { byIdOrder, eventDateOrderBy } from "../dao/order.js";
+import { byIdOrder, eventDateOrderBy, galleryOrderBy } from "../dao/order.js";
 import { daoSharedGetTranslatedSelectColumns } from "../dao/shared.js";
 import Excel from "exceljs";
 
@@ -66,6 +67,7 @@ interface ExportEvent {
   terms?: ExportTerm[];
   dates?: { begin: Date; end: Date }[];
   heroImage?: { meta?: { originalFileUrl?: string } | null } | null;
+  images?: { meta?: { originalFileUrl?: string } | null }[];
 }
 
 const getTermName = (
@@ -151,6 +153,12 @@ const eventToArray = (
     getTermName(eventTypeTermIds, event.terms, 9, lang),
 
     event?.heroImage?.meta?.originalFileUrl ?? "",
+    // the gallery in its order; a column without an image stays empty
+    ...Array.from({ length: GALLERY_MAX_IMAGES }, (_, index) =>
+      event?.images && event.images.length > index
+        ? event.images[index]?.meta?.originalFileUrl
+        : ""
+    ),
   ];
 
   return cols;
@@ -288,6 +296,7 @@ const doChores = async (argv: string[]) => {
           },
         },
         heroImage: true,
+        images: { orderBy: galleryOrderBy },
         dates: {
           select: {
             date: true,
@@ -370,6 +379,11 @@ const doChores = async (argv: string[]) => {
             exportInDb.lang === "de" ? "Veranstaltungsart 10" : "Event Type 10",
 
             exportInDb.lang === "de" ? "Poster Bild" : "Featured image",
+            ...Array.from(
+              { length: GALLERY_MAX_IMAGES },
+              (_, index) =>
+                `${exportInDb.lang === "de" ? "Bilder" : "Further images"} (${index + 1})`
+            ),
           ]);
 
           let done = 0;

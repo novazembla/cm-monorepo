@@ -58,6 +58,9 @@ const locationDeclaration: ModelDeclaration<Location> = {
   reviewOnSave: true,
   contentImages: { gallery: true },
 
+  // a save counts the gallery it leaves under the row lock that uploads take too
+  lockOnUpdate: true,
+
   // a trashed location ends its edit links
   afterWrite: async (location, action, client) => {
     if (action === "update" && isEndedStatus(location.status))

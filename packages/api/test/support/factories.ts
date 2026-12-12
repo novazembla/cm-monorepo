@@ -19,6 +19,8 @@
  *   loc.heroImage / loc.images   // [{ id, files: [absolute paths on disk] }] – READY images with real files
  *   const img = await f.image({ withFiles: true });   // { id, nanoid, files } – files under <filesRoot>/public/img/factory/
  *   await f.page({ status, ownerId, heroImage: true, updatedAt }); await f.tour({ ... }); await f.tourStop({ tourId, locationId });
+ * Gallery round addition: `f.event({ images: 3 })` (a count, or image options as for locations) gives the event a
+ * gallery of READY images with real files, orderNumber = index; the answer carries `images` as the location's does.
  * Tours round additions (opt-in):
  *   const tour = await f.tour({ title: { de, en }, teaser: { de, en }, orderNumber: 3, path: TOUR_PATH });
  *   const stop = await f.tourStop({ tourId: tour.id, locationId, ownerFromTour: true, numberByCount: true,
@@ -103,6 +105,8 @@ export interface EventOverrides {
   primaryTermIds?: number[];
   locationIds?: number[];
   heroImage?: boolean;
+  /** Count or image options per image: READY gallery images with real files, orderNumber = index. */
+  images?: number | ImageOverrides[];
   isFree?: boolean;
   isImported?: boolean;
   importedEventHash?: string | null;
@@ -570,6 +574,15 @@ export function createFactories(
       const heroImageId = o.heroImage
         ? (await image({ ownerId: o.ownerId })).id
         : undefined;
+      const imageSpecs: ImageOverrides[] =
+        typeof o.images === "number"
+          ? Array.from({ length: o.images }, () => ({}))
+          : (o.images ?? []);
+      const gallery: { id: number; files: string[] }[] = [];
+      for (const [k, spec] of imageSpecs.entries()) {
+        const img = await fileImage(spec, o.ownerId, spec.orderNumber ?? k);
+        gallery.push({ id: img.id, files: img.files });
+      }
 
       const row = await db.event.create({
         data: {
@@ -609,10 +622,13 @@ export function createFactories(
           ...(heroImageId
             ? { heroImage: { connect: { id: heroImageId } } }
             : {}),
+          ...(gallery.length
+            ? { images: { connect: gallery.map((g) => ({ id: g.id })) } }
+            : {}),
           ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
-      return { id: row.id, slug };
+      return { id: row.id, slug, images: gallery };
     },
 
     image,

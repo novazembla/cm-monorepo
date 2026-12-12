@@ -316,6 +316,145 @@ describe("relation JSON inputs on an own location (contributor)", () => {
     termRename("location"));
 });
 
+describe("gallery input on an own event (contributor)", () => {
+  it("a contributor cannot create images through the images input of an own event", async () => {
+    const { save, contributor } = await ownRecord("event");
+    const imagesBefore = await testDb().image.count();
+
+    const res = await save({
+      images: {
+        create: [
+          {
+            alt_de: "neu",
+            nanoid: "x",
+            meta: {},
+            owner: { connect: { id: contributor.user.id } },
+          },
+        ],
+      },
+    });
+
+    expect(codeOf(res)).toBe("BAD_USER_INPUT");
+    expect(await testDb().image.count()).toBe(imagesBefore);
+  });
+
+  it("a contributor cannot update an image through the images input that is not in the new gallery: invalid input, image unchanged", async () => {
+    const { save, contributor } = await ownRecord("event");
+    const f = getFactories();
+    const inSet = await f.image({ ownerId: contributor.user.id });
+    const outside = await f.image({
+      ownerId: contributor.user.id,
+      alt: { de: "Original", en: "Original" },
+    });
+
+    const res = await save({
+      images: {
+        set: [{ id: inSet.id }],
+        update: [{ where: { id: outside.id }, data: { alt_de: "Geändert" } }],
+      },
+    });
+
+    expect(codeOf(res)).toBe("BAD_USER_INPUT");
+    expect(res.errors?.[0]?.message).toBe("Invalid images input");
+    expect(
+      (await testDb().image.findUniqueOrThrow({ where: { id: outside.id } }))
+        .alt_de
+    ).toBe("Original");
+  });
+
+  it("a contributor cannot rewrite another user's image through the images input of an own event", async () => {
+    const { save } = await ownRecord("event");
+    const foreign = await getFactories().image({
+      ownerId: getBaseline().users.editor.id,
+      alt: { de: "Original", en: "Original" },
+    });
+    const before = await testDb().image.findUniqueOrThrow({
+      where: { id: foreign.id },
+    });
+
+    const res = await save({
+      images: {
+        set: [{ id: foreign.id }],
+        update: [
+          {
+            where: { id: foreign.id },
+            data: { alt_de: "Gekapert", status: 6 },
+          },
+        ],
+      },
+    });
+
+    expect(res.errors?.length ?? 0).toBeGreaterThan(0);
+    const after = await testDb().image.findUniqueOrThrow({
+      where: { id: foreign.id },
+    });
+    expect({ status: after.status, alt_de: after.alt_de }).toEqual({
+      status: before.status,
+      alt_de: before.alt_de,
+    });
+  });
+
+  it("a contributor cannot link an image of an editor to the gallery of an own event", async () => {
+    const { save, contributor } = await ownRecord("event");
+    const foreign = await getFactories().image({
+      ownerId: getBaseline().users.editor.id,
+    });
+
+    const res = await save({ images: { connect: [{ id: foreign.id }] } });
+
+    expect(codeOf(res)).toBe("FORBIDDEN");
+    expect(
+      await testDb().event.count({
+        where: {
+          ownerId: contributor.user.id,
+          images: { some: { id: foreign.id } },
+        },
+      })
+    ).toBe(0);
+  });
+
+  it("a contributor saves an own event whose gallery holds an image of an editor: the new order is written, the texts are unchanged", async () => {
+    const { save, contributor } = await ownRecord("event");
+    const foreign = await getFactories().image({
+      ownerId: getBaseline().users.editor.id,
+      alt: { de: "Original", en: "Original" },
+    });
+    const own = await testDb().event.findFirstOrThrow({
+      where: { ownerId: contributor.user.id },
+    });
+    await testDb().event.update({
+      where: { id: own.id },
+      data: { images: { connect: { id: foreign.id } } },
+    });
+    const stored = await testDb().image.findUniqueOrThrow({
+      where: { id: foreign.id },
+    });
+
+    const res = await save({
+      images: {
+        set: [{ id: foreign.id }],
+        update: [
+          {
+            where: { id: foreign.id },
+            data: {
+              orderNumber: 3,
+              alt_de: stored.alt_de,
+              alt_en: stored.alt_en,
+              credits_de: stored.credits_de,
+              credits_en: stored.credits_en,
+            },
+          },
+        ],
+      },
+    });
+
+    expect(res.errors).toBeUndefined();
+    expect(
+      await testDb().image.findUniqueOrThrow({ where: { id: foreign.id } })
+    ).toMatchObject({ orderNumber: 3, alt_de: "Original" });
+  });
+});
+
 describe("relation JSON inputs on an own location: variants and the shapes the admin app sends", () => {
   it("a contributor cannot create images through the images input of an own location", async () => {
     const { save, contributor } = await ownRecord("location");

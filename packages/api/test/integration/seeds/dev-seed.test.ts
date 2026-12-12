@@ -219,6 +219,13 @@ describe("dev seed", () => {
       })
       .toEqual({ terms: locationTerms, primary: 1, gallery: 4, hero: true });
 
+    // Location: many images holds the most a gallery may hold
+    const manyImages = await db.location.findFirstOrThrow({
+      where: { title_de: { contains: "Location: many images" } },
+      include: { images: true },
+    });
+    expect.soft(manyImages.images).toHaveLength(10);
+
     // firstEventDate / lastEventDate follow the dates of every event
     const events = await db.event.findMany({ include: { dates: true } });
     const wrongDates = events.filter((e) => {

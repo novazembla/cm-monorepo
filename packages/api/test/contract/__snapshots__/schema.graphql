@@ -110,6 +110,7 @@ type Event {
   hasOwnPlace: Boolean
   heroImage: Image
   id: Int!
+  images: [Image]
   isFree: Boolean
   isImported: Boolean
   lastEventDate: DateTime
@@ -176,6 +177,7 @@ input EventUpsertInput {
   fullAddress: JSON
   hasOwnPlace: Boolean
   heroImage: JSON
+  images: JSON
   isFree: Boolean!
   isImported: Boolean
   lat: Float

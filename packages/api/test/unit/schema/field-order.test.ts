@@ -81,6 +81,7 @@ describe("field order of the served schema", () => {
       "dates",
       "locations",
       "heroImage",
+      "images",
       "socialMedia",
     ]);
     expect(inputKeys("EventSuggestionInput")).toEqual([

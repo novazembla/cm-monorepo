@@ -17,6 +17,8 @@ import { ImageStatus, PublishStatus } from "../../support/factories";
 import { fixtureImages } from "../../support/images";
 import { createShareLink, shareLogin } from "../../support/share";
 import { upload } from "../../support/uploads";
+import { eventUpdateMutationGQL, updatePayload } from "../events/documents";
+import { formStateOf } from "../events/helpers";
 
 const LOCATION_UPDATE =
   "mutation ($id: Int!, $data: LocationUpsertInput!) { locationUpdate(id: $id, data: $data) { id status } }";
@@ -399,5 +401,146 @@ describe("replacing the hero image: remove it, then upload the new one", () => {
     expect(location.heroImageId).toBe(res.json<{ id: number }>().id);
     expect(location.heroImageId).not.toBe(heroId);
     expect((await imageRow(heroId ?? 0)).status).toBe(ImageStatus.DELETED);
+  });
+});
+
+/** A published event with a gallery of images another user uploaded, and an open share session on it. */
+const setUpEvent = async (gallery = 2) => {
+  const api = await startTestApi();
+  const { users } = getBaseline();
+  const ev = await getFactories().event({
+    status: PublishStatus.PUBLISHED,
+    ownerId: users.contributor.id,
+    images: Array.from({ length: gallery }, () => ({
+      ownerId: users.editor.id,
+    })),
+  });
+  const link = await createShareLink("Event", ev.id);
+  const session = await shareLogin(api, link.token);
+  const as = { token: session.accessToken };
+  const galleryIds = ev.images.map((i) => i.id);
+
+  /** the whole form without the owner, as a link holder's form sends it, with the given gallery changes */
+  const save = async (images?: Record<string, unknown>) => {
+    const {
+      owner: _owner,
+      images: _images,
+      ...rest
+    } = updatePayload(await formStateOf(ev.id)) as Record<string, unknown>;
+    return api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data: { ...rest, ...(images ? { images } : {}) } },
+      as
+    );
+  };
+
+  return { api, ev, as, save, galleryIds };
+};
+
+const eventRow = (id: number) =>
+  testDb().event.findUniqueOrThrow({
+    where: { id },
+    include: { images: true },
+  });
+
+describe("the gallery of a shared event", () => {
+  it("changes the texts and the order of a gallery image, which another user uploaded", async () => {
+    const { save, galleryIds, ev } = await setUpEvent();
+
+    const res = await save({
+      update: [
+        {
+          where: { id: galleryIds[0] },
+          data: { alt_en: "Gallery", orderNumber: 5 },
+        },
+      ],
+    });
+
+    expect(res.errors).toBeUndefined();
+    const image = await imageRow(galleryIds[0]);
+    expect(image.alt_en).toBe("Gallery");
+    expect(image.orderNumber).toBe(5);
+    expect((await eventRow(ev.id)).status).toBe(PublishStatus.FORREVIEW);
+  });
+
+  it("refuses to link an image that is not attached to the event", async () => {
+    const { save, ev } = await setUpEvent();
+    const foreign = await getFactories().image({
+      ownerId: getBaseline().users.editor.id,
+    });
+
+    const res = await save({ connect: { id: foreign.id } });
+
+    expect(code(res)).toBe("FORBIDDEN");
+    expect((await eventRow(ev.id)).images.map((i) => i.id)).not.toContain(
+      foreign.id
+    );
+  });
+
+  it("deletes a gallery image that only the shared event uses", async () => {
+    const { api, as, ev, galleryIds } = await setUpEvent();
+
+    const res = await api.gql(IMAGE_DELETE, { id: galleryIds[0] }, as);
+
+    expect(res.errors).toBeUndefined();
+    expect((await imageRow(galleryIds[0])).status).toBe(ImageStatus.DELETED);
+    expect((await eventRow(ev.id)).images.map((i) => i.id)).toEqual([
+      galleryIds[1],
+    ]);
+    expect((await eventRow(ev.id)).status).toBe(PublishStatus.FORREVIEW);
+  });
+
+  it("only detaches a gallery image that a location also uses", async () => {
+    const { api, as, ev, galleryIds } = await setUpEvent();
+    const other = await getFactories().location();
+    await testDb().location.update({
+      where: { id: other.id },
+      data: { images: { connect: { id: galleryIds[0] } } },
+    });
+
+    const res = await api.gql(IMAGE_DELETE, { id: galleryIds[0] }, as);
+
+    expect(res.errors).toBeUndefined();
+    expect((await eventRow(ev.id)).images.map((i) => i.id)).toEqual([
+      galleryIds[1],
+    ]);
+    expect((await imageRow(galleryIds[0])).status).toBe(ImageStatus.READY);
+    expect((await locationRow(other.id)).images.map((i) => i.id)).toEqual([
+      galleryIds[0],
+    ]);
+  });
+
+  it("can be detached through the save, and the image stays for the other record", async () => {
+    const { save, ev, galleryIds } = await setUpEvent();
+    const other = await getFactories().location();
+    await testDb().location.update({
+      where: { id: other.id },
+      data: { images: { connect: { id: galleryIds[0] } } },
+    });
+
+    const res = await save({ disconnect: [{ id: galleryIds[0] }] });
+
+    expect(res.errors).toBeUndefined();
+    expect((await eventRow(ev.id)).images.map((i) => i.id)).toEqual([
+      galleryIds[1],
+    ]);
+    expect((await imageRow(galleryIds[0])).status).toBe(ImageStatus.READY);
+  });
+
+  it("cannot edit the texts of an image that a location also uses: FORBIDDEN, nothing changes", async () => {
+    const { save, galleryIds } = await setUpEvent();
+    const other = await getFactories().location();
+    await testDb().location.update({
+      where: { id: other.id },
+      data: { images: { connect: { id: galleryIds[0] } } },
+    });
+    const before = await imageRow(galleryIds[0]);
+
+    const res = await save({
+      update: [{ where: { id: galleryIds[0] }, data: { alt_de: "Geändert" } }],
+    });
+
+    expect(code(res)).toBe("FORBIDDEN");
+    expect((await imageRow(galleryIds[0])).alt_de).toBe(before.alt_de);
   });
 });

@@ -48,6 +48,7 @@ const EN_HEADER = [
   "Free Entry",
   ...Array.from({ length: 10 }, (_, i) => `Event Type ${i + 1}`),
   "Featured image",
+  ...Array.from({ length: 10 }, (_, i) => `Further images (${i + 1})`),
 ];
 
 const DE_HEADER = [
@@ -69,13 +70,14 @@ const DE_HEADER = [
   "Eintritt Frei",
   ...Array.from({ length: 10 }, (_, i) => `Veranstaltungsart ${i + 1}`),
   "Poster Bild",
+  ...Array.from({ length: 10 }, (_, i) => `Bilder (${i + 1})`),
 ];
 
 describe("XLSX event export: lifecycle and filters", () => {
   beforeEach(() => clearExportsDir());
   afterAll(() => clearExportsDir());
 
-  it("XLS-c1 exports 3 events in English: sheet Export, 27-column header, 3 rows, PROCESSED with File", async () => {
+  it("XLS-c1 exports 3 events in English: sheet Export, 37-column header, 3 rows, PROCESSED with File", async () => {
     const f = getFactories();
     const events = [
       await f.event({ title: "Alpha" }),
@@ -94,7 +96,7 @@ describe("XLSX event export: lifecycle and filters", () => {
 
     const { sheet, sheetNames, path, fileName } = await readExportSheet(id);
     expect(sheetNames).toEqual(["Export"]);
-    expect(sheet.header).toHaveLength(27);
+    expect(sheet.header).toHaveLength(37);
     expect(sheet.header).toEqual(EN_HEADER);
     expect(sheet.data).toHaveLength(3);
     expect(ids(sheet.data).sort((a, b) => a - b)).toEqual(

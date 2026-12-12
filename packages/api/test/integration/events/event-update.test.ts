@@ -504,3 +504,119 @@ describe("eventUpdate: access and errors", () => {
     expect(await testDb().event.count()).toBe(1);
   });
 });
+
+describe("eventUpdate: the gallery", () => {
+  const stored = (id: number) =>
+    testDb().event.findUniqueOrThrow({
+      where: { id },
+      include: {
+        images: { orderBy: [{ orderNumber: "asc" }, { id: "asc" }] },
+      },
+    });
+
+  it("an editor orders the gallery and changes the texts of its images with the Update.tsx shape", async () => {
+    const api = await startTestApi();
+    const ev = await getFactories().event({ images: 3 });
+    const [a, b, c] = ev.images.map((i) => i.id);
+    const editor = await api.loginAs("editor");
+
+    const res = await api.gql<EventsData>(
+      eventUpdateMutationGQL,
+      {
+        id: ev.id,
+        data: updatePayload({
+          ...(await formStateOf(ev.id)),
+          images: [
+            { id: c, alt: { de: "Drittes", en: "Third" } },
+            { id: a, credits: { de: "Foto A", en: "Photo A" } },
+            { id: b },
+          ],
+        }),
+      },
+      { as: editor }
+    );
+
+    expect(res.errors).toBeUndefined();
+    const row = await stored(ev.id);
+    expect(row.images.map((i) => i.id)).toEqual([c, a, b]);
+    expect(row.images.map((i) => i.orderNumber)).toEqual([0, 1, 2]);
+    expect(row.images[0]).toMatchObject({ alt_de: "Drittes", alt_en: "Third" });
+    expect(row.images[1]).toMatchObject({
+      credits_de: "Foto A",
+      credits_en: "Photo A",
+    });
+  });
+
+  it("connects a new image and lets go of one with disconnect; the image row stays", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const ev = await f.event({ images: 2 });
+    const added = await f.image();
+    const [first, second] = ev.images.map((i) => i.id);
+    const editor = await api.loginAs("editor");
+    const base = updatePayload(await formStateOf(ev.id));
+    const { images: _images, ...rest } = base;
+
+    const res = await api.gql<EventsData>(
+      eventUpdateMutationGQL,
+      {
+        id: ev.id,
+        data: {
+          ...rest,
+          images: {
+            connect: [{ id: added.id }],
+            disconnect: [{ id: first }],
+          },
+        },
+      },
+      { as: editor }
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect(
+      (await stored(ev.id)).images.map((i) => i.id).sort((x, y) => x - y)
+    ).toEqual([second, added.id].sort((x, y) => x - y));
+    expect(
+      await testDb().image.findUniqueOrThrow({ where: { id: first } })
+    ).toMatchObject({ status: 4 });
+  });
+
+  it("a save that sends no images leaves the gallery as it is", async () => {
+    const api = await startTestApi();
+    const ev = await getFactories().event({ images: 2 });
+    const editor = await api.loginAs("editor");
+    const { images: _images, ...rest } = updatePayload(
+      await formStateOf(ev.id)
+    );
+
+    const res = await api.gql<EventsData>(
+      eventUpdateMutationGQL,
+      { id: ev.id, data: rest },
+      { as: editor }
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect((await stored(ev.id)).images.map((i) => i.id)).toEqual(
+      ev.images.map((i) => i.id)
+    );
+  });
+
+  it("an empty set empties the gallery without deleting the images", async () => {
+    const api = await startTestApi();
+    const ev = await getFactories().event({ images: 2 });
+    const editor = await api.loginAs("editor");
+    const { images: _images, ...rest } = updatePayload(
+      await formStateOf(ev.id)
+    );
+
+    const res = await api.gql<EventsData>(
+      eventUpdateMutationGQL,
+      { id: ev.id, data: { ...rest, images: { set: [] } } },
+      { as: editor }
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect((await stored(ev.id)).images).toEqual([]);
+    expect(await testDb().image.count({ where: { status: 4 } })).toBe(2);
+  });
+});

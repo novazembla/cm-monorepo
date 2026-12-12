@@ -456,6 +456,108 @@ describe("the admin app's part order (file first, then the fields)", () => {
   });
 });
 
+describe("an upload into the gallery of an event", () => {
+  const order = "file-first" as const;
+
+  it("an editor's upload with connectWith events joins the gallery of the event", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+    const ev = await getFactories().event({ images: 1 });
+    const img = await fixtureImages();
+
+    const res = await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: {
+        ownerId: editor.user.id,
+        connectWith: { events: { connect: { id: ev.id } } },
+      },
+      as: editor,
+      order,
+    });
+
+    expect(res.status).toBe(200);
+    const gallery = await testDb().event.findUniqueOrThrow({
+      where: { id: ev.id },
+      include: { images: { orderBy: { id: "asc" } } },
+    });
+    expect(gallery.images.map((i) => i.id)).toEqual([
+      ev.images[0].id,
+      res.json<{ id: number }>().id,
+    ]);
+  });
+
+  it("a contributor's upload into the gallery of an own event is accepted", async () => {
+    const api = await startTestApi();
+    const session = await api.loginAs("contributor");
+    const ev = await getFactories().event({ ownerId: session.user.id });
+    const img = await fixtureImages();
+
+    const res = await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: {
+        ownerId: session.user.id,
+        connectWith: { events: { connect: { id: ev.id } } },
+      },
+      as: session,
+      order,
+    });
+
+    expect(res.status).toBe(200);
+    expect(
+      await testDb().event.count({
+        where: {
+          id: ev.id,
+          images: { some: { id: res.json<{ id: number }>().id } },
+        },
+      })
+    ).toBe(1);
+  });
+
+  it("a contributor's upload into the gallery of an editor's event is refused with 403; the file is removed and no row stays", async () => {
+    const api = await startTestApi();
+    const { editor } = getBaseline().users;
+    const ev = await getFactories().event({ ownerId: editor.id });
+    const session = await api.loginAs("contributor");
+    const img = await fixtureImages();
+    const before = listStoredFiles();
+
+    const res = await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: {
+        ownerId: session.user.id,
+        connectWith: { events: { connect: [{ id: ev.id }] } },
+      },
+      as: session,
+      order,
+    });
+
+    expect(res.status).toBe(403);
+    expect(newFiles(before)).toEqual([]);
+    expect(await testDb().image.count()).toBe(0);
+  });
+
+  it("an upload into the gallery of an event that does not exist is refused and stores nothing", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+    const img = await fixtureImages();
+    const before = listStoredFiles();
+
+    const res = await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: {
+        ownerId: editor.user.id,
+        connectWith: { events: { connect: { id: 999999 } } },
+      },
+      as: editor,
+      order,
+    });
+
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(newFiles(before)).toEqual([]);
+    expect(await testDb().image.count()).toBe(0);
+  });
+});
+
 describe("connectWith is checked as a whole before anything is kept", () => {
   const send = async (
     route: "/image" | "/profileImage" | "/file",

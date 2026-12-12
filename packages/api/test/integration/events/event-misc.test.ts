@@ -85,6 +85,31 @@ describe("eventSuggestion (public)", () => {
   });
 });
 
+describe("eventSuggestion (public): no gallery", () => {
+  it("a suggestion that carries images is refused and stores nothing; the image stays unlinked", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    const [konzert] = getBaseline().eventType.terms;
+    const image = await f.image();
+
+    const res = await api.gql<EventsData>(EVENT_SUGGESTION_MUTATION, {
+      data: {
+        ...suggestionData(konzert.id),
+        images: { connect: [{ id: image.id }] },
+      },
+    });
+
+    // the suggestion input type has no `images`
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+    expect(res.data ?? null).toBeNull();
+    expect(await testDb().event.count()).toBe(0);
+    expect(
+      await testDb().image.count({ where: { events: { some: {} } } })
+    ).toBe(0);
+  });
+});
+
 describe("eventSuggestion (public) submitter contact data in meta", () => {
   const EVENT_META_QUERY = /* GraphQL */ `
     query ($id: Int) { event(id: $id) { id meta } }

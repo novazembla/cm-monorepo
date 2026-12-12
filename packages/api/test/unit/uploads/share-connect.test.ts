@@ -30,6 +30,15 @@ describe("isSharedConnectWith", () => {
       },
     ],
     ["Event", { heroImageEvents: { connect: { id: 7 } } }],
+    ["Event", { events: { connect: { id: 7 } } }],
+    ["Event", { events: { connect: [{ id: 7 }] } }],
+    [
+      "Event",
+      {
+        heroImageEvents: { connect: { id: 7 } },
+        events: { connect: { id: 7 } },
+      },
+    ],
   ] as const)("accepts %s with %j", (subject, connectWith) => {
     expect(isSharedConnectWith(grant(subject), connectWith)).toBe(true);
   });
@@ -48,6 +57,10 @@ describe("isSharedConnectWith", () => {
     ["Location", { heroImageLocations: "connect" }],
     ["Event", { locations: { connect: { id: 7 } } }],
     ["Event", { heroImageLocations: { connect: { id: 7 } } }],
+    ["Event", { events: { connect: { id: 8 } } }],
+    ["Event", { events: { connect: [{ id: 7 }, { id: 8 }] } }],
+    ["Event", { events: { connect: [] } }],
+    ["Location", { events: { connect: { id: 7 } } }],
     [
       "Location",
       {
