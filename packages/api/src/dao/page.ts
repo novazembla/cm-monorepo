@@ -6,6 +6,7 @@ import type { ApiDbClient } from "../db/client.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
+import { shownImagesWhere, shownImages } from "./publicImages.js";
 import { ownerInclude } from "./owner.js";
 import { defineModelDao } from "./model.js";
 import type { ModelDeclaration } from "./model.js";
@@ -36,6 +37,7 @@ const pageInclude = (
     ...(fields.has("heroImage")
       ? {
           heroImage: {
+            ...shownImages(shownImagesWhere(ability, "Page")),
             select: {
               id: true,
               status: true,

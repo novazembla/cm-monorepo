@@ -10,6 +10,7 @@ import type { ApiDbClient } from "../db/client.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
+import { heroImageSelect, shownImagesWhere } from "./publicImages.js";
 import { ownerInclude } from "./owner.js";
 import { defineModelDao } from "./model.js";
 import {
@@ -40,16 +41,6 @@ export const daoTourTranslatedColumns = [
   "metaDesc",
 ];
 
-const heroImageSelect = {
-  select: {
-    id: true,
-    status: true,
-    meta: true,
-    cropPosition: true,
-    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-  },
-};
-
 const tourDeclaration: ModelDeclaration<Tour> = {
   model: "Tour",
   prismaModel: "Tour",
@@ -78,6 +69,7 @@ const tourDeclaration: ModelDeclaration<Tour> = {
   includes: {
     list: (fields, _view, ability) => {
       let include: Prisma.TourInclude = {};
+      const shown = shownImagesWhere(ability, "Tour");
 
       // a reader of published locations only counts and lists the stops at them
       const publicOnly = readShape(ability, "Location").publishedOnly;
@@ -86,7 +78,7 @@ const tourDeclaration: ModelDeclaration<Tour> = {
         include = { ...include, _count: stopCountSelect(publicOnly) };
 
       if (fields.has("heroImage"))
-        include = { ...include, heroImage: heroImageSelect };
+        include = { ...include, heroImage: heroImageSelect(shown) };
 
       if (fields.has("tourStops"))
         include = {
@@ -102,7 +94,7 @@ const tourDeclaration: ModelDeclaration<Tour> = {
               ]),
 
               number: true,
-              heroImage: heroImageSelect,
+              heroImage: heroImageSelect(shown),
               location: {
                 select: {
                   status: true,
@@ -125,6 +117,7 @@ const tourDeclaration: ModelDeclaration<Tour> = {
 
     single: (fields, _view, ability) => {
       let include: Prisma.TourInclude = {};
+      const shown = shownImagesWhere(ability, "Tour");
 
       if (fields.has("tourStopCount"))
         include = {
@@ -136,12 +129,13 @@ const tourDeclaration: ModelDeclaration<Tour> = {
         include = {
           ...include,
           tourStops: tourStopsOfTour(
-            readShape(ability, "Location").publishedOnly
+            readShape(ability, "Location").publishedOnly,
+            shown
           ),
         };
 
       if (fields.has("heroImage"))
-        include = { ...include, heroImage: heroImageSelect };
+        include = { ...include, heroImage: heroImageSelect(shown) };
 
       include = { ...include, ...ownerInclude(ability, "Tour", fields) };
 

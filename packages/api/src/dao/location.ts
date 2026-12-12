@@ -14,6 +14,11 @@ import { ownerInclude } from "./owner.js";
 import { daoShareLinksEndForRecord, isEndedStatus } from "./shareLink.js";
 import { defineModelDao } from "./model.js";
 import { byIdOrder, eventDateOrderBy, galleryOrderBy } from "./order.js";
+import {
+  heroImageSelect,
+  shownImagesWhere,
+  shownImages,
+} from "./publicImages.js";
 import type { ModelDeclaration } from "./model.js";
 
 export const daoLocationFullTextKeys = [
@@ -33,16 +38,6 @@ export const daoLocationTranslatedColumns = [
   "offers",
   "accessibilityInformation",
 ];
-
-const heroImageSelect = {
-  select: {
-    id: true,
-    status: true,
-    meta: true,
-    cropPosition: true,
-    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-  },
-};
 
 const locationDeclaration: ModelDeclaration<Location> = {
   model: "Location",
@@ -84,6 +79,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
   includes: {
     list: (fields, _view, ability) => {
       let include: Prisma.LocationInclude = {};
+      const shown = shownImagesWhere(ability, "Location");
 
       if (fields.has("terms"))
         include = {
@@ -112,7 +108,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
         };
 
       if (fields.has("heroImage"))
-        include = { ...include, heroImage: heroImageSelect };
+        include = { ...include, heroImage: heroImageSelect(shown) };
 
       include = { ...include, ...ownerInclude(ability, "Location", fields) };
 
@@ -121,6 +117,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
 
     single: (fields, view, ability) => {
       let include: Prisma.LocationInclude = {};
+      const shown = shownImagesWhere(ability, "Location");
 
       if (fields.has("terms"))
         include = {
@@ -192,7 +189,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
                 orderBy: eventDateOrderBy,
                 take: 3,
               },
-              heroImage: heroImageSelect,
+              heroImage: heroImageSelect(shown),
             },
             // a venue's events come by their first day, events on the same day by id
             orderBy: [{ firstEventDate: "asc" }, { id: "asc" }],
@@ -200,12 +197,13 @@ const locationDeclaration: ModelDeclaration<Location> = {
         };
 
       if (fields.has("heroImage"))
-        include = { ...include, heroImage: heroImageSelect };
+        include = { ...include, heroImage: heroImageSelect(shown) };
 
       if (fields.has("images"))
         include = {
           ...include,
           images: {
+            ...shownImages(shown),
             select: {
               id: true,
               status: true,

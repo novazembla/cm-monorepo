@@ -12,6 +12,11 @@ import { abilityWhere, readShape } from "./ability.js";
 import { assertChildrenOf } from "./link.js";
 import { defineModelDao } from "./model.js";
 import { byIdOrder, galleryOrderBy } from "./order.js";
+import {
+  heroImageSelect,
+  shownImagesWhere,
+  shownImages,
+} from "./publicImages.js";
 import type { ModelDeclaration } from "./model.js";
 
 export const daoTourStopFullTextKeys = [
@@ -134,16 +139,6 @@ export const daoTourStopReorder = async (
   });
 };
 
-const heroImageSelect = {
-  select: {
-    id: true,
-    status: true,
-    meta: true,
-    cropPosition: true,
-    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-  },
-};
-
 /** the stop count of a tour as the caller sees it: a reader of published locations counts the stops at them */
 export const stopCountSelect = (publicOnly: boolean) => ({
   select: {
@@ -153,9 +148,13 @@ export const stopCountSelect = (publicOnly: boolean) => ({
 
 /**
  * The stops a tour answers with, in the order of their numbers. A caller who
- * reads published locations only gets the stops at published locations.
+ * reads published locations only gets the stops at published locations. `shown` is the `where`
+ * of the images the reader is served, for the stops and their locations.
  */
-export const tourStopsOfTour = (publicOnly: boolean) =>
+export const tourStopsOfTour = (
+  publicOnly: boolean,
+  shown: Prisma.ImageWhereInput | undefined
+) =>
   ({
     select: {
       id: true,
@@ -166,8 +165,9 @@ export const tourStopsOfTour = (publicOnly: boolean) =>
         "teaser",
         "description",
       ]),
-      heroImage: heroImageSelect,
+      heroImage: heroImageSelect(shown),
       images: {
+        ...shownImages(shown),
         orderBy: galleryOrderBy,
         select: {
           id: true,
@@ -206,7 +206,7 @@ export const tourStopsOfTour = (publicOnly: boolean) =>
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
             },
           },
-          heroImage: heroImageSelect,
+          heroImage: heroImageSelect(shown),
         },
       },
     },
@@ -259,6 +259,7 @@ export const daoTourStopRead = async (
   // a reader of published locations only sees the stops at them: the tour
   // answers with those stops and counts them, as the `tour` query does
   const publicOnly = readShape(ability, "Location").publishedOnly;
+  const shown = shownImagesWhere(ability, "Tour");
 
   if (fields.has("tour")) {
     include = {
@@ -266,7 +267,7 @@ export const daoTourStopRead = async (
         ? {
             include: {
               _count: stopCountSelect(true),
-              tourStops: tourStopsOfTour(true),
+              tourStops: tourStopsOfTour(true, shown),
             },
           }
         : true,
@@ -288,7 +289,7 @@ export const daoTourStopRead = async (
   if (fields.has("heroImage")) {
     include = {
       ...include,
-      heroImage: heroImageSelect,
+      heroImage: heroImageSelect(shown),
     };
   }
 
@@ -296,6 +297,7 @@ export const daoTourStopRead = async (
     include = {
       ...include,
       images: {
+        ...shownImages(shown),
         orderBy: galleryOrderBy,
         select: {
           id: true,

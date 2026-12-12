@@ -28,6 +28,7 @@ import { daoShareLinksEndForRecord, isEndedStatus } from "./shareLink.js";
 import { GALLERY_MAX_IMAGES } from "./allowlist.js";
 import { defineModelDao } from "./model.js";
 import { byIdOrder, eventDateOrderBy, galleryOrderBy } from "./order.js";
+import { shownImagesWhere, shownImages } from "./publicImages.js";
 import type { ModelDeclaration, ModelDelegate } from "./model.js";
 
 export const daoEventFullTextKeys = [
@@ -141,6 +142,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
   includes: {
     list: (fields, view, ability) => {
       let include: Prisma.EventInclude = {};
+      const shown = shownImagesWhere(ability, "Event");
 
       if (fields.has("terms")) {
         include = {
@@ -194,6 +196,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           heroImage: {
+            ...shownImages(shown),
             select: {
               id: true,
               status: true,
@@ -254,6 +257,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
 
     single: (fields, view, ability) => {
       let include: Prisma.EventInclude = {};
+      const shown = shownImagesWhere(ability, "Event");
 
       if (fields.has("terms"))
         include = {
@@ -301,6 +305,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           heroImage: {
+            ...shownImages(shown),
             select: {
               id: true,
               status: true,
@@ -329,6 +334,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           images: {
+            ...shownImages(shown),
             select: {
               id: true,
               status: true,
@@ -364,6 +370,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
               primaryTerms: { orderBy: byIdOrder },
               terms: { orderBy: byIdOrder },
               heroImage: {
+                ...shownImages(shown),
                 select: {
                   id: true,
                   status: true,

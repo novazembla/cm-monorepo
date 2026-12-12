@@ -191,3 +191,6 @@ Defaults by analogy are listed in the question file (D-a to D-f).
 
 ### WP6 Website: no box and no credit for an image that is not ready (added 2026-12-13, D12)
 - **Kind:** implementing, in `../frontend`. **Change:** galleries skip a not-ready image's box; hero and single images draw no credit without their picture (the `caption` of `ApiImage`). **Tests:** jsdom per page kind. **World:** re-recorded from the WP5 commit if the API answers change for recorded records. **Rule:** `site.md`. **Gate:** website `verify:step`, visual run.
+
+### WP7 API: the public `images` query (added 2026-12-13, D13)
+- **Kind:** implementing (closes KB-ZX9NPC / SEC-S2KCWV for `images`). **Change:** `schema/image.ts` `images` (and its dao) restrict a visitor to images used by a published record and not failed or deleted; logged-in readers unchanged. **Tests:** the `[BUG]` test turns normal; visitor, `user`, contributor, editor, link holder; the website's `imageStatus` poll keeps working. **Gate:** T2.
