@@ -154,7 +154,7 @@ describe("Events validation schema: update", () => {
   const heroOn = { ...base, heroImage: 7 };
   const heroOff = { ...base, heroImage: 0 };
 
-  it("has the create fields plus the alt text and the credits of the hero image per language", () => {
+  it("has the create fields plus the alt text and the credits of the hero image per language, and the gallery", () => {
     expect(Object.keys(Update.fields).sort()).toEqual(
       [
         ...Object.keys(CREATE_ROWS),
@@ -163,6 +163,7 @@ describe("Events validation schema: update", () => {
         "heroImage_alt_en",
         "heroImage_credits_de",
         "heroImage_credits_en",
+        "images",
       ].sort()
     );
   });

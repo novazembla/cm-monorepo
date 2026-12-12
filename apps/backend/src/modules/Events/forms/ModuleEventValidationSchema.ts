@@ -12,7 +12,9 @@ import {
 import { activeLanguages } from "~/config";
 import { htmlToString } from "~/utils/htmlHelpers";
 import {
+  GALLERY_MAX_IMAGES,
   emptyToUndefined,
+  galleryImagesRule,
   latitudeRule,
   longitudeRule,
   requiredNumber,
@@ -119,6 +121,10 @@ export const ModuleEventUpdateSchema: AnyObjectSchema =
     object().shape({
       // t("validation.owner.required", "Please choose an owner")
       ownerId: requiredNumber({ required: "validation.owner.required" }),
+      images: galleryImagesRule({
+        max: GALLERY_MAX_IMAGES,
+        languages: EVENT_FORM_LANGUAGES,
+      }),
       // t("validation.image.required", "Please upload an image")
       // heroImage: mixed().test(
       //   'is-required-image',

@@ -19,6 +19,7 @@ import {
 import { FieldMultiLangInput, FieldRow, FieldImageUploader } from ".";
 import { useTranslation } from "react-i18next";
 import { useFormContext, useFieldArray } from "react-hook-form";
+import get from "lodash/get";
 
 import {
   HiOutlineTrash,
@@ -66,6 +67,8 @@ export const FieldImages = ({
   connectWith,
   setActiveUploadCounter,
   validationSchema,
+  maxImages,
+  languages,
 }: {
   settings: FieldImagesSettings;
   id: string;
@@ -78,10 +81,19 @@ export const FieldImages = ({
   setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
   /** the rules of the form: the stars of the image, its alt text and credits follow them */
   validationSchema?: AnyObjectSchema | null;
+  /** the most rows the list holds; without it the list is unlimited */
+  maxImages?: number;
+  /** the languages whose alt text and credits the rows show; default: every active language */
+  languages?: string[];
 }) => {
   const { t } = useTranslation();
 
-  const { getValues, setValue, control } = useFormContext();
+  const {
+    getValues,
+    setValue,
+    control,
+    formState: { errors },
+  } = useFormContext();
 
   const { fields, remove, swap, insert, append } = useFieldArray({
     control,
@@ -90,6 +102,7 @@ export const FieldImages = ({
   });
 
   const config = useConfig();
+  const editedLanguages = languages ?? config.activeLanguages;
 
   const [deleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(
@@ -104,6 +117,13 @@ export const FieldImages = ({
 
   // t("validation.image.required", "Please upload an image")
 
+  // a rule on the list as a whole (the most rows) sits at the list's root
+  const listError = get(errors, `${name}.root.message`) as Parameters<
+    typeof TextErrorMessage
+  >[0]["error"];
+
+  const isFull = maxImages !== undefined && fields.length >= maxImages;
+
   // A new row has empty values, not `undefined`: react-hook-form fills an `undefined` value of an inserted
   // row from the default value of the same index, which is the next image.
   const emptyImageRow = () => ({
@@ -111,7 +131,7 @@ export const FieldImages = ({
     status: "",
     meta: "",
     ...Object.fromEntries(
-      config.activeLanguages.flatMap((lang) => [
+      editedLanguages.flatMap((lang) => [
         [`alt_${lang}`, ""],
         [`credits_${lang}`, ""],
       ])
@@ -215,13 +235,13 @@ export const FieldImages = ({
                                 deleteButtonOnClick(
                                   getValues(`${name}[${index}].id`),
                                   () => {
-                                    if (!config.activeLanguages) return;
+                                    if (!editedLanguages) return;
 
                                     setValue(`${name}[${index}].id`, "");
                                     setValue(`${name}[${index}].status`, "");
                                     setValue(`${name}[${index}].meta`, "");
 
-                                    config.activeLanguages.forEach((lang) => {
+                                    editedLanguages.forEach((lang) => {
                                       setValue(
                                         `${name}[${index}].alt_${lang}`,
                                         ""
@@ -276,6 +296,7 @@ export const FieldImages = ({
                             )}
                             variant="outline"
                             fontSize="xl"
+                            disabled={isFull}
                             onClick={() => {
                               insert(index + 1, emptyImageRow());
                             }}
@@ -297,6 +318,7 @@ export const FieldImages = ({
                           settings={{
                             defaultValues: "",
                           }}
+                          activeLanguages={languages}
                           validationSchema={validationSchema}
                         />
                       </FieldRow>
@@ -312,6 +334,7 @@ export const FieldImages = ({
                           settings={{
                             defaultValues: "",
                           }}
+                          activeLanguages={languages}
                           validationSchema={validationSchema}
                         />
                       </FieldRow>
@@ -331,8 +354,19 @@ export const FieldImages = ({
           </Box>
         )}
 
-        <Flex justifyContent="flex-end">
+        <TextErrorMessage error={listError} />
+
+        <Flex justifyContent="flex-end" alignItems="center" gap="4">
+          {isFull && (
+            <chakra.span id={`${id}-limit`} color="gray.700">
+              {t("form.field.images.atMost", "At most {{max}} images", {
+                max: maxImages,
+              })}
+            </chakra.span>
+          )}
           <Button
+            disabled={isFull}
+            aria-describedby={isFull ? `${id}-limit` : undefined}
             onClick={() => {
               append(emptyImageRow());
             }}

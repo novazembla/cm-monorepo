@@ -46,7 +46,11 @@ import {
   ShareReviewNotice,
   ShareSavedNotice,
 } from "~/share/ShareNotices";
-import { imageChanged, isForbiddenAnswer } from "~/share/shareImageChanges";
+import {
+  changedImagesOnly,
+  imageChanged,
+  isForbiddenAnswer,
+} from "~/share/shareImageChanges";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
 import { gql } from "@apollo/client";
@@ -61,6 +65,7 @@ import {
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
 import {
+  EVENT_FORM_LANGUAGES,
   ModuleForm,
   type EventQueryResult,
   eventPlaceFromFormValues,
@@ -71,6 +76,8 @@ import {
   multiLangJsonToRHFormData,
   multiLangRHFormDataToJson,
   multiLangSlugUniqueError,
+  fieldImagesRFHFormDataToData,
+  fieldImagesParseIncomingImages,
   multiLangImageMetaRHFormDataToJson,
   multiLangTranslationsJsonRHFormData,
   mapGroupOptionsToData,
@@ -126,6 +133,13 @@ const eventAndContentAuthorsQueryGQL = gql`
       locations {
         id
         title
+      }
+      images {
+        id
+        meta
+        status
+        alt
+        credits
       }
       heroImage {
         id
@@ -200,6 +214,13 @@ const eventShareQueryGQL = gql`
       locations {
         id
         title
+      }
+      images {
+        id
+        meta
+        status
+        alt
+        credits
       }
       heroImage {
         id
@@ -410,6 +431,10 @@ export const EventsUpdate = () => {
             ? data.event.locations[0].id
             : 0,
           heroImage: data.event.heroImage?.id,
+          images: fieldImagesParseIncomingImages(
+            data.event.images,
+            EVENT_FORM_LANGUAGES
+          ),
           heroImage_cropPosition: data.event.heroImage?.cropPosition,
           ...multiLangTranslationsJsonRHFormData(
             data?.event?.heroImage,
@@ -480,8 +505,20 @@ export const EventsUpdate = () => {
               }
             : undefined;
 
+        const galleryData = share
+          ? changedImagesOnly(
+              fieldImagesRFHFormDataToData(newData, EVENT_FORM_LANGUAGES),
+              fieldImagesRFHFormDataToData(
+                { images: initialValues?.images },
+                EVENT_FORM_LANGUAGES
+              )
+            )
+          : fieldImagesRFHFormDataToData(newData, EVENT_FORM_LANGUAGES);
         // a refused save of the holder of an edit link is about images only when it edited one
-        sentImageUpdates = !!heroImage && sendHeroUpdate;
+        sentImageUpdates =
+          (!!heroImage && sendHeroUpdate) ||
+          ((galleryData as { images?: { update: unknown[] } }).images?.update
+            .length ?? 0) > 0;
 
         const terms: { id: number }[] = [];
         if (Array.isArray(data?.moduleTaxonomies)) {
@@ -550,6 +587,7 @@ export const EventsUpdate = () => {
           },
           ...primaryTerms,
           ...heroImage,
+          ...galleryData,
           ...filteredOutputByWhitelist(
             multiLangRHFormDataToJson(
               newData,

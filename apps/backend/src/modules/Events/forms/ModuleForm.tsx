@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 
 import { yupIsFieldRequired } from "~/validation";
+import { GALLERY_MAX_IMAGES } from "~/validation/rules";
 import type {
   AdminImage,
   AdminTerm,
@@ -42,6 +43,7 @@ import {
   FieldOwnerSelect,
   FieldPublishStatusSelect,
   FieldRow,
+  FieldImages,
   FieldSingleImage,
   TwoColFieldRow,
   FieldModuleTaxonomies,
@@ -108,6 +110,7 @@ export type EventQueryResult = TaxonomyQueryResult & {
     dates?: { id?: number; date: string; begin: string; end: string }[] | null;
     locations?: { id: number; title: MultiLangText }[] | null;
     heroImage?: AdminImage | null;
+    images?: AdminImage[] | null;
   } | null;
   adminUsers?: { id: number; firstName: string; lastName: string }[];
 };
@@ -221,6 +224,26 @@ export const ModuleForm = ({
               },
             }}
             activeLanguages={EVENT_FORM_LANGUAGES}
+          />
+
+          <Separator mt="10" />
+          <FieldImages
+            id="images"
+            name="images"
+            label={t("forms.images.label", "Images")}
+            currentImages={data?.event?.images}
+            maxImages={GALLERY_MAX_IMAGES}
+            languages={EVENT_FORM_LANGUAGES}
+            settings={{}}
+            validationSchema={validationSchema}
+            setActiveUploadCounter={setActiveUploadCounter}
+            connectWith={{
+              events: {
+                connect: {
+                  id: data?.event?.id,
+                },
+              },
+            }}
           />
         </>
       );

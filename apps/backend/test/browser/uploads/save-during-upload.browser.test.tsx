@@ -160,6 +160,21 @@ const screens: Screen[] = [
     input: async () => page.getByLabelText(/^Profile Image\s*\*?$/).first(),
     file: () => imageFile(),
   },
+  // last: the cancel and success cases below pick rows 0 and 5 by position
+  {
+    title:
+      "Events Update disables Update while a gallery image upload is running (AG-UP13)",
+    ui: <EventsUpdate />,
+    route: eventUpdateRoute(),
+    handlers: { event: updateQueryResult(eventFixture({ images: [] })) },
+    loaded: { ...titleDe, value: "Jazzabend" },
+    input: async () => {
+      const gallery = page.getByRole("group", { name: "Images" });
+      await gallery.getByRole("button", { name: "Add Image" }).click();
+      return imageInput(gallery);
+    },
+    file: () => imageFile(),
+  },
 ];
 
 const renderScreen = (s: Screen) => {

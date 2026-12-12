@@ -226,6 +226,46 @@ describe("dev seed", () => {
     });
     expect.soft(manyImages.images).toHaveLength(10);
 
+    // Event: many images holds ten; Event: image processing failed has one gallery image in ERROR
+    const eventManyImages = await db.event.findFirstOrThrow({
+      where: { title_de: { contains: "Event: many images" } },
+      include: { images: true },
+    });
+    const eventImageFailed = await db.event.findFirstOrThrow({
+      where: { title_de: { contains: "Event: image processing failed" } },
+      include: { images: true },
+    });
+    expect
+      .soft({
+        many: eventManyImages.images.length,
+        failed: eventImageFailed.images.map((i) => i.status),
+      })
+      .toEqual({ many: 10, failed: [ImageStatus.ERROR] });
+
+    // one gallery photo of Event: complete is also in the gallery of Location: complete, and sorts last
+    const eventComplete = await db.event.findFirstOrThrow({
+      where: { title_de: "Event: complete (DE)" },
+      include: { images: { orderBy: [{ orderNumber: "asc" }, { id: "asc" }] } },
+    });
+    const sharedWithLocation = await db.image.findMany({
+      where: {
+        events: { some: { id: eventComplete.id } },
+        locations: { some: { id: complete.id } },
+      },
+    });
+    expect
+      .soft({
+        gallery: eventComplete.images.length,
+        shared: sharedWithLocation.map((i) => i.id),
+        sharedLast: eventComplete.images.at(-1)?.id,
+      })
+      .toEqual({
+        gallery: 4,
+        shared: [sharedWithLocation[0]?.id],
+        sharedLast: sharedWithLocation[0]?.id,
+      });
+    expect.soft(sharedWithLocation).toHaveLength(1);
+
     // firstEventDate / lastEventDate follow the dates of every event
     const events = await db.event.findMany({ include: { dates: true } });
     const wrongDates = events.filter((e) => {
@@ -412,7 +452,8 @@ describe("dev seed", () => {
         venueA11yTerms: true,
       });
 
-    // images: converted by the app's converter; the failed one stays in ERROR
+    // images: converted by the app's converter; the failed ones (the hero image of Location: image processing
+    // failed, the gallery image of Event: image processing failed) stay in ERROR
     const ready = await db.image.findFirstOrThrow({
       where: { status: ImageStatus.READY },
     });
@@ -428,7 +469,7 @@ describe("dev seed", () => {
         hasResized: sizes.length > 1,
         failed: await db.image.count({ where: { status: ImageStatus.ERROR } }),
       })
-      .toEqual({ uploaded: 0, hasOriginal: true, hasResized: true, failed: 1 });
+      .toEqual({ uploaded: 0, hasOriginal: true, hasResized: true, failed: 2 });
 
     // settings and homepage settings
     const taxMapping = (

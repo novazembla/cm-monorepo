@@ -115,7 +115,7 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 ### Locations
 
 `Location: complete` (as many options as possible: every field and every JSON sub-field filled in both languages: address with c/o and street2, all contact fields, all social media fields, offers, accessibility information, meta description, agency, visibility window; hero + 4 gallery images with alt texts and credits; **every term of every location taxonomy** (all 11 Einrichtungsart terms that locations carry, 5 Angebote für, 3 Trägerart, 9 Barrierefreiheit) and a primary term; linked events) ·
-`Event: complete` (likewise: every field, every Veranstaltungsart and Barrierefreiheit term, several dates, 3 locations, hero + gallery, ticket fee, organiser, social media) ·
+`Event: complete` (likewise: every field, every Veranstaltungsart and Barrierefreiheit term, several dates, 3 locations, hero + 4 gallery images, ticket fee, organiser, social media; its last gallery image is the same image row as the last one of `Location: complete`, so share mode meets an image that another record uses and can only detach it) ·
 `Tour: complete` (every field, hero image, stops with images; its first stop has a map point of its own, shared with no feature location, so the highlighted tour on the homepage does not start on top of one) ·
 `Location: minimal` (required fields only, no image, no terms) ·
 one per status: `Location: draft`, `Location: for review`, `Location: rejected`, `Location: published`, `Location: trashed`, `Location: imported`, `Location: imported with warnings`, `Location: suggestion` (public suggestion, `ownsSubmittedSuggestions` user) ·
@@ -143,6 +143,7 @@ one per status (as for locations, incl. `Event: suggestion`) ·
 `Event: imported from berlin.de` (`isImported`, `meta.event.event_homepage`, `importedEventHash`) ·
 `Event: changed through an edit link` (for review; written last, dev seed only) ·
 `Event: DE only` · `Event: EN only` · `Event: HTML description` · `Event: long title …` ·
+`Event: many images` (10 gallery images, the most a gallery holds; ordering) · `Event: image processing failed` (one gallery image in status ERROR) — both written after the other feature events, so their ids do not change ·
 `Event: homepage highlight` (with its own place, away from its venue) · `Event: expired homepage highlight` (removed by `cronDbClearItems`).
 
 ### Tours

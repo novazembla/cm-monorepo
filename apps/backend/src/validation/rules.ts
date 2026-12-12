@@ -102,9 +102,20 @@ export const requiredChoiceShape = (
 export const defaultLanguageText = (lang: string) =>
   lang === defaultLanguage ? string().required() : string();
 
-/** A gallery (locations, tour stops): an uploaded image per row; alt text and credits in the default language. */
-export const galleryImagesRule = () =>
-  array().of(
+/** The most images a location or event gallery holds (the API refuses more). */
+export const GALLERY_MAX_IMAGES = 10;
+
+/**
+ * A gallery (locations, events, tour stops): an uploaded image per row, with alt text and credits.
+ * - `max` limits the number of rows; without it (the tour stops) the gallery is unlimited.
+ * - `languages` are the languages the form edits, and each of them is required; without it every active
+ *   language has its fields and only the default language is required.
+ */
+export const galleryImagesRule = (
+  options: { max?: number; languages?: string[] } = {}
+) => {
+  const { max, languages } = options;
+  const rows = array().of(
     object().shape({
       // t("validation.image.required", "Please upload an image")
       id: requiredNumber({
@@ -112,13 +123,21 @@ export const galleryImagesRule = () =>
         type: "validation.image.required",
       }),
       ...Object.fromEntries(
-        activeLanguages.flatMap((lang) => [
-          [`alt_${lang}`, defaultLanguageText(lang)],
-          [`credits_${lang}`, defaultLanguageText(lang)],
-        ])
+        (languages ?? activeLanguages).flatMap((lang) => {
+          const text = () =>
+            languages || lang === defaultLanguage
+              ? string().required()
+              : string();
+          return [
+            [`alt_${lang}`, text()],
+            [`credits_${lang}`, text()],
+          ];
+        })
       ),
     })
   );
+  return max === undefined ? rows : rows.max(max);
+};
 
 /** A chosen autocomplete item (`{ id, label }`); anything else counts as empty. */
 export const requiredItem = (message = "validation.mixed.required") =>

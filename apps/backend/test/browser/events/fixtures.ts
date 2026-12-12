@@ -37,7 +37,7 @@ export const eventListHandlers = (list: Record<string, unknown>[] = []) => ({
 /**
  * One event as returned by the Update screen's `event` query.
  * Default: id 12, owner = editor (2), PUBLISHED, one date 2030-05-01 10:00–18:00 Berlin (CEST),
- * term 1 (Konzert), no location, no hero image.
+ * term 1 (Konzert), no location, no hero image, an empty gallery.
  */
 export const eventFixture = (overrides: Record<string, unknown> = {}) => ({
   id: 12,
@@ -74,6 +74,7 @@ export const eventFixture = (overrides: Record<string, unknown> = {}) => ({
   ],
   locations: [],
   heroImage: null,
+  images: [],
   fullAddress: {},
   directions: null,
   hasOwnPlace: false,

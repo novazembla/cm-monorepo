@@ -1351,6 +1351,10 @@ export async function createEvent(
     locationKeys?: string[];
     heroPhoto?: number;
     galleryPhotos?: number[];
+    /** the status of the gallery images (default: uploaded, converted at the end of the seed) */
+    galleryStatus?: number;
+    /** images that already exist (a location's), shown in this gallery too */
+    sharedGalleryImageIds?: number[];
     isImported?: boolean;
     meta?: object;
     importedEventHash?: string;
@@ -1385,7 +1389,13 @@ export async function createEvent(
       : undefined;
   const gallery: number[] = [];
   for (const [i, ph] of (o.galleryPhotos ?? []).entries())
-    gallery.push(await ctx.image(ph, o.ownerId, { orderNumber: i }));
+    gallery.push(
+      await ctx.image(ph, o.ownerId, {
+        orderNumber: i,
+        status: o.galleryStatus,
+      })
+    );
+  gallery.push(...(o.sharedGalleryImageIds ?? []));
   const locationIds = (o.locationKeys ?? []).map((k) => {
     const l = ctx.locations[k];
     if (!l) throw new Error(`[dev-seed] unknown location ${k}`);

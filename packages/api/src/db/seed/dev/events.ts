@@ -3,7 +3,7 @@
  * The imported berlin.de events are written in index.ts › seedImportedEvents.
  */
 import hash from "object-hash";
-import { PublishStatus } from "@culturemap/core";
+import { ImageStatus, PublishStatus } from "@culturemap/core";
 
 import { addDays, berlin, dateRow, day, nextSaturday, p } from "./lib.js";
 import type { DateRow } from "./lib.js";
@@ -32,6 +32,15 @@ const AT = {
 
 export async function seedEventFeatures(ctx: SeedContext) {
   const { users } = ctx;
+  // the last photo of the gallery of "Location: complete": the complete event shows it too, so that
+  // share mode meets an image another record uses
+  const locationComplete = ctx.locations[AT.complete];
+  if (!locationComplete)
+    throw new Error("[dev-seed] the complete location is missing");
+  const sharedPhoto = await ctx.prisma.image.findFirstOrThrow({
+    where: { locations: { some: { id: locationComplete.id } } },
+    orderBy: { orderNumber: "desc" },
+  });
   const editor = users.editor.id;
   const genres = ["ausstellungen", "lesung", "bde-5", "bde-42", "bde-3"];
   const genre = (i: number) => [genres[i % genres.length]];
@@ -119,6 +128,8 @@ export async function seedEventFeatures(ctx: SeedContext) {
     },
     heroPhoto: 23,
     galleryPhotos: [24, 27, 28],
+    // its order number (3) puts it last in this gallery
+    sharedGalleryImageIds: [sharedPhoto.id],
   });
 
   let i = 0;
@@ -466,12 +477,26 @@ export async function seedEventFeatures(ctx: SeedContext) {
     { locationKeys: [AT.complete], accessibility: [] },
     i++
   );
-  // last, so the ids of the feature events above do not change
   await plain(
     "tomorrow",
     "tomorrow",
     [dateRow(day(1), "19:30", "22:00")],
     {},
+    i++
+  );
+  // last, so the ids of the feature events above do not change
+  await plain(
+    "manyImages",
+    "many images",
+    [dateRow(day(32), "18:00", "20:00")],
+    { galleryPhotos: [1, 2, 4, 5, 6, 7, 10, 12, 13, 16] },
+    i++
+  );
+  await plain(
+    "imageFailed",
+    "image processing failed",
+    [dateRow(day(33), "18:00", "20:00")],
+    { galleryPhotos: [5], galleryStatus: ImageStatus.ERROR },
     i++
   );
 }

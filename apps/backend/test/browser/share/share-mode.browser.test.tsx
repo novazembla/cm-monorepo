@@ -8,7 +8,11 @@ import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 
 import { authentication } from "~/services";
-import { locationFixture, locationHandlers } from "../../support/data";
+import {
+  locationFixture,
+  locationHandlers,
+  locationImage,
+} from "../../support/data";
 import { httpAnswer, useSessionMode } from "../../support/session";
 import { eventFixture, updateQueryResult } from "../events/fixtures";
 import { leaveGuardArmed } from "../locations/helpers";
@@ -674,6 +678,106 @@ describe("Share mode", () => {
       expect(
         page.getByRole("button", { name: "Share" }).elements()
       ).toHaveLength(0);
+    });
+  });
+
+  describe("Share mode: the gallery of an event", () => {
+    const eventHandlers = (extra: Record<string, unknown> = {}) => ({
+      event: updateQueryResult(
+        eventFixture({
+          id: 12,
+          images: [locationImage(402), locationImage(403)],
+        })
+      ),
+      settings: { data: { settings: [], modules: [] } },
+      eventUpdate: (v: Record<string, unknown>) => ({
+        data: { eventUpdate: { id: v.id, status: PublishStatus.FORREVIEW } },
+      }),
+      authShareLogin: shareSessionAnswer("authShareLogin", {
+        subject: "Event",
+        recordId: 12,
+      }),
+      ...extra,
+    });
+    const gallery = () => page.getByRole("group", { name: "Images" });
+    const galleryAlt = (i: number) =>
+      gallery().getByRole("textbox", { name: "Alternative text (de)" }).nth(i);
+
+    it("shows the gallery and sends an image's texts only when they were changed", async () => {
+      session.setHandlers(eventHandlers());
+
+      await openShared();
+      await expect.element(titleDe()).toHaveValue("Jazzabend");
+      await expect.element(galleryAlt(1)).toHaveValue("Bild 403");
+      await titleDe().fill("Jazzabend 2");
+      await page.getByRole("button", { name: "Update" }).click();
+      await expect.poll(() => session.callsOf("eventUpdate").length).toBe(1);
+
+      const first = session.lastCall("eventUpdate")?.variables.data as {
+        images?: { set: unknown[]; update: unknown[] };
+      };
+      // nothing about the images changed: the order is sent, and no text
+      expect(first.images?.set).toEqual([{ id: 402 }, { id: 403 }]);
+      expect(first.images?.update).toEqual([]);
+
+      await galleryAlt(1).fill("Neuer Text");
+      await page.getByRole("button", { name: "Update" }).click();
+      await expect.poll(() => session.callsOf("eventUpdate").length).toBe(2);
+
+      const second = session.lastCall("eventUpdate")?.variables.data as {
+        images?: {
+          update: { where: { id: number }; data: { alt_de?: string } }[];
+        };
+      };
+      expect(second.images?.update).toHaveLength(1);
+      expect(second.images?.update[0].where).toEqual({ id: 403 });
+      expect(second.images?.update[0].data.alt_de).toBe("Neuer Text");
+    });
+
+    it("explains a refused save that edited a gallery image instead of the general error", async () => {
+      session.setHandlers(
+        eventHandlers({
+          eventUpdate: {
+            errors: [
+              { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+            ],
+            data: null,
+          },
+        })
+      );
+
+      await openShared();
+      await expect.element(galleryAlt(0)).toHaveValue("Bild 402");
+      await galleryAlt(0).fill("Neuer Text");
+      await page.getByRole("button", { name: "Update" }).click();
+
+      await expect
+        .element(page.getByText("The changes could not be saved"))
+        .toBeVisible();
+      await expect.element(page.getByText(/also used elsewhere/)).toBeVisible();
+    });
+
+    it("uploads a gallery image with the share token, connected to the event", async () => {
+      const up = stubUploads();
+      session.setHandlers(eventHandlers());
+
+      await openShared();
+      await expect.element(galleryAlt(1)).toHaveValue("Bild 403");
+      await gallery().getByRole("button", { name: "Add Image" }).click();
+      await userEvent.upload(
+        gallery()
+          .getByLabelText(/^Image\s*\*?$/)
+          .first(),
+        imageFile()
+      );
+
+      await expect.poll(() => up.requests.length).toBe(1);
+      expect(up.last()?.config.headers?.authorization).toBe(
+        "Bearer share-access-1"
+      );
+      expect(up.last()?.connectWith).toEqual({
+        events: { connect: { id: 12 } },
+      });
     });
   });
 });

@@ -11,6 +11,8 @@
  * - SH-E4 the editor revokes the link while the share tab is open: its next save is refused and the ended-session page shows;
  *   the link no longer opens.
  * - SH-E5 an editor session and a share session in one browser neither log out nor change each other.
+ * - SH-E6 the holder of an event's edit link removes a gallery image, uploads one, and removes an image that a location also
+ *   uses: that one is only detached from the event and stays with the location; the event waits for review.
  *
  * Targets:
  * - apps/backend/src/share/ShareApp.tsx › ShareRoot, ShareReady
@@ -58,6 +60,22 @@ async function seedLink(
     data: {
       tokenHash: hashOf(token),
       locationId,
+      createdById,
+      expiresAt: inDays(14),
+    },
+  });
+}
+
+/** A link for an event, as the API stores it. */
+async function seedEventLink(
+  eventId: number,
+  createdById: number,
+  token = TOKEN
+) {
+  return e2eDb().shareLink.create({
+    data: {
+      tokenHash: hashOf(token),
+      eventId,
       createdById,
       expiresAt: inDays(14),
     },
@@ -462,5 +480,120 @@ test.describe("Edit links @share", () => {
       status: PublishStatus.FORREVIEW,
       title_de: "Ort zweier Sitzungen nach dem Logout",
     });
+  });
+
+  test("an event's link holder edits the gallery: removes an image, uploads one, and can only detach an image that a location uses (SH-E6)", async ({
+    browser,
+  }, testInfo) => {
+    const { base, f } = await resetAndSeed();
+    const ev = await f.event({
+      title: "Geteiltes Konzert",
+      description: { de: "<p>Beschreibung</p>", en: "" },
+      status: PublishStatus.PUBLISHED,
+      ownerId: base.users.editor.id,
+      dates: [{ day: "2030-05-01", begin: "10:00", end: "18:00" }],
+      images: [1, 2, 3].map((n) => ({
+        alt: { de: `Picture ${n}`, en: `Bild ${n}` },
+        credits: { de: `Photo ${n}`, en: `Foto ${n}` },
+      })),
+    });
+    const [own, shared, kept] = ev.images.map((i) => i.id);
+    // the second image is also in the gallery of a location
+    const loc = await adminLocation(f, {
+      title: "Ort mit gemeinsamem Bild",
+      status: PublishStatus.PUBLISHED,
+      ownerId: base.users.editor.id,
+    });
+    await e2eDb().location.update({
+      where: { id: loc.id },
+      data: { images: { connect: { id: shared } } },
+    });
+    await seedEventLink(ev.id, base.users.editor.id);
+
+    const gallery = (page: Page) => page.getByRole("group", { name: "Images" });
+    const altTexts = (page: Page) =>
+      gallery(page).getByRole("textbox", { name: "Alternative text (de)" });
+
+    const { context, network } = await freshBrowser(browser, testInfo);
+    try {
+      const share = await context.newPage();
+      await openShare(share, "Geteiltes Konzert");
+      await expectBareShell(share);
+      await expect(altTexts(share)).toHaveCount(3);
+
+      // the image only this event used is deleted
+      await gallery(share)
+        .getByRole("button", { name: "Delete image" })
+        .nth(0)
+        .click();
+      await share.getByRole("button", { name: "Delete", exact: true }).click();
+      await expect(altTexts(share)).toHaveCount(2);
+
+      // the image that a location also uses is only detached
+      await gallery(share)
+        .getByRole("button", { name: "Delete image" })
+        .nth(0)
+        .click();
+      await share.getByRole("button", { name: "Delete", exact: true }).click();
+      await expect(altTexts(share)).toHaveCount(1);
+
+      // a new image, with its texts
+      await gallery(share).getByRole("button", { name: "Add Image" }).click();
+      await gallery(share)
+        .getByLabel(/^Image\s*\*?$/)
+        .setInputFiles(photoPng());
+      await expect(
+        gallery(share).getByRole("button", { name: "Delete image" })
+      ).toHaveCount(2);
+      await altTexts(share).nth(1).fill("A link holder's picture");
+      await gallery(share)
+        .getByRole("textbox", { name: "Copyright information (de)" })
+        .nth(1)
+        .fill("Link Holder");
+
+      await updateButton(share).click();
+      await expect(reviewNotice(share)).toBeVisible();
+      expect(network.blocked).toEqual([]);
+    } finally {
+      await closeContext(context);
+    }
+
+    await expect
+      .poll(
+        async () =>
+          (await e2eDb().image.findUnique({ where: { id: own } }))?.status
+      )
+      .toBe(ImageStatus.DELETED);
+    // the shared image is no longer in the event's gallery, and is still in the location's
+    const sharedRow = await e2eDb().image.findUnique({
+      where: { id: shared },
+      select: {
+        status: true,
+        events: { select: { id: true } },
+        locations: { select: { id: true } },
+      },
+    });
+    expect(sharedRow).toEqual({
+      status: ImageStatus.READY,
+      events: [],
+      locations: [{ id: loc.id }],
+    });
+    const event = await e2eDb().event.findUnique({
+      where: { id: ev.id },
+      select: {
+        status: true,
+        images: {
+          orderBy: [{ orderNumber: "asc" }, { id: "asc" }],
+          select: { id: true, alt_de: true, credits_de: true },
+        },
+      },
+    });
+    expect(event?.status).toBe(PublishStatus.FORREVIEW);
+    expect(event?.images.map((i) => i.alt_de)).toEqual([
+      "Picture 3",
+      "A link holder's picture",
+    ]);
+    expect(event?.images[0].id).toBe(kept);
+    expect(event?.images[1].credits_de).toBe("Link Holder");
   });
 });

@@ -29,6 +29,7 @@ import type {
   TaxonomyQueryResult,
 } from "~/types/gql";
 import { yupIsFieldRequired } from "~/validation";
+import { GALLERY_MAX_IMAGES } from "~/validation/rules";
 import { useShareMode } from "~/share/ShareModeContext";
 
 /** What the location update query returns (the create form only reads the taxonomies). */
@@ -495,6 +496,7 @@ export const ModuleForm = ({
             name="images"
             label={t("forms.images.label", "Images")}
             currentImages={data?.location?.images}
+            maxImages={GALLERY_MAX_IMAGES}
             settings={{}}
             validationSchema={validationSchema}
             setActiveUploadCounter={setActiveUploadCounter}

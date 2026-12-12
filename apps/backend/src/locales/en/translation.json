@@ -127,6 +127,7 @@
     "field": {
       "images": {
         "addimage": "Add Image",
+        "atMost": "At most {{max}} images",
         "butto": {
           "addOneBelow": "Add a new image below the current one"
         },

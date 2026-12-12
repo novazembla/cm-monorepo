@@ -1,6 +1,7 @@
 import { string, object, number, mixed, type AnyObjectSchema } from "yup";
 import { activeLanguages, defaultLanguage } from "~/config";
 import {
+  GALLERY_MAX_IMAGES,
   galleryImagesRule,
   latitudeRule,
   longitudeRule,
@@ -39,7 +40,7 @@ export const ModuleLocationCreateSchema: AnyObjectSchema = object().shape({
       [`accessibilityInformation_${lang}`, string().html({ max: 750 })],
     ])
   ),
-  images: galleryImagesRule(),
+  images: galleryImagesRule({ max: GALLERY_MAX_IMAGES }),
 });
 
 export const ModuleDataExportCreateSchema: AnyObjectSchema = object().shape({
