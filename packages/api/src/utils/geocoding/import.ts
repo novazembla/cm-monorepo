@@ -34,12 +34,7 @@ const distance = (p1: GeoLocation, p2: GeoLocation) => {
 };
 
 type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /**
  * The answer of every geocoder client: GeoJSON points, each with a `title` property.

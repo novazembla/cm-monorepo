@@ -23,12 +23,7 @@ export type Role = "administrator" | "editor" | "contributor" | "user";
 export const ROLES: Role[] = ["administrator", "editor", "contributor", "user"];
 
 export type ModuleKey =
-  | "location"
-  | "event"
-  | "tour"
-  | "page"
-  | "users"
-  | "settings";
+  "location" | "event" | "tour" | "page" | "users" | "settings";
 
 export interface BaselineUser {
   id: number;

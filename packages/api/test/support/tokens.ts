@@ -33,11 +33,7 @@ import { testDb } from "./db";
 import { apiModule } from "./interleave";
 
 export type TokenType =
-  | "access"
-  | "refresh"
-  | "preview"
-  | "resetPassword"
-  | "verifyEmail";
+  "access" | "refresh" | "preview" | "resetPassword" | "verifyEmail";
 
 export interface MakeTokenOptions {
   userId: number;

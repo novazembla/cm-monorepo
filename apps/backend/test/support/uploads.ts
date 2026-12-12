@@ -127,11 +127,9 @@ export const importUploadResponse = (
 
 /** Success `{ data }` (HTTP `status`, default 200), or an error: `{ status: >= 400, data? }` or `{ error }` (rejects with it). */
 export type UploadAnswer =
-  | { data?: unknown; status?: number }
-  | { error: unknown };
+  { data?: unknown; status?: number } | { error: unknown };
 export type UploadAnswerFn =
-  | UploadAnswer
-  | ((req: UploadRequest) => UploadAnswer);
+  UploadAnswer | ((req: UploadRequest) => UploadAnswer);
 
 export interface UploadRequest {
   /** 1-based position among this stub's requests. */

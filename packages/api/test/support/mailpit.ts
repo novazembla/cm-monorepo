@@ -55,8 +55,7 @@ import {
 
 /** What global/mail.global-setup.ts provides to the workers: the run's Mailpit, or its start-up error. */
 export type ProvidedMailpit =
-  | { host: string; smtpPort: number; httpUrl: string }
-  | { error: string };
+  { host: string; smtpPort: number; httpUrl: string } | { error: string };
 
 declare module "vitest" {
   export interface ProvidedContext {

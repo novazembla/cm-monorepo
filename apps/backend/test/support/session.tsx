@@ -102,9 +102,7 @@ export const httpAnswer = (
 });
 
 export type SessionHandler =
-  | GqlHandler
-  | HttpAnswer
-  | ((variables: GqlVariables) => HttpAnswer);
+  GqlHandler | HttpAnswer | ((variables: GqlVariables) => HttpAnswer);
 export type SessionHandlers = Record<
   string,
   SessionHandler | (SessionHandler | undefined)[]

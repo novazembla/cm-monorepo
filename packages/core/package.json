@@ -16,7 +16,7 @@
   "dependencies": {
     "@casl/ability": "7.1.4",
     "@casl/prisma": "2.2.1",
-    "graphql-tag": "2.12.7",
+    "graphql-tag": "2.13.0",
     "is-plain-object": "5.1.0"
   }
 }

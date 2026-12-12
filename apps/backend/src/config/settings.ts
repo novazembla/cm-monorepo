@@ -79,8 +79,7 @@ export type AppSettingsDefaultFieldKeys =
   | "centerOfGravity";
 
 export type AppSettingsFieldKeys =
-  | AppConfigSettingsFieldKeys
-  | AppSettingsDefaultFieldKeys;
+  AppConfigSettingsFieldKeys | AppSettingsDefaultFieldKeys;
 
 export type AppSettingsFieldDefinitions = PartialRecord<
   AppSettingsFieldKeys,

@@ -4,11 +4,7 @@ import type {
 } from "@culturemap/core";
 
 export type AuthTokenType =
-  | "access"
-  | "refresh"
-  | "preview"
-  | "resetPassword"
-  | "verifyEmail";
+  "access" | "refresh" | "preview" | "resetPassword" | "verifyEmail";
 
 export type AuthPayloadToken = {
   token: string;

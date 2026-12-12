@@ -35,11 +35,7 @@ import { testDb } from "./db";
 import { sandboxDir } from "./sandbox";
 
 export type UploadRoute =
-  | "/image"
-  | "/profileImage"
-  | "/suggestionImage"
-  | "/file"
-  | "/import";
+  "/image" | "/profileImage" | "/suggestionImage" | "/file" | "/import";
 
 export const UPLOAD_FIELD: Record<UploadRoute, string> = {
   "/image": "image",

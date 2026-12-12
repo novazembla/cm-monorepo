@@ -69,9 +69,7 @@ export type PermissionsOfPreview = "canPreview";
 
 // !!! Also add new permissions to the constructing arrays on the bottom
 export type PermissionsOfUser =
-  | "accessAsAuthenticatedUser"
-  | "profileRead"
-  | "profileUpdate";
+  "accessAsAuthenticatedUser" | "profileRead" | "profileUpdate";
 
 // !!! Also add new permissions to the constructing arrays on the bottom
 export type PermissionsOfRefresh = "canRefreshAccessToken";

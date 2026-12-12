@@ -15,12 +15,7 @@ export interface ShareToken {
  * never switches to the other record.
  */
 export type ShareStatus =
-  | "loading"
-  | "ready"
-  | "invalid"
-  | "ended"
-  | "failed"
-  | "replaced";
+  "loading" | "ready" | "invalid" | "ended" | "failed" | "replaced";
 
 export interface ShareSessionState {
   status: ShareStatus;

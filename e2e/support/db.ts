@@ -92,11 +92,7 @@ export async function resetAndSeed(): Promise<{
 }
 
 export type TokenType =
-  | "access"
-  | "refresh"
-  | "preview"
-  | "resetPassword"
-  | "verifyEmail";
+  "access" | "refresh" | "preview" | "resetPassword" | "verifyEmail";
 
 /** The newest `Token` row of the user with this type, or undefined. Reset and verify tokens are read here (the stack has no mail server). */
 export async function tokenFor(

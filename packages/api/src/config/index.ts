@@ -48,13 +48,7 @@ export const DEFAULT_PAGE_SIZE = 50;
 export type ApiUploadKind = "images" | "documents" | "import";
 
 export type ApiUploadType =
-  | "jpeg"
-  | "png"
-  | "webp"
-  | "pdf"
-  | "doc"
-  | "docx"
-  | "csv";
+  "jpeg" | "png" | "webp" | "pdf" | "doc" | "docx" | "csv";
 
 export interface ApiUploadRule {
   /** in bytes */
