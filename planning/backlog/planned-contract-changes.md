@@ -1,12 +1,13 @@
 # Planned contract changes (API ↔ public frontend, admin app)
 
-Status: **collecting, not scheduled.** Started 2026-11-23 (owner, API-D34). A contract change alters the GraphQL schema, a REST route or what a client must send, and the public frontend (`../frontend`, read-only in this repo, API-D3) or the admin app must change with it. Changes collected here go into one round together, so the frontend is touched once.
+Status: **collecting, not scheduled.** Started 2026-11-23 (owner, API-D34). A contract change alters the GraphQL schema, a REST route or what a client must send, and the public frontend (`../frontend`) or the admin app must change with it. The website is read-only from this repo (API-D3), except in a joint round: there one session, started in this repo, plans, gates and commits in both repos (owner, 2026-12-12). Changes collected here go into one round together, so the frontend is touched once.
 
 Rules for that round: the frontend fixture (`packages/api/test/fixtures/frontend/documents.json`) and the contract tests C1/C7 are updated in the same step as the API; the frontend change is made and deployed together with the API.
 
 ## Open
 
 - Event gallery (change request, 2026-12-06; plan `plan-event-gallery.md`, not scheduled): `Event.images`, `EventUpsertInput.images`, upload `connectWith` may name `events`. Additive. The website reads `images` on its event page, so `documents.json` is re-recorded and the website re-records its world. `EventSuggestionInput` stays as it is (owner, 2026-12-06: no galleries on suggestions). Location and event galleries hold at most ten images: a save or upload that goes over is refused (`BAD_USER_INPUT` on `images`, 400 on `/image`). This affects the admin app; the website does not write galleries.
+- Event embed with archived events (change request, 2026-11-28 and 2026-12-12; plan `plan-event-embed.md`, owner decisions taken, not scheduled): a new status `ARCHIVED` and `isArchivable` on `Event` and `EventUpsertInput` (editors and above only; refused together with `isImported`); `/geojson` and the event list take an embed's event categories and answer current and archived events (current first, at most 300), with an event's own place or its venues as points; the public single read answers an archived event and its status. Additive. The website builds a new event embed and refuses archived events on its own event page; `documents.json` is re-recorded and the website re-records its world. Recommended in one round with the event gallery.
 
 ## Done
 

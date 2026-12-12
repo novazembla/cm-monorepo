@@ -1,6 +1,10 @@
 # Plan: more images for events (event gallery)
 
-Status: **owner decisions taken (§5), not scheduled.** Written 2026-12-06 from a change request. Nothing has been changed yet. Contract change: runs as a joint round with the website (`../frontend`), and its entry in `planned-contract-changes.md` is listed under "Open".
+Status: **owner decisions taken (§5), not scheduled.** Written 2026-12-06 from a change request. Nothing has been changed yet. Contract change: runs as a joint round with the website (`../frontend`), with one orchestrating session for both repos and, recommended, together with `plan-event-embed.md` (both change the event form, the event schema and the website's event pages). Its entry in `planned-contract-changes.md` is listed under "Open".
+
+Re-checked 2026-12-12 against `staging`: every "missing" row in §2 is still missing. Since the plan was written:
+- **Start after round `form-refill`.** That round rewrites `Events/Update.tsx` and moves the event form to a shared fill-once hook (`apps/backend/src/hooks/useFillFormOnce.ts`). G2 builds on that hook. Its lesson applies to the gallery: after a save the form must keep the images it shows, and images the save attached need their saved ids back, or the next save sends them again.
+- **Preview during an upload** (round `share-access`): Preview and Update are disabled while an image upload runs. G2 checks that a gallery upload on the event form counts too, as on the location form.
 
 ## 1. Why
 
@@ -58,7 +62,7 @@ The location gallery is the model for every step: `schema/location.ts`, `dao/loc
 
 The 37 committed photos are enough if they are reused. New photos would need `scripts/seed/fetch-images.mjs`, which uses the network and is run by hand by the owner. Update `dev-seed.test.ts`, `seed/dev/README.md` (case list) and `DESIGN.md`.
 
-**G4 – Website (`../frontend`, its own round of the same name).**
+**G4 – Website (`../frontend`), in the same round: one orchestrating session plans, gates and commits both repos (owner, 2026-12-12).**
 - `components/modules/event.tsx`: select `images { … }` like `location.tsx` does, and render `<Images>` below the event text.
 - The website's e2e covers an event with a gallery (the seed's `Event: many images`).
 
