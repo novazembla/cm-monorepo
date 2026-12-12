@@ -1,12 +1,12 @@
 # To do on the next deploy (production)
 
-Status: open. Collected from the `api`, `admin-deps`, `build-tools`, `fast-track`, `event-place` and `share-access` rounds. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
+Status: open. Collected from the `api`, `admin-deps`, `build-tools`, `fast-track`, `event-place` and `share-access` rounds and the minor and patch update of 2026-12-12. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
 
 The general deploy steps are in the root `README.md` (section "Deploy notes for the owner") and `apps/api/README.md`. This list holds only what is new or one-off for this release.
 
 ## What this release changes
 
-- **`npm ci`:** the lockfile changed.
+- **`npm ci`:** the lockfile changed. It was re-resolved from scratch: every entry now has its `resolved` URL and `integrity` hash, so `npm ci` checks each package's hash, and the lockfile lists the Linux builds of the platform packages (`@esbuild/*`, `@img/sharp-*`). With an npm that knows `allowScripts`, `npm ci` runs only the install scripts approved in the root `package.json` (Prisma, `@prisma/engines`, bcrypt, esbuild, `@swc/core`, protobufjs, ssh2, cpu-features) and lists any it skipped at the end. The website's lockfile was re-resolved the same way.
 - **Three migrations** run with this deploy: `20261122013000_add_user_token_version` (new `User.tokenVersion`; existing tokens stay valid), `20261122020000_image_relations_set_null_location_restrict` (hero and profile images `ON DELETE SET NULL`, tour stop to location `RESTRICT`), `20261122030000_implicit_many_to_many_primary_key` (the implicit many-to-many tables get a primary key; no data rewritten, one short lock per table).
 - **`DATABASE_URL`:** `sslmode=prefer` and `require` now mean verified TLS. A missing or invalid value fails at start. `connect_timeout` and `pgbouncer` have no effect any more; `connection_limit` and `pool_timeout` still work.
 - **Behaviour users will notice:** `/graphql` refuses form POSTs (415), batching, unknown body parameters, GET mutations, and bad tokens before execution. Login, password request, verification mail and signup are rate-limited. Uploads need a login before the body (except `/suggestionImage`), are rate-limited per IP, and CSV imports must be UTF-8. Export links are signed and valid 25 hours. Contributors cannot import any more.
@@ -31,12 +31,13 @@ The general deploy steps are in the root `README.md` (section "Deploy notes for 
 
 - [ ] **Back up the database.** Seven migrations run with this deploy (see "What this release changes").
 - [ ] **E-mail addresses that differ only in letter case:** `SELECT lower(email), count(*) FROM "User" GROUP BY 1 HAVING count(*) > 1;` must answer no row, or the migration `20261126000000_user_email_lower_unique` stops the deploy. Merge or rename those accounts by hand first.
-- [ ] **Upload the new deploy scripts** to the server: `scripts/cm_api_deploy.sh` changed (git pull checked, site config checked and compared with live, build before migrate). The server runs its own copy of the script, so the new version must be put there by hand.
+- [ ] **Deploy scripts on the server:** the deploy scripts are no longer in this repo; the server keeps its own copies. Bring the API deploy script up to this release's steps by hand if that has not been done yet: git pull checked, site config checked and compared with live, build before migrate. The last version that was in the repo: `git show 4bb55a38^:scripts/cm_api_deploy.sh`.
+- [ ] **`npm ci` output:** in this release's deploy, check the end of the `npm ci` output for a list of skipped install scripts; there should be none (see "What this release changes"). A skipped one is either a new package to review or one missing from `allowScripts`.
 - [ ] **Site config in the build checkout.** `apps/api/culturemap.js` is no longer in git; each checkout keeps its own copy, and the live one is never touched by a deploy. The pull of this release deletes the tracked file in `cm-api-build`, so before the first deploy:
   1. `cd $HOME/cm-api-build && git pull` (the file is gone afterwards; the live checkout still has it)
   2. `cp $HOME/cm-api-live/apps/api/culturemap.js $HOME/cm-api-build/apps/api/culturemap.js`
   3. compare it with `apps/api/culturemap.example.js` and add the new keys you want to set (`uploads`, `uploadRateLimit`, `graphqlRateLimit`, `exportDownloadHours`; the defaults apply when a key is missing).
-  4. run the deploy script; it prints how the new config differs from the live one.
+  4. run the server's deploy script; it prints how the new config differs from the live one.
   If you skip steps 1–2, the script stops after the pull and before the build with a message; copy the file and run it again.
 - [ ] **Second deploy after this one:** `cm-api-build` is then the old live checkout. Its pull deletes the tracked file there too (once): copy the live config in again, as in step 2.
 - [ ] **New config for later deploys:** before each deploy, bring `cm-api-build/apps/api/culturemap.js` up to the live config plus the release's new keys (the example file shows every key; the script's diff shows what will change).
