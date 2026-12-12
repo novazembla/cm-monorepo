@@ -8,9 +8,11 @@ import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
 import { TaxonomiesCreate } from "~/modules/Taxonomies/Create";
 import { TaxonomiesUpdate } from "~/modules/Taxonomies/Update";
+import type { GqlVariables } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import {
   TAXONOMY_CREATE_ROUTE,
+  taxonomyFixture,
   taxonomyHandlers,
   taxonomyUpdateRoute,
 } from "../../support/data";
@@ -182,5 +184,55 @@ describe("Taxonomy Update save", () => {
     ).variables;
     expect(id).toBe(12);
     expect(data.modules).toEqual({ set: [{ id: 1 }, { id: 2 }] });
+  });
+});
+
+describe("Taxonomy Update: the form after a save", () => {
+  it("an unchecked module saved together with the name stays unchecked when the save answer re-emits the cached taxonomy and the next save sends it", async () => {
+    // The save answer carries every field the mutation selects, with __typename: without them Apollo
+    // drops the answer and the cached taxonomy is never emitted again.
+    const stored = taxonomyFixture(13, { __typename: "Taxonomy" });
+    const r = renderWithProviders(<TaxonomiesUpdate />, {
+      ...taxonomyUpdateRoute(13),
+      user: "administrator",
+      handlers: {
+        ...taxonomyHandlers(),
+        taxonomy: { data: { taxonomy: stored } },
+        taxonomyUpdate: (vars: GqlVariables) => ({
+          data: {
+            taxonomyUpdate: {
+              __typename: "Taxonomy",
+              id: vars.id,
+              name: { de: "Barrierefrei gespeichert", en: "Accessible" },
+              slug: stored.slug,
+              hasColor: stored.hasColor,
+              collectPrimaryTerm: stored.collectPrimaryTerm,
+              isRequired: stored.isRequired,
+            },
+          },
+        }),
+      },
+    });
+    const locations = () => page.getByRole("checkbox", { name: "Locations" });
+    await expect.element(textbox("Name (en)")).toHaveValue("Accessibility");
+    await expect.element(locations()).toBeChecked();
+
+    await userEvent.fill(textbox("Name (en)"), "Accessible");
+    await page.getByText("Locations", { exact: true }).click();
+    await expect.element(locations()).not.toBeChecked();
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("taxonomyUpdate")).toHaveLength(1);
+    await expect
+      .poll(() => JSON.stringify(r.apollo.client.cache.extract()))
+      .toContain("Barrierefrei gespeichert");
+
+    await expect.element(locations()).not.toBeChecked();
+
+    await userEvent.fill(textbox("Name (en)"), "Accessible 2");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("taxonomyUpdate")).toHaveLength(2);
+    expect(r.apollo.lastCall("taxonomyUpdate")?.variables.data.modules).toEqual(
+      { set: [{ id: 2 }] }
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
@@ -20,6 +20,7 @@ import {
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
+  useFillFormOnce,
 } from "~/hooks";
 
 import { Separator, Spinner } from "@chakra-ui/react";
@@ -74,29 +75,35 @@ export const UpdateTerm = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  useEffect(() => {
-    if (!data?.term) return;
+  useFillFormOnce(
+    data?.term?.id,
+    !!data?.term,
+    () => {
+      if (!data?.term) return;
 
-    reset(
-      {
-        ...multiLangJsonToRHFormData(
-          filteredOutputByWhitelist(data.term, [], multiLangFields),
-          multiLangFields,
-          config.activeLanguages
-        ),
-        iconKey: data?.term?.iconKey,
-        berlinDeKey: data?.term?.berlinDeKey,
-        hasReducedVisibility: !!data?.term?.hasReducedVisibility,
-        color: data?.term?.color ?? "",
-        colorDark: data?.term?.colorDark ?? "",
-        hasIcons: !!data?.term?.taxonomy.hasIcons,
-        hasColor: !!data?.term?.taxonomy?.hasColor,
-        hasReducedVisibilityField: !!data?.term?.taxonomy.hasReducedVisibility,
-        collectPrimaryTerm: !!data?.term?.taxonomy?.collectPrimaryTerm,
-      },
-      resetOnLoadOptions
-    );
-  }, [reset, data, config.activeLanguages]);
+      reset(
+        {
+          ...multiLangJsonToRHFormData(
+            filteredOutputByWhitelist(data.term, [], multiLangFields),
+            multiLangFields,
+            config.activeLanguages
+          ),
+          iconKey: data?.term?.iconKey,
+          berlinDeKey: data?.term?.berlinDeKey,
+          hasReducedVisibility: !!data?.term?.hasReducedVisibility,
+          color: data?.term?.color ?? "",
+          colorDark: data?.term?.colorDark ?? "",
+          hasIcons: !!data?.term?.taxonomy.hasIcons,
+          hasColor: !!data?.term?.taxonomy?.hasColor,
+          hasReducedVisibilityField:
+            !!data?.term?.taxonomy.hasReducedVisibility,
+          collectPrimaryTerm: !!data?.term?.taxonomy?.collectPrimaryTerm,
+        },
+        resetOnLoadOptions
+      );
+    },
+    [reset, config.activeLanguages]
+  );
 
   const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);

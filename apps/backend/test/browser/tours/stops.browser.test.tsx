@@ -17,6 +17,7 @@ import { page, userEvent } from "vitest/browser";
 import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
 import { UpdateTourStop } from "~/modules/Tours/UpdateTourStop";
 import { defaultLanguage } from "~/config";
+import type { GqlVariables } from "../../support/apollo";
 import type { SentCall } from "../../support/sent";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
@@ -289,5 +290,52 @@ describe("Tour stop screens: buttons by role", () => {
     await expect
       .poll(() => r.apollo.lastCall("tourStopUpdate")?.variables)
       .toMatchObject({ id: 51, data: { locationId: 21 } });
+  });
+});
+
+describe("UpdateTourStop: the form after a save", () => {
+  const SAVED_TITLE = { de: "Halt eins", en: "Stop one" };
+
+  it("a meta description saved together with the title stays when the save answer re-emits the cached stop and the next save sends it", async () => {
+    // The save answer carries every field the mutation selects, with __typename: without them Apollo
+    // drops the answer and the cached stop is never emitted again.
+    const stored = tourStopFixture({ __typename: "TourStop" });
+    const r = renderWithProviders(<UpdateTourStop />, {
+      ...tourStopUpdateRoute(),
+      user: "editor",
+      handlers: {
+        ...tourHandlers({ tourStop: stored }),
+        tourStopUpdate: (vars: GqlVariables) => ({
+          data: {
+            tourStopUpdate: {
+              __typename: "TourStop",
+              id: vars.id,
+              title: SAVED_TITLE,
+              number: stored.number,
+            },
+          },
+        }),
+      },
+    });
+    await expect.element(textbox("Title (de)")).toHaveValue("Halt 1");
+
+    await userEvent.fill(textbox("Title (de)"), "Halt eins");
+    await userEvent.fill(textbox("Meta Description (en)"), "About this stop");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("tourStopUpdate")).toHaveLength(1);
+    await expect
+      .poll(() => JSON.stringify(r.apollo.client.cache.extract()))
+      .toContain("Stop one");
+
+    await expect
+      .element(textbox("Meta Description (en)"))
+      .toHaveValue("About this stop");
+
+    await userEvent.fill(textbox("Title (de)"), "Halt eins 2");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("tourStopUpdate")).toHaveLength(2);
+    expect(
+      r.apollo.lastCall("tourStopUpdate")?.variables.data.metaDesc
+    ).toEqual({ de: "Meta", en: "About this stop" });
   });
 });

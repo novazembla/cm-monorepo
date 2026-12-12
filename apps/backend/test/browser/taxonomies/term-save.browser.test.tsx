@@ -12,6 +12,7 @@ import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
 import { CreateTerm } from "~/modules/Taxonomies/CreateTerm";
 import { UpdateTerm } from "~/modules/Taxonomies/UpdateTerm";
+import type { GqlVariables } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import {
   taxonomyFixture,
@@ -142,5 +143,62 @@ describe("Term Update save", () => {
     await expect.poll(savedToastsAddedSince(before)).toBeGreaterThan(0);
     await expect.poll(leaveGuardArmed).toBe(false);
     expect(r.history.location.pathname).toBe("/taxonomies/11/update/111/");
+  });
+});
+
+describe("Term Update: the form after a save", () => {
+  it("the typed values stay when the save answer, which returns every form field, re-emits the cached term, and the next save sends them", async () => {
+    // The save answer carries every field the mutation selects, with __typename, so Apollo merges it.
+    const term = termFixture(
+      111,
+      { __typename: "Term", iconKey: "icon-children", berlinDeKey: "7" },
+      { hasIcons: true, hasReducedVisibility: true, hasColor: true }
+    );
+    const r = renderWithProviders(<UpdateTerm />, {
+      ...termUpdateRoute(11, 111),
+      user: "administrator",
+      handlers: {
+        ...taxonomyHandlers(),
+        term: { data: { term } },
+        termUpdate: (vars: GqlVariables) => ({
+          data: {
+            termUpdate: {
+              __typename: "Term",
+              id: vars.id,
+              name: { de: "Kinder", en: "Kids" },
+              slug: term.slug,
+              iconKey: "icon-kids",
+              berlinDeKey: "7",
+              hasReducedVisibility: false,
+              color: "#123abc",
+              colorDark: term.colorDark,
+            },
+          },
+        }),
+      },
+    });
+    await expect.element(textbox("Name (en)")).toHaveValue("Children");
+
+    await userEvent.fill(textbox("Name (en)"), "Kids");
+    await userEvent.fill(textbox("Icon key"), "icon-kids");
+    await userEvent.fill(textbox("Color (light)"), "#123abc");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("termUpdate")).toHaveLength(1);
+    await expect
+      .poll(() => JSON.stringify(r.apollo.client.cache.extract()))
+      .toContain("icon-kids");
+
+    await expect.element(textbox("Name (en)")).toHaveValue("Kids");
+    await expect.element(textbox("Icon key")).toHaveValue("icon-kids");
+    await expect.element(textbox("Color (light)")).toHaveValue("#123abc");
+
+    await userEvent.fill(textbox("Name (en)"), "Kids 2");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("termUpdate")).toHaveLength(2);
+    expect(r.apollo.lastCall("termUpdate")?.variables.data).toMatchObject({
+      name: { de: "Kinder", en: "Kids 2" },
+      iconKey: "icon-kids",
+      color: "#123abc",
+    });
   });
 });

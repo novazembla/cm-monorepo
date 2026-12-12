@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
@@ -26,6 +26,7 @@ import {
   useSuccessfullySavedToast,
   useRouter,
   warmFrontendCache,
+  useFillFormOnce,
 } from "~/hooks";
 
 import { Separator } from "@chakra-ui/react";
@@ -119,32 +120,37 @@ export const PagesUpdate = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  useEffect(() => {
-    if (!data?.page) return;
+  useFillFormOnce(
+    data?.page?.id,
+    !!data?.page,
+    () => {
+      if (!data?.page) return;
 
-    reset(
-      {
-        ...multiLangJsonToRHFormData(
-          filteredOutputByWhitelist(
-            data.page,
-            ["ownerId", "status"],
-            multiLangFields
+      reset(
+        {
+          ...multiLangJsonToRHFormData(
+            filteredOutputByWhitelist(
+              data.page,
+              ["ownerId", "status"],
+              multiLangFields
+            ),
+            multiLangFields,
+            config.activeLanguages
           ),
-          multiLangFields,
-          config.activeLanguages
-        ),
-        heroImage: data.page.heroImage?.id,
-        heroImage_cropPosition: data.page.heroImage?.cropPosition,
-        ...multiLangTranslationsJsonRHFormData(
-          data?.page?.heroImage,
-          ["alt", "credits"],
-          config.activeLanguages,
-          "heroImage"
-        ),
-      },
-      resetOnLoadOptions
-    );
-  }, [reset, data, config.activeLanguages]);
+          heroImage: data.page.heroImage?.id,
+          heroImage_cropPosition: data.page.heroImage?.cropPosition,
+          ...multiLangTranslationsJsonRHFormData(
+            data?.page?.heroImage,
+            ["alt", "credits"],
+            config.activeLanguages,
+            "heroImage"
+          ),
+        },
+        resetOnLoadOptions
+      );
+    },
+    [reset, config.activeLanguages]
+  );
 
   const { requestPreview, previewDialog } = usePreviewWithSave({
     isDirty,

@@ -12,6 +12,7 @@ import { page, userEvent } from "vitest/browser";
 import type { Locator } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { PagesUpdate } from "~/modules/Pages/Update";
+import type { GqlVariables } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { pageFixture, pageHandlers, pageUpdateRoute } from "../../support/data";
 import {
@@ -170,5 +171,61 @@ describe("Pages Update: hero image alt text", () => {
       .poll(() => (heroGroup().element().textContent ?? "").includes(REQUIRED))
       .toBe(true);
     expect(r.apollo.callsOf("pageUpdate")).toHaveLength(0);
+  });
+});
+
+describe("Pages Update: the form after a save", () => {
+  const SAVED_TITLE = { de: "Impressum neu", en: "Imprint new" };
+
+  // The save answer carries every field the mutation selects, with __typename: without them Apollo
+  // drops the answer and the cached page is never emitted again.
+  const renderWithSaveAnswer = () => {
+    mockWindowFetch();
+    const stored = pageFixture({ __typename: "Page" });
+    return renderWithProviders(<PagesUpdate />, {
+      ...pageUpdateRoute(),
+      user: "editor",
+      handlers: {
+        ...pageHandlers({ page: stored }),
+        pageUpdate: (vars: GqlVariables) => ({
+          data: {
+            pageUpdate: {
+              __typename: "Page",
+              id: vars.id,
+              title: SAVED_TITLE,
+              intro: stored.intro,
+              slug: stored.slug,
+              content: stored.content,
+              status: stored.status,
+            },
+          },
+        }),
+      },
+    });
+  };
+
+  it("a meta description saved together with the title stays when the save answer re-emits the cached page and the next save sends it", async () => {
+    const r = renderWithSaveAnswer();
+    await expect.element(titleDe()).toHaveValue("Impressum");
+
+    await userEvent.fill(titleDe(), "Impressum neu");
+    await userEvent.fill(textbox("Meta Description (en)"), "About this site");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("pageUpdate")).toHaveLength(1);
+    await expect
+      .poll(() => JSON.stringify(r.apollo.client.cache.extract()))
+      .toContain("Imprint new");
+
+    await expect
+      .element(textbox("Meta Description (en)"))
+      .toHaveValue("About this site");
+
+    await userEvent.fill(titleDe(), "Impressum neu 2");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("pageUpdate")).toHaveLength(2);
+    expect(r.apollo.lastCall("pageUpdate")?.variables.data.metaDesc).toEqual({
+      de: "Meta",
+      en: "About this site",
+    });
   });
 });

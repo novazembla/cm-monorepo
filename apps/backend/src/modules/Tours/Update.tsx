@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
@@ -31,6 +31,7 @@ import {
   useRouter,
   warmFrontendCache,
   useDeleteByIdButton,
+  useFillFormOnce,
 } from "~/hooks";
 
 import { Separator } from "@chakra-ui/react";
@@ -158,34 +159,41 @@ export const ToursUpdate = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  useEffect(() => {
-    if (!data?.tour) return;
+  useFillFormOnce(
+    data?.tour?.id,
+    !!data?.tour,
+    () => {
+      if (!data?.tour) return;
 
-    setTourStops(data?.tour?.tourStops ?? []);
+      // the list is filled once as well: deleting and reordering a stop change it here, and a save
+      // of the tour that emits the cached tour again must not bring the stored list back
+      setTourStops(data?.tour?.tourStops ?? []);
 
-    reset(
-      {
-        ...multiLangJsonToRHFormData(
-          filteredOutputByWhitelist(data?.tour, [], multiLangFieldsTour),
-          multiLangFieldsTour,
-          config.activeLanguages
-        ),
-        status: data?.tour?.status,
-        orderNumber: data?.tour?.orderNumber,
-        ownerId: data?.tour?.ownerId,
-        path: data?.tour?.path,
-        heroImage: data?.tour?.heroImage?.id,
-        heroImage_cropPosition: data.tour.heroImage?.cropPosition,
-        ...multiLangTranslationsJsonRHFormData(
-          data?.tour?.heroImage,
-          ["alt", "credits"],
-          config.activeLanguages,
-          "heroImage"
-        ),
-      },
-      resetOnLoadOptions
-    );
-  }, [reset, data, config.activeLanguages]);
+      reset(
+        {
+          ...multiLangJsonToRHFormData(
+            filteredOutputByWhitelist(data?.tour, [], multiLangFieldsTour),
+            multiLangFieldsTour,
+            config.activeLanguages
+          ),
+          status: data?.tour?.status,
+          orderNumber: data?.tour?.orderNumber,
+          ownerId: data?.tour?.ownerId,
+          path: data?.tour?.path,
+          heroImage: data?.tour?.heroImage?.id,
+          heroImage_cropPosition: data.tour.heroImage?.cropPosition,
+          ...multiLangTranslationsJsonRHFormData(
+            data?.tour?.heroImage,
+            ["alt", "credits"],
+            config.activeLanguages,
+            "heroImage"
+          ),
+        },
+        resetOnLoadOptions
+      );
+    },
+    [reset, config.activeLanguages]
+  );
 
   const { requestPreview, previewDialog } = usePreviewWithSave({
     isDirty,

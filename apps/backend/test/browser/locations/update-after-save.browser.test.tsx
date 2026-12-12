@@ -74,7 +74,7 @@ const saveWithGalleryAndStreet = async (r: ReturnType<typeof renderUpdate>) => {
 };
 
 describe("Locations Update: the form after a save", () => {
-  it("[BUG] KB-E6769M a term checked and saved stays checked when the save answer re-emits the cached location", async () => {
+  it("a term checked and saved stays checked when the save answer re-emits the cached location", async () => {
     const r = renderUpdate();
     await saveWithGalleryAndStreet(r);
 
@@ -82,7 +82,7 @@ describe("Locations Update: the form after a save", () => {
     await expect.element(street()).toHaveValue("Friedrichstrasse");
   });
 
-  it("[BUG] KB-E6769M the save after that still sends the checked term", async () => {
+  it("the save after that still sends the checked term", async () => {
     const r = renderUpdate();
     await saveWithGalleryAndStreet(r);
 

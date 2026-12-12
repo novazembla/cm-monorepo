@@ -20,6 +20,7 @@ import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { ToursUpdate } from "~/modules/Tours/Update";
 import { modulesSet } from "~/redux/slices/modules";
+import type { GqlVariables } from "../../support/apollo";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
@@ -327,5 +328,78 @@ describe("Tours Update: settings arriving after the tour", () => {
     expect(titleDe().element()).toHaveValue("Neuer Titel");
     expect(page.getByText("Stop 1").elements()).toHaveLength(1);
     expect(page.getByText("Stop 2").elements()).toHaveLength(0);
+  });
+});
+
+describe("Tours Update: the form after a save", () => {
+  const SAVED_TITLE = { de: "Rundgang Nord", en: "Walk North" };
+
+  // The save answer carries every field the mutation selects, with __typename: without them Apollo
+  // drops the answer and the cached tour is never emitted again.
+  const renderWithSaveAnswer = () => {
+    mockWindowFetch();
+    const stored = tourFixture({ __typename: "Tour" });
+    return renderWithProviders(<ToursUpdate />, {
+      ...tourUpdateRoute(),
+      user: "editor",
+      handlers: {
+        ...tourHandlers({ tour: stored }),
+        tourUpdate: (vars: GqlVariables) => ({
+          data: {
+            tourUpdate: {
+              __typename: "Tour",
+              id: vars.id,
+              title: SAVED_TITLE,
+              slug: stored.slug,
+              status: stored.status,
+            },
+          },
+        }),
+      },
+    });
+  };
+  const cacheHasSavedTitle = (r: ReturnType<typeof renderWithSaveAnswer>) =>
+    JSON.stringify(r.apollo.client.cache.extract()).includes("Walk North");
+
+  it("a distance saved together with the title stays when the save answer re-emits the cached tour and the next save sends it", async () => {
+    const r = renderWithSaveAnswer();
+    await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
+
+    await userEvent.fill(titleDe(), "Rundgang Nord");
+    await userEvent.fill(textbox("Distance (de)"), "5 km");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("tourUpdate")).toHaveLength(1);
+    await expect.poll(() => cacheHasSavedTitle(r)).toBe(true);
+
+    await expect.element(textbox("Distance (de)")).toHaveValue("5 km");
+
+    await userEvent.fill(titleDe(), "Rundgang Nord 2");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("tourUpdate")).toHaveLength(2);
+    expect(r.apollo.lastCall("tourUpdate")?.variables.data).toMatchObject({
+      distance: { de: "5 km", en: "3 km" },
+    });
+  });
+
+  it("a tour stop deleted on the screen stays gone when a save re-emits the cached tour", async () => {
+    const r = renderWithSaveAnswer();
+    await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
+    await expect.element(page.getByText("Stop 2")).toBeVisible();
+
+    await page.getByRole("button", { name: "Delete tour stop" }).nth(1).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect.poll(() => r.apollo.callsOf("tourStopDelete").length).toBe(1);
+    await expect.element(page.getByText("Stop 2")).not.toBeInTheDocument();
+
+    await userEvent.fill(titleDe(), "Rundgang Nord");
+    await button("Update").click();
+    await expect.poll(() => r.apollo.callsOf("tourUpdate")).toHaveLength(1);
+    await expect.poll(() => cacheHasSavedTitle(r)).toBe(true);
+
+    await expect.element(page.getByText("Stop 1")).toBeVisible();
+    await expect.element(page.getByText("Stop 2")).not.toBeInTheDocument();
   });
 });

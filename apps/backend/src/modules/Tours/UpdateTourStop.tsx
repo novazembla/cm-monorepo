@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
@@ -25,6 +25,7 @@ import {
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
+  useFillFormOnce,
 } from "~/hooks";
 
 import { Separator, Spinner } from "@chakra-ui/react";
@@ -92,35 +93,40 @@ export const UpdateTourStop = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  useEffect(() => {
-    if (!data?.tourStopRead) return;
+  useFillFormOnce(
+    data?.tourStopRead?.id,
+    !!data?.tourStopRead,
+    () => {
+      if (!data?.tourStopRead) return;
 
-    reset(
-      {
-        ...multiLangJsonToRHFormData(
-          filteredOutputByWhitelist(
-            data.tourStopRead,
-            [],
-            multiLangFieldsTourStop
+      reset(
+        {
+          ...multiLangJsonToRHFormData(
+            filteredOutputByWhitelist(
+              data.tourStopRead,
+              [],
+              multiLangFieldsTourStop
+            ),
+            multiLangFieldsTourStop,
+            config.activeLanguages
           ),
-          multiLangFieldsTourStop,
-          config.activeLanguages
-        ),
-        locationId: data.tourStopRead?.location?.id,
-        tourId: data.tourStopRead?.tourId,
-        images: fieldImagesParseIncomingImages(data.tourStopRead.images),
-        heroImage: data?.tourStopRead?.heroImage?.id,
-        heroImage_cropPosition: data.tourStopRead.heroImage?.cropPosition,
-        ...multiLangTranslationsJsonRHFormData(
-          data?.tourStopRead?.heroImage,
-          ["alt", "credits"],
-          config.activeLanguages,
-          "heroImage"
-        ),
-      },
-      resetOnLoadOptions
-    );
-  }, [reset, data, config.activeLanguages]);
+          locationId: data.tourStopRead?.location?.id,
+          tourId: data.tourStopRead?.tourId,
+          images: fieldImagesParseIncomingImages(data.tourStopRead.images),
+          heroImage: data?.tourStopRead?.heroImage?.id,
+          heroImage_cropPosition: data.tourStopRead.heroImage?.cropPosition,
+          ...multiLangTranslationsJsonRHFormData(
+            data?.tourStopRead?.heroImage,
+            ["alt", "credits"],
+            config.activeLanguages,
+            "heroImage"
+          ),
+        },
+        resetOnLoadOptions
+      );
+    },
+    [reset, config.activeLanguages]
+  );
 
   const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
@@ -25,6 +25,7 @@ import {
   useSuccessfullySavedToast,
   useRouter,
   useModules,
+  useFillFormOnce,
 } from "~/hooks";
 
 import { Separator } from "@chakra-ui/react";
@@ -91,47 +92,52 @@ export const TaxonomiesUpdate = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  useEffect(() => {
-    if (!data?.taxonomy) return;
+  useFillFormOnce(
+    data?.taxonomy?.id,
+    !!data?.taxonomy,
+    () => {
+      if (!data?.taxonomy) return;
 
-    const activeModules = modulesWithTaxonomies(modules);
+      const activeModules = modulesWithTaxonomies(modules);
 
-    const moduleKeys = activeModules.map((m) => `modules_${m.id}`);
+      const moduleKeys = activeModules.map((m) => `modules_${m.id}`);
 
-    if (moduleKeys.length) {
-      setExtendedValidationSchema(
-        ModuleTaxonomySchema.concat(
-          object().shape({
-            // t("validation.array.minOneItem", "Please select at least one item")
+      if (moduleKeys.length) {
+        setExtendedValidationSchema(
+          ModuleTaxonomySchema.concat(
+            object().shape({
+              // t("validation.array.minOneItem", "Please select at least one item")
 
-            ...requiredChoiceShape("modules", moduleKeys),
-          })
-        )
+              ...requiredChoiceShape("modules", moduleKeys),
+            })
+          )
+        );
+      }
+
+      reset(
+        {
+          ...multiLangJsonToRHFormData(
+            filteredOutputByWhitelist(data.taxonomy, [], multiLangFields),
+            multiLangFields,
+            config.activeLanguages
+          ),
+          hasIcons: !!data.taxonomy.hasIcons,
+          hasReducedVisibility: !!data.taxonomy.hasReducedVisibility,
+          hasColor: !!data.taxonomy.hasColor,
+          collectPrimaryTerm: !!data.taxonomy.collectPrimaryTerm,
+          isRequired: !!data.taxonomy.isRequired,
+          modules: false,
+          ...mapDataToGroupOptions(
+            data?.taxonomy?.modules,
+            activeModules,
+            "modules"
+          ),
+        },
+        resetOnLoadOptions
       );
-    }
-
-    reset(
-      {
-        ...multiLangJsonToRHFormData(
-          filteredOutputByWhitelist(data.taxonomy, [], multiLangFields),
-          multiLangFields,
-          config.activeLanguages
-        ),
-        hasIcons: !!data.taxonomy.hasIcons,
-        hasReducedVisibility: !!data.taxonomy.hasReducedVisibility,
-        hasColor: !!data.taxonomy.hasColor,
-        collectPrimaryTerm: !!data.taxonomy.collectPrimaryTerm,
-        isRequired: !!data.taxonomy.isRequired,
-        modules: false,
-        ...mapDataToGroupOptions(
-          data?.taxonomy?.modules,
-          activeModules,
-          "modules"
-        ),
-      },
-      resetOnLoadOptions
-    );
-  }, [reset, data, config.activeLanguages, modules]);
+    },
+    [reset, config.activeLanguages, modules]
+  );
 
   const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);

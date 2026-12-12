@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
@@ -35,6 +35,7 @@ import {
   useSuccessfullySavedToast,
   useRouter,
   warmFrontendCache,
+  useFillFormOnce,
 } from "~/hooks";
 
 import { Separator } from "@chakra-ui/react";
@@ -334,111 +335,96 @@ export const EventsUpdate = () => {
     formState: { isSubmitting, isDirty, defaultValues },
   } = formMethods;
 
-  // what the form was last filled from: an answer that only changes the cached event (the save answers
-  // without the dates) must not replace what the form holds
-  const filledFrom = useRef<{ id: number; inputs: unknown[] } | null>(null);
+  // the place term checkboxes need the place taxonomies, so the form is filled once they are known;
+  // a save answer that only changes the cached event must not replace what the form holds
+  useFillFormOnce(
+    data?.event?.id,
+    !!data?.event && !placeLoading,
+    () => {
+      if (!data?.event) return;
 
-  useEffect(() => {
-    // the place term checkboxes need the place taxonomies, so the form is filled once they are known
-    if (!data?.event || placeLoading) return;
+      const event = data.event;
+      const moduleTerms: Record<string, boolean> = {};
 
-    const inputs = [reset, config.activeLanguages, placeTaxonomies];
-    const last = filledFrom.current;
-    if (
-      last &&
-      last.id === data.event.id &&
-      last.inputs.every((input, i) => input === inputs[i])
-    )
-      return;
-    filledFrom.current = { id: data.event.id, inputs };
+      if (data.moduleTaxonomies) {
+        const requiredModules: ObjectShape = {};
+        for (const m of data.moduleTaxonomies) {
+          if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
+            continue;
 
-    const event = data.event;
-    const moduleTerms: Record<string, boolean> = {};
+          const keys = m.terms.map((t) => `tax_${m.id}_${t.id}`);
 
-    if (data.moduleTaxonomies) {
-      const requiredModules: ObjectShape = {};
-      for (const m of data.moduleTaxonomies) {
-        if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
-          continue;
+          Object.assign(
+            requiredModules,
+            requiredChoiceShape(`tax_${m.id}`, keys)
+          );
+        }
 
-        const keys = m.terms.map((t) => `tax_${m.id}_${t.id}`);
+        if (Object.keys(requiredModules).length > 0) {
+          setExtendedValidationSchema(
+            baseSchema.concat(
+              object().shape({
+                // t("validation.array.minOneItem", "Please select at least one item")
+                ...requiredModules,
+              })
+            )
+          );
+        }
 
-        Object.assign(
-          requiredModules,
-          requiredChoiceShape(`tax_${m.id}`, keys)
-        );
+        for (const m of data.moduleTaxonomies) {
+          if (!Array.isArray(m.terms) || m.terms.length === 0) continue;
+
+          Object.assign(
+            moduleTerms,
+            mapDataToGroupOptions(event.terms, m.terms, `tax_${m.id}`)
+          );
+        }
       }
 
-      if (Object.keys(requiredModules).length > 0) {
-        setExtendedValidationSchema(
-          baseSchema.concat(
-            object().shape({
-              // t("validation.array.minOneItem", "Please select at least one item")
-              ...requiredModules,
-            })
-          )
-        );
-      }
-
-      for (const m of data.moduleTaxonomies) {
-        if (!Array.isArray(m.terms) || m.terms.length === 0) continue;
-
-        Object.assign(
-          moduleTerms,
-          mapDataToGroupOptions(event.terms, m.terms, `tax_${m.id}`)
-        );
-      }
-    }
-
-    reset(
-      {
-        ...multiLangJsonToRHFormData(
-          filteredOutputByWhitelist(
-            data.event,
-            ["ownerId", "status"],
-            multiLangFields
+      reset(
+        {
+          ...multiLangJsonToRHFormData(
+            filteredOutputByWhitelist(
+              data.event,
+              ["ownerId", "status"],
+              multiLangFields
+            ),
+            multiLangFields,
+            config.activeLanguages ?? ["en"]
           ),
-          multiLangFields,
-          config.activeLanguages ?? ["en"]
-        ),
-        ...moduleTerms,
-        ...mapDataToPrimaryTerms(
-          data.event.primaryTerms,
-          data.moduleTaxonomies
-        ),
-        address: data?.event.address ?? "",
-        organiser: data?.event.organiser ?? "",
-        isFree: !!data?.event?.isFree,
-        ticketFee: data?.event?.ticketFee ?? "",
-        isImported: !!data.event.isImported,
-        date: new Date("12/20/2021"),
-        dates: parseIncomingDates(data?.event?.dates),
-        locationId: data?.event?.locations?.length
-          ? data.event.locations[0].id
-          : 0,
-        heroImage: data.event.heroImage?.id,
-        heroImage_cropPosition: data.event.heroImage?.cropPosition,
-        ...multiLangTranslationsJsonRHFormData(
-          data?.event?.heroImage,
-          ["alt", "credits"],
-          config.activeLanguages ?? ["en"],
-          "heroImage"
-        ),
-        website: data?.event?.socialMedia?.website,
-        facebook: data?.event?.socialMedia?.facebook,
-        instagram: data?.event?.socialMedia?.instagram,
-        ...eventPlaceToFormValues(data.event, placeTaxonomies),
-      },
-      resetOnLoadOptions
-    );
-  }, [
-    reset,
-    data,
-    config.activeLanguages,
-    placeTaxonomies,
-    placeLoading,
-    baseSchema,
-  ]);
+          ...moduleTerms,
+          ...mapDataToPrimaryTerms(
+            data.event.primaryTerms,
+            data.moduleTaxonomies
+          ),
+          address: data?.event.address ?? "",
+          organiser: data?.event.organiser ?? "",
+          isFree: !!data?.event?.isFree,
+          ticketFee: data?.event?.ticketFee ?? "",
+          isImported: !!data.event.isImported,
+          date: new Date("12/20/2021"),
+          dates: parseIncomingDates(data?.event?.dates),
+          locationId: data?.event?.locations?.length
+            ? data.event.locations[0].id
+            : 0,
+          heroImage: data.event.heroImage?.id,
+          heroImage_cropPosition: data.event.heroImage?.cropPosition,
+          ...multiLangTranslationsJsonRHFormData(
+            data?.event?.heroImage,
+            ["alt", "credits"],
+            config.activeLanguages ?? ["en"],
+            "heroImage"
+          ),
+          website: data?.event?.socialMedia?.website,
+          facebook: data?.event?.socialMedia?.facebook,
+          instagram: data?.event?.socialMedia?.instagram,
+          ...eventPlaceToFormValues(data.event, placeTaxonomies),
+        },
+        resetOnLoadOptions
+      );
+    },
+    [reset, config.activeLanguages, placeTaxonomies]
+  );
 
   const { requestPreview, previewDialog } = usePreviewWithSave({
     isDirty,
