@@ -229,7 +229,6 @@ Notes:
 5. After a change to `.env` or to the site config, restart the API. The values are read at start. After a code change, build first.
 6. Make sure `public/`, `csv/` and `logs/` exist and are writable by the user that runs the API.
 7. After the restart, check `logs/error.log` for lines starting with `Error: missing/wrong .env config`.
-8. One-off steps of the next release (migrations, behaviour changes, new settings): `planning/backlog/todo-on-deploy.md`.
 
 ## Development
 

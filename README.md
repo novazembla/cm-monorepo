@@ -128,8 +128,6 @@ Rules for the API:
 2. Deploy: `npm ci`, `npm run build:backend-read-env`, then serve the new build. The result is static files, no restart is needed.
 3. The web server must serve `index.html` for every path that is not a file.
 
-One-off steps for the next deploy (migrations, behaviour changes, new settings): [planning/backlog/todo-on-deploy.md](planning/backlog/todo-on-deploy.md).
-
 # Reverse proxy and CORS
 
 The API listens on `127.0.0.1` (port from the environment) and is reached through a reverse proxy on the same host, e.g. Apache or nginx. The examples use `api.example.org` (API), `admin.example.org` (admin app) and `www.example.org` (public frontend).
