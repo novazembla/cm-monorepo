@@ -52,6 +52,18 @@ Runbook: `docs/runbook.md`
 - **Gate tier:** T4 (`CM_TEST_RUN_ID=form-refill-wp1 npm run verify:step`). No visual run: nothing that renders changes.
 - **Undo:** `git revert <commit>`
 
+### WP2 The validation schema follows the record a mounted screen shows
+- **Kind:** implementing
+- **Changes:** the fill on the location, event and taxonomy update screens always sets the extended validation schema: the base schema plus the required-taxonomy rules when the record has any, otherwise the base schema alone. Today it is set only when there are required rules, so a screen kept mounted across records (history back/forward between two edit pages of the same kind) keeps the rules of the record it showed before.
+- **Owns:** `apps/backend/src/modules/Locations/Update.tsx`, `apps/backend/src/modules/Events/Update.tsx`, `apps/backend/src/modules/Taxonomies/Update.tsx`, new browser tests next to each screen's tests.
+- **Closes:** none (found by the WP1 review, fixed here, red-first without an ID: runbook §8).
+- **Tests:** red-first per screen: open a record with a required taxonomy (Locations, Events) or with the rules the taxonomy screen adds, then go to a second record without them on the same mounted screen (router navigation, e.g. history back/forward or a navigate call in the test); saving the second record without a term is not refused and sends the save. Fails by assertion on the WP1 code.
+- **Keeps:** every existing test of the three screens, in particular the required-taxonomy tests (`locations/update.browser.test.tsx › … required taxonomy without a checked term … (L-UI18)`) and the WP1 tests.
+- **Test changes expected:** none to existing tests.
+- **Contract impact:** none.
+- **Gate tier:** T2 (`browser` and `unit` projects; chosen by the orchestrator, D4); thorough review.
+- **Undo:** `git revert <commit>`
+
 ## 5. Harness changes and seams
 None.
 
@@ -68,7 +80,7 @@ Defaults by analogy (applied unless the owner objects):
 - The bug record (KB-E6769M's tests, entry and pattern row) is committed on its own before the round starts, so the round starts from a clean tree and WP0's baseline runs on that commit.
 
 ## 7. Orchestration
-- **Order:** WP0 (bug record, baseline), WP1.
+- **Order:** WP0 (bug record, baseline), WP1, WP2 (after WP1 is committed).
 - **Agents:** one `worker` for WP1, one `reviewer`, `runner` for the gate logs. No design note: the hook is small and the event screen's guard is the pattern.
 - **At most** one working agent at a time.
 
