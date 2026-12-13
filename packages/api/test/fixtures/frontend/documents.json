@@ -1,6 +1,6 @@
 {
   "about": "GraphQL documents of the public frontend (../frontend, read-only). Re-record with npm run fixtures:frontend:record; never edit by hand.",
-  "frontendCommit": "fdc6969868595799ee7547710c8c60beee6e9b63",
+  "frontendCommit": "dc31d2c6b2caca60f62d0bb68e8efbdb606a4460",
   "frontendDocumentFilesDirty": false,
   "interpolations": { "settingsQueryPartial": "graphql/settings.ts" },
   "documents": [
@@ -188,11 +188,14 @@
       "operation": "query",
       "operationName": "imageStatus",
       "rootFields": ["imageStatus"],
-      "variables": [{ "name": "id", "type": "Int!" }],
+      "variables": [
+        { "name": "id", "type": "Int!" },
+        { "name": "claimKey", "type": "String" }
+      ],
       "interpolations": [],
       "preview": false,
       "previewSentFrom": [],
-      "source": "query imageStatus($id: Int!) {\n  imageStatus(id: $id) {\n    id\n    status\n    meta\n  }\n}"
+      "source": "query imageStatus($id: Int!, $claimKey: String) {\n  imageStatus(id: $id, claimKey: $claimKey) {\n    id\n    status\n    meta\n  }\n}"
     },
     {
       "name": "homepageQuery",
