@@ -1,8 +1,8 @@
 # Handover: round `gallery`
 
 Range:
-- monorepo `9586c9a0` to `a39be4ae`, branch `feat/gallery` (cut from `staging` at `3b2ec88d`);
-- website (`../frontend`) `fdc6969` to `4c40a65`, branch `feat/gallery` (cut from `staging` at `3ac6a6e`).
+- monorepo `9586c9a0` to `ae84e96f` (plus this handover's commit), branch `feat/gallery` (cut from `staging` at `3b2ec88d`);
+- website (`../frontend`) `fdc6969` to `dc31d2c`, branch `feat/gallery` (cut from `staging` at `3ac6a6e`).
 
 Kind: upgrade (a feature round in both repos). Plan and decisions: `planning/gallery/`. Runbook: `docs/runbook.md` §4 step 10.
 
@@ -11,29 +11,29 @@ This file is self-contained: it cites nothing in `work/`. After the round closes
 ## 1. Result in one table
 | | Baseline (before the round) | Now |
 |---|---|---|
-| Monorepo normal tests passed | 5187 (form-refill's final gate, reused: D1) | 5299 (`a39be4ae`, run `gallery-final-2`): unit 1754, integration 2272, browser 1167, e2e 106 |
-| Website normal tests passed | 2595 | 2608 (`4c40a65`'s change; 2604 on `fdc6969`) |
-| `[BUG]` tests failing by assertion | 0 | 1 (KB-CV53DD, new) |
+| Monorepo normal tests passed | 5187 (form-refill's final gate, reused: D1) | 5334 (`ae84e96f`, run `gallery-final-3`): unit 1754, integration 2307, e2e 106, browser 1166 + 1 FLAKE-22 timeout; the browser project alone after it: 1167 of 1167 (§11) |
+| Website normal tests passed | 2595 | 2643 (`dc31d2c`) |
+| `[BUG]` tests failing by assertion | 0 | 1 (KB-CV53DD, new; KB-ZX9NPC was found and closed in the round) |
 | Regressions | – | 0 |
-| Visual screenshots | admin 83 passed; website 129 + 2 passed | 3 admin and 11 website shots retaken and approved by the owner (D10); after WP4 the website's 131 shots pass unchanged |
+| Visual screenshots | admin 83 passed; website 129 + 2 passed | 3 admin and 11 website shots retaken and approved by the owner (D10); after WP4 and WP6 the website's 131 shots pass unchanged; the admin shots were not re-run after WP5–WP7 (API only) |
 | `check-bugs --final` | – | 1 entry, 1 proven, 0 errors, 0 warnings |
-| `verify:step` | monorepo: reused; website `RESULT: OK` | monorepo `RESULT: OK` (`gallery-final-2`; the first final run hit FLAKE-11, §11); website `RESULT: OK` |
+| `verify:step` | monorepo: reused; website `RESULT: OK` | monorepo `gallery-final-3`: `RESULT: FAILED` only by the FLAKE-22 timeout, green otherwise, browser project alone green (§11); the earlier `gallery-final-2` on `a39be4ae` was `RESULT: OK`; website `RESULT: OK` on `dc31d2c` |
 | `fallow:dead-code` (worktree runs at each commit) | "Unused dependencies (3)" (`@culturemap/core` in apps/api, `@emotion/react`, `@tiptap/pm`) | the same three, plus "Duplicate exports (3)": the event and location form rule files both export `ModuleDataExportCreateSchema`, `ModuleImportCreateSchema` and `ModuleImportUpdateSchema`. They did before the round; the report lists them since WP2's new `apps/backend/test/unit/validation/gallery-images-rule.test.ts` imports both files (bisected: absent at `7bd06405`, present at `982e048c`). No new unused code. |
 
 Count check:
-- `[BUG]`: 0 − 0 turned normal + 1 new = 1;
-- passed: the monorepo grew by 112 (new tests in WP1 and WP2; none deleted); the website by 9.
+- `[BUG]`: 0 + 2 new (KB-CV53DD, KB-ZX9NPC) − 1 turned normal (KB-ZX9NPC, WP7) = 1;
+- passed: the monorepo grew by 147 (new tests in WP1, WP2, WP5, WP7, and the KB-ZX9NPC test turned normal; none deleted); the website by 48.
 
-Commits after the last full run, and what was re-run for them: none; `gallery-final-2` ran on `a39be4ae` (only the uncommitted screenshots and this handover differ).
+Commits after the last full run, and what was re-run for them: only this handover and the flake log (`docs/testing/flaky-tests.md`); `gallery-final-3` ran on `ae84e96f`.
 
 ## 2. Security
 ### Closed
-None.
+- **SEC-S2KCWV** (KB-ZX9NPC), found in WP5 and closed in WP7: the public `images` query answered any caller with every image, including unused, draft-only, failed, trashed and deleted ones and user profile images. A visitor and role `user` now get only images a published record uses and that did not fail (D13). `imageStatus` likewise answers a visitor only for an image a published record (or the caller's shared record) uses, or for an unused suggestion image with its claim key (D14).
 ### Open
-Unchanged by the round.
+Unchanged by the round; `docs/known-security-issues.md` lists none.
 
 ## 3. Closed IDs and patterns
-None.
+- KB-ZX9NPC (above); its test in `packages/api/test/integration/images/public-image-list.test.ts` is a normal test now.
 
 ## 4. Bugs found and fixed in steps
 None.
@@ -54,6 +54,11 @@ None.
 | verification | `a39be4ae` | KB-CV53DD Proven by fixed; FLAKE-11 sighting |
 | visual | `8e81f6d5`, website `92d91ab` | the approved baselines (D10) |
 | WP4 (website) | `4c40a65` | a gallery image that is not shown shows no credit line (D11) |
+| – | `97427580`, `e9f07e61` | WP4–WP6 in the plan; D10–D12 |
+| WP5 | `b45b773d` | API: public reads (locations, events, tours, tour stops, pages, lists and cards) leave out failed, trashed and deleted images; a left-out hero reads null; editors and the edit link keep them (D12); KB-ZX9NPC / SEC-S2KCWV recorded |
+| WP7 | `7a4a681b` | API: the `images` list for visitors and role `user` only holds images of published records; `imageStatus(id, claimKey)` (D13, D14); KB-ZX9NPC closed; contract: new optional argument |
+| WP6 (website) | `dc31d2c` | no image until it is ready: galleries skip it, a hero that is not ready draws the no-hero layout (D15); the suggestion preview polls with its claim key; world re-recorded from `7a4a681b` |
+| WP6 | `ae84e96f` | website documents re-recorded from `dc31d2c`; D15 |
 
 ## 7. Dependency versions
 No dependency changed.
@@ -64,6 +69,9 @@ No dependency changed.
 - `docs/rules/import-export-jobs.md`: the event export ends with ten gallery columns ("Further images (1)" … "(10)", "Bilder (1)" … "(10)").
 - `docs/rules/admin-app.md` "Galleries in the admin": the event gallery (German only), the disabled add controls and the note at ten.
 - Website `docs/rules/site.md` "An event shows its gallery", and in every gallery (location, event, tour stop) an image that is not shown shows no credit line; the credit appears with the picture (D11).
+- `docs/rules/content.md` "Failed images": a visitor never gets an image in ERROR, TRASHED or DELETED (galleries, heroes, lists); editors and the edit link keep them (D12).
+- `docs/rules/permissions.md` "Image list" and "Image status", `docs/rules/uploads.md`: who gets the `images` list and `imageStatus` (D13, D14); the claim key also opens the status poll of an unused suggestion image.
+- Website `site.md`: no image until it is ready; a gallery image that is not ready takes no space, a hero that is not ready shows the page's no-hero layout; picture and credit appear together (D12, D15). The admin keeps its placeholder background (D15).
 - Behaviour to know: a save that sends `images` for a record stored with more than ten before the limit is refused, even when it only removes or reorders, until it leaves ten or fewer. The migration trims such galleries, so this only meets data written outside the API after the deploy.
 
 ## 9. Review list of test changes (runbook §10)
@@ -74,22 +82,25 @@ No dependency changed.
 - new tests (website): `test/events/event-gallery.test.tsx`; two cases in `test/browser/content/images.spec.ts`; four cases in `test/app-shell/images.test.tsx` (WP4).
 - owner-decided behaviour change (website, D11): `test/events/event-gallery.test.tsx` › the ERROR case also asserts no credit line.
 - Race tests: each holds one write after its count and before its commit; they fail without the upload lock (proven). Without the explicit lock on save they stay green, because every save also updates the record's row, which takes the same lock.
+- WP5 and WP7 (monorepo): new `integration/content/public-images-failed.test.ts` and `integration/images/image-status-visitor.test.ts`; `integration/images/public-image-list.test.ts` turned from `[BUG]` to normal tests (assertions kept and tightened). Seed-only edits, assertions unchanged (D13): eight tests in `images/image-file-api`, `auth/public-filters`, `auth/public-output` read an unused image as a visitor; their seeds now attach it to a published location. Contract snapshot `test/contract/__snapshots__/schema.graphql` (one line, `claimKey`).
+- WP6 (website): new `test/pages/image-not-ready.test.tsx` (galleries and heroes on six page kinds); two cases in `test/suggestions/uploads-timing.test.tsx` (the claim key; no poll after submit). Contract-forced setup change: `test/events/event-gallery.test.tsx` › the ERROR case builds its ERROR image in the test, because the re-recorded world no longer serves one; behaviour assertions unchanged.
 - Snapshot or baseline updates: the 14 shots in §1, approved (D10).
 
 ## 10. Deploy notes for the owner
 - **Migration** `20261212120000_gallery_limit_trim`: a location or event gallery with more than ten images keeps its first ten (order number, then id). An image it lets go that nothing else uses (another gallery, a tour stop, a hero or profile image) is marked deleted, and the housekeeping job removes its files. One statement, safe to run twice. To see beforehand which galleries it trims: `SELECT "B", count(*) FROM "_ImageToLocation" GROUP BY "B" HAVING count(*) > 10;` and `SELECT "A", count(*) FROM "_EventToImage" GROUP BY "A" HAVING count(*) > 10;`.
-- **Deploy the API, the admin app and the website together.** The website's event page asks for `images`, which an older API does not answer.
+- **Deploy the API, the admin app and the website together.** The website's event page asks for `images`, and its status poll sends `claimKey`; an older API answers neither.
+- After the deploy, a visitor's `images` query and `imageStatus` answer less than before (D13, D14); the website and the admin app are built for that. Any other client that read images anonymously would see fewer.
 - No lockfile change and no new environment variable.
 
 ## 11. Flakes and noise
 - FLAKE-11 (known), in the first final monorepo `verify:step` (`gallery-final`): the browser setup file failed to import (`Unexpected token '}'`) in one session, so 128 browser files did not load, at a load average of about 9–10. The browser project alone right after it passed all 144 files, and the full re-run `gallery-final-2` (load about 4–8) was green. Logged in `docs/testing/flaky-tests.md`.
+- FLAKE-22 (known, second sighting) in `gallery-final-3`: the tours list's page-size select timed out at a load of about 9; the file alone passed 9 of 9, the browser project alone 1167 of 1167.
+- FLAKE-23 (new): the first browser-project re-run broke at start-up when Vite optimized `lodash/get` and reloaded (11 files failed to import their setup); the next run passed all 144 files. Both logged in `docs/testing/flaky-tests.md`.
 - Noise: `map-style.json` fetch errors in the admin visual runs, `[next-prod] fetch failed` in the website gate, Emotion `:first-child` warnings.
 
 ## 12. Open points for the owner
-### Q6 Hero and single-image credits without a picture
-- **Context:** WP4 hides the credit of a gallery image that is not shown. Hero images and the other single images (event, location, tour, tour introduction, page and tour stop pages) still show their "©" line when their picture failed processing or is not ready. The same `caption` of `ApiImage` would cover them.
-- **Options:** (a) apply the same rule to every hero and single image, in a later round or now; (b) keep them as they are.
-- **Recommendation:** (a), so the rule holds for every visual; small, but it touches six page modules and their credit tests.
+- The 0.5em margin above a gallery whose images are all not ready stays (the gallery wrapper on the location, event and tour stop pages); removing it touches three card layouts. Say if it should go.
+- Q6 and Q7 are answered (D12, D15).
 
 ## 13. Leads for the next round
 - KB-CV53DD (above): the gallery order belongs on the link, not on the image.
@@ -97,6 +108,9 @@ No dependency changed.
 - The seed shift moved some tour and venue photos (the website's recorded world follows the seed), so the next re-record after a seed change will move shots again.
 
 ## 14. Not verified for this handover
+- The admin visual shots were not re-run after WP5–WP7; those steps changed only the API's answers to visitors, not what a logged-in admin reads.
+- No website visual shot shows a hero or gallery image that is not ready (the shots pass unchanged); the behaviour is pinned by `test/pages/image-not-ready.test.tsx`.
+- After the WP7 review fixes, only the 85 affected integration files and the types were re-run before the commit; the full run `gallery-final-3` covers them.
 - No manual check in a running admin app or website; the behaviour is proven by the API, browser, e2e and website tests.
 - The mobile event list shot is 88 px shorter with two more events; not explained (content of the re-recorded world, not checked further).
 - The explicit row lock on a save: no test can show it is needed, because every save also updates the record's row, which takes the same lock; it stays as defence in depth.

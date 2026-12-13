@@ -162,7 +162,16 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Test:** `apps/backend/test/browser/tours/index.browser.test.tsx › Tours list: response order after Reset keeps the rows on screen while a keyword search and then a page-size change are loading`.
 - **Error:** the test hit the 15 s limit at the page-size `selectOptions` (16.6 s).
 - **First seen:** 2026-12-08 (round `event-end`, baseline full run at a machine load of about 9; the round had not changed any code yet). The test alone right after it: 5 of 5 passed.
+- **Seen again:** 2026-12-13 (round `gallery`, final `verify:step` `gallery-final-3` at a load of about 9; the step changed the API and the website, nothing under `apps/backend`). The error was thrown inside `selectOptions` (`STACK_TRACE_ERROR`, no assertion). The file alone right after it: 9 of 9 passed; the browser project alone: 144 files, 1167 passed.
 - **Cause:** not found; most likely load (the FLAKE-13 family of 15 s browser limits).
+- **Status:** seen twice; watch.
+
+### FLAKE-23 Browser project: Vite optimizes a dependency during start-up and the setup file fails to load
+
+- **Test:** none in particular; 11 browser files reported "0 test" and "Failed to import test file … apps/backend/test/setup/browser.ts", caused by `TypeError: Failed to fetch dynamically imported module`; one more file's iframe did not become ready within 60 s.
+- **Log:** `[vite] (client) dependency optimized: lodash/get` and `optimized dependencies changed. reloading`, then Vitest's "Vite unexpectedly reloaded a test" warning.
+- **First seen:** 2026-12-13 (round `gallery`, the browser project alone after the final `verify:step`, on a quiet machine). Run again straight after: 144 files, 1167 passed.
+- **Cause:** a dependency (`lodash/get`) that Vite's dependency scan had not listed is optimized on first import, and the reload breaks the test files already starting. Vitest's hint: add it to `optimizeDeps.include`. Not checked why the cache missed it this time.
 - **Status:** seen once; watch.
 
 ## Gaps in the records
