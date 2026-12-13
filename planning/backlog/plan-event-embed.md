@@ -126,7 +126,7 @@ Agreed with the client on 2026-12-12 (owner):
   - archived events are embed-only.
 - **Tests:** jsdom and page tests, plus visual shots reviewed on the review page.
 
-**A6 – Contract recording**, as in `plan-event-gallery.md` G5:
+**A6 – Contract recording** (the joint-round flow of round `gallery`, `round/gallery`):
 1. The monorepo commits A1–A4.
 2. The website adds the A4 records to its world record set, re-records its world from that commit, then commits A5.
 3. `documents.json` is re-recorded from that website commit.
@@ -199,5 +199,5 @@ The current design carries the requirement.
 
 - Start after round `form-refill`, which rewrites `Events/Update.tsx`.
 - **One joint round with one orchestrating session** (owner, 2026-12-12). That session plans, briefs, gates and commits in both repos; the website runs no round of its own.
-- **Recommended:** the same round as `plan-event-gallery.md`. Both change the event form, the event schema and the website's event pages, and both are contract changes that deploy together.
+- The event gallery is done (round `gallery`), so this embed runs as a round of its own. The event form, the event schema and the website's event page already carry the gallery; re-check them in §2.
 - Re-check §2 against `staging` when the round starts.
