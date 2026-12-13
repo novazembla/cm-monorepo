@@ -11,20 +11,20 @@ This file is self-contained: it cites nothing in `work/`. After the round closes
 ## 1. Result in one table
 | | Baseline (before the round) | Now |
 |---|---|---|
-| Monorepo normal tests passed | 5187 (form-refill's final gate, reused: D1) | 5334 (`ae84e96f`, run `gallery-final-3`): unit 1754, integration 2307, e2e 106, browser 1166 + 1 FLAKE-22 timeout; the browser project alone after it: 1167 of 1167 (§11) |
+| Monorepo normal tests passed | 5187 (form-refill's final gate, reused: D1) | 5334 (`01adbe84`, run `gallery-final-4`): unit 1754, integration 2307, browser 1167, e2e 106 |
 | Website normal tests passed | 2595 | 2643 (`dc31d2c`) |
 | `[BUG]` tests failing by assertion | 0 | 1 (KB-CV53DD, new; KB-ZX9NPC was found and closed in the round) |
 | Regressions | – | 0 |
 | Visual screenshots | admin 83 passed; website 129 + 2 passed | 3 admin and 11 website shots retaken and approved by the owner (D10); after WP4 and WP6 the website's 131 shots pass unchanged; the admin shots were not re-run after WP5–WP7 (API only) |
 | `check-bugs --final` | – | 1 entry, 1 proven, 0 errors, 0 warnings |
-| `verify:step` | monorepo: reused; website `RESULT: OK` | monorepo `gallery-final-3`: `RESULT: FAILED` only by the FLAKE-22 timeout, green otherwise, browser project alone green (§11); the earlier `gallery-final-2` on `a39be4ae` was `RESULT: OK`; website `RESULT: OK` on `dc31d2c` |
-| `fallow:dead-code` (worktree runs at each commit) | "Unused dependencies (3)" (`@culturemap/core` in apps/api, `@emotion/react`, `@tiptap/pm`) | the same three, plus "Duplicate exports (3)": the event and location form rule files both export `ModuleDataExportCreateSchema`, `ModuleImportCreateSchema` and `ModuleImportUpdateSchema`. They did before the round; the report lists them since WP2's new `apps/backend/test/unit/validation/gallery-images-rule.test.ts` imports both files (bisected: absent at `7bd06405`, present at `982e048c`). No new unused code. |
+| `verify:step` | monorepo: reused; website `RESULT: OK` | monorepo `RESULT: OK` (`gallery-final-4` on `01adbe84`; the run before it, `gallery-final-3` on `ae84e96f`, failed only by the FLAKE-22 timeout, §11); website `RESULT: OK` on `dc31d2c` |
+| `fallow:dead-code` (worktree runs at each commit) | "Unused dependencies (3)" (`@culturemap/core` in apps/api, `@emotion/react`, `@tiptap/pm`) | the same three, plus "Duplicate exports (3)": the event and location form rule files both export `ModuleDataExportCreateSchema`, `ModuleImportCreateSchema` and `ModuleImportUpdateSchema`. They did before the round; the report lists them since WP2's new `apps/backend/test/unit/validation/gallery-images-rule.test.ts` imports both files (bisected: absent at `7bd06405`, present at `982e048c`). Re-checked at `01adbe84` against `9586c9a0`: nothing else; the new API modules (`publicImages.ts`, `galleryLimit.ts`) have no findings. |
 
 Count check:
 - `[BUG]`: 0 + 2 new (KB-CV53DD, KB-ZX9NPC) − 1 turned normal (KB-ZX9NPC, WP7) = 1;
 - passed: the monorepo grew by 147 (new tests in WP1, WP2, WP5, WP7, and the KB-ZX9NPC test turned normal; none deleted); the website by 48.
 
-Commits after the last full run, and what was re-run for them: only this handover and the flake log (`docs/testing/flaky-tests.md`); `gallery-final-3` ran on `ae84e96f`.
+Commits after the last full run, and what was re-run for them: only this handover's own update; `gallery-final-4` ran on `01adbe84`.
 
 ## 2. Security
 ### Closed
@@ -110,7 +110,7 @@ No dependency changed.
 ## 14. Not verified for this handover
 - The admin visual shots were not re-run after WP5–WP7; those steps changed only the API's answers to visitors, not what a logged-in admin reads.
 - No website visual shot shows a hero or gallery image that is not ready (the shots pass unchanged); the behaviour is pinned by `test/pages/image-not-ready.test.tsx`.
-- After the WP7 review fixes, only the 85 affected integration files and the types were re-run before the commit; the full run `gallery-final-3` covers them.
+- After the WP7 review fixes, only the 85 affected integration files and the types were re-run before the commit; the full run `gallery-final-4` covers them.
 - No manual check in a running admin app or website; the behaviour is proven by the API, browser, e2e and website tests.
 - The mobile event list shot is 88 px shorter with two more events; not explained (content of the re-recorded world, not checked further).
 - The explicit row lock on a save: no test can show it is needed, because every save also updates the record's row, which takes the same lock; it stays as defence in depth.
