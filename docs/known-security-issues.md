@@ -17,11 +17,7 @@ None.
 
 ## High
 
-### SEC-S2KCWV The public image list serves every image row, whatever its status and whoever uses it
-- **Bug entry:** KB-ZX9NPC
-- **Attacker can:** an anonymous attacker lists and downloads the pictures of unpublished drafts, and the files of trashed or deleted images, and learns the owner ids and credits behind them. Verified by the `[BUG]` test (tested). Fix idea: restrict the read rule of `Image` for visitors to images a published record uses, left out by status as in the public reads of records, and decide separately what `imageStatus` may answer for an upload in progress. The owner decides on the fix.
-- **Test:** 1 failing `[BUG] KB-ZX9NPC` test in `packages/api/test/integration/images/public-image-list.test.ts` (1)
-- **Fix:** intended behaviour: an anonymous caller (and any reader of published records only) is served only images that a published record uses and that are not ERROR, TRASHED or DELETED, as the public reads of records are; the images of drafts and failed images stay with the editors and the owner.
+None.
 
 ---
 

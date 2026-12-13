@@ -22,6 +22,12 @@ import {
   daoGalleryLock,
   uploadGalleryTargets,
 } from "./galleryLimit.js";
+import {
+  SUGGESTION_IMAGE_TYPE,
+  listedImagesWhere,
+  statusImagesWhere,
+  usedImagesWhere,
+} from "./publicImages.js";
 import { daoShareRecordChanged } from "./shareLink.js";
 import { defineModelDao } from "./model.js";
 import type { ModelDeclaration } from "./model.js";
@@ -72,6 +78,7 @@ const imageDeclaration: ModelDeclaration<Image> = {
   privateKeysScope: "image",
   owner: { relation: "owner", column: "ownerId" },
   serverWritten: ["meta"],
+  listRestriction: listedImagesWhere,
   afterDelete: removeImageFiles,
 };
 
@@ -134,34 +141,56 @@ export const daoImageClaimSuggestionImage = async (
     throw invalidInput("heroImage");
 
   const { count } = await delegate.updateMany({
-    where: { id: connect.id, type: "suggestion" },
+    where: { id: connect.id, type: SUGGESTION_IMAGE_TYPE },
     data: { ...update, type: "image" },
   });
 
   if (count !== 1) throw invalidInput("heroImage");
 };
 
-/** only what the upload status screen needs */
+/**
+ * only what the upload status screen needs. A visitor gets an answer for an image that a published
+ * record uses, and for a suggestion image only with its claim key; any other image answers as an
+ * id that does not exist, so a caller cannot probe ids. Readers who see more keep what they get.
+ */
 export const daoImageGetStatusById = async (
   ability: AppAbility,
-  id: number
+  id: number,
+  claimKey?: unknown
 ): Promise<Image> => {
   const where = abilityWhere(ability, "read", "Image");
   if (where === null) throw authorizationRejected();
 
-  const image = await imageDeclaration.delegate().findFirst({
-    where: andWhere({ id }, where),
+  const delegate = imageDeclaration.delegate();
+  const image = await delegate.findFirst({
+    where: andWhere({ id }, where, statusImagesWhere(ability)),
     select: {
       id: true,
+      nanoid: true,
+      type: true,
       status: true,
       meta: true,
     },
   });
 
+  // a suggestion image that no record uses is open to its uploader only: the caller proves it
+  // with the claim key
+  const proven =
+    !image ||
+    statusImagesWhere(ability) === undefined ||
+    image.type !== SUGGESTION_IMAGE_TYPE ||
+    (await delegate.findFirst({
+      where: { id, ...usedImagesWhere(ability) },
+      select: { id: true },
+    })) !== null ||
+    (await imageClaimKeyMatches(image, claimKey));
+
   return filteredOutputByBlacklistOrNotFound(
-    image,
+    proven && image
+      ? { id: image.id, status: image.status, meta: image.meta }
+      : null,
     getApiConfig().db.privateJSONDataKeys.image
-  );
+  ) as Image;
 };
 
 /** marks an image deleted and lets go of everything that used it; the housekeeping removes the files */

@@ -112,6 +112,14 @@ describe("anonymous public output", () => {
   it("imageStatus returns the safe image meta keys of a ready image and no server paths", async () => {
     const api = await startTestApi();
     const img = await getFactories().image();
+    // a visitor is answered for an image that a published record uses
+    const location = await getFactories().location({
+      status: PublishStatus.PUBLISHED,
+    });
+    await testDb().location.update({
+      where: { id: location.id },
+      data: { heroImage: { connect: { id: img.id } } },
+    });
     await testDb().image.update({
       where: { id: img.id },
       data: {

@@ -66,7 +66,12 @@ const seedPublished = async (name: ListName, ownerId: number) => {
       });
       break;
     case "images":
-      await f.image({ ownerId });
+      // an image is listed to an anonymous caller when a published record uses it
+      await f.location({
+        ownerId,
+        status: PublishStatus.PUBLISHED,
+        heroImage: { ownerId },
+      });
       break;
   }
 };

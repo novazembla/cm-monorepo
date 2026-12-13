@@ -117,6 +117,8 @@ export interface ModelDeclaration<R extends Row = Row> {
   createDefaults?: Partial<R>;
   /** an owner's save of a published record sends it back to review */
   reviewOnSave?: true;
+  /** narrows the list and its count beyond the rules (a `where` ANDed to every client filter); `undefined` leaves them as they are */
+  listRestriction?: (ability: AppAbility) => Where | undefined;
   /** drops the client keys that the rules decide */
   readOverrides?: (clientWhere: Where, ability: AppAbility) => Where;
   /** per use (list, single, ...): the include of the requested fields */
@@ -331,6 +333,16 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       d.readOverrides ? d.readOverrides(client, ability) : client,
       policy
     );
+  };
+
+  /** the `where` of a list: the read rules and the client filter, narrowed by the model's list restriction */
+  const listWhere = (ability: AppAbility, clientWhere?: Where | null) => {
+    const where = readWhere(ability, clientWhere);
+    const restriction = d.listRestriction?.(ability);
+
+    return where === null || !restriction
+      ? where
+      : andWhere(where, restriction);
   };
 
   const writeWhere = (
@@ -600,7 +612,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     ): Promise<T[]> {
       guardFilters(ability, a);
 
-      const where = readWhere(ability, a.where);
+      const where = listWhere(ability, a.where);
       if (where === null) return [];
 
       const rows = await d.delegate().findMany({
@@ -619,7 +631,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     ): Promise<number> {
       guardFilters(ability, { where: clientWhere });
 
-      const where = readWhere(ability, clientWhere);
+      const where = listWhere(ability, clientWhere);
       if (where === null) return 0;
 
       return d.delegate().count({ where });

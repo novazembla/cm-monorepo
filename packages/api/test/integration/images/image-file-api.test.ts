@@ -9,7 +9,11 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { expectData } from "../../support/graphql-result";
 import { getBaseline, getFactories, testDb } from "../../support/db";
-import { FileStatus, ImageStatus } from "../../support/factories";
+import {
+  FileStatus,
+  ImageStatus,
+  PublishStatus,
+} from "../../support/factories";
 
 // the first call of a file decides the site config: a page size of 2 for every test of this file
 const startApi = () => startTestApi({ config: { defaultPageSize: 2 } });
@@ -65,6 +69,19 @@ async function storedImage(ownerId?: number) {
   return testDb().image.findUniqueOrThrow({ where: { id: made.id } });
 }
 
+/** A stored image that a published location uses as its hero image, so a visitor is served it. */
+async function publishedImage() {
+  const row = await storedImage();
+  const location = await getFactories().location({
+    status: PublishStatus.PUBLISHED,
+  });
+  await testDb().location.update({
+    where: { id: location.id },
+    data: { heroImage: { connect: { id: row.id } } },
+  });
+  return row;
+}
+
 /** The public part of the stored meta. */
 const publicMeta = (meta: {
   availableSizes: unknown;
@@ -97,7 +114,7 @@ const imageAnswer = (row: Awaited<ReturnType<typeof storedImage>>) => ({
 describe("images", () => {
   it("answers the page with every Image field and the total, to an anonymous caller", async () => {
     const api = await startApi();
-    const row = await storedImage();
+    const row = await publishedImage();
 
     const res = await api.gql(IMAGES, { where: { id: row.id } });
 
@@ -113,7 +130,7 @@ describe("images", () => {
 
   it("answers only what is selected: the total alone, the images alone", async () => {
     const api = await startApi();
-    const row = await storedImage();
+    const row = await publishedImage();
 
     const total = await api.gql(
       "query ($where: JSON) { images(where: $where) { totalCount } }",
@@ -130,9 +147,9 @@ describe("images", () => {
 
   it("uses the configured page size, pages, answers an empty page for no match and accepts taxonomyId", async () => {
     const api = await startApi();
-    const a = await storedImage();
-    const b = await storedImage();
-    const c = await storedImage();
+    const a = await publishedImage();
+    const b = await publishedImage();
+    const c = await publishedImage();
     const all = [a, b, c].map((r) => r.id);
 
     const page = await api.gql(
@@ -162,7 +179,7 @@ describe("images", () => {
   it("is open to a caller with only a refresh cookie", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
-    const row = await storedImage();
+    const row = await publishedImage();
 
     const res = await api.gql(
       IMAGES,
@@ -229,7 +246,7 @@ describe("imageRead and imageStatus", () => {
 
   it("imageStatus answers id, status and the public meta to anyone", async () => {
     const api = await startApi();
-    const row = await storedImage();
+    const row = await publishedImage();
 
     const res = await api.gql(IMAGE_STATUS, { id: row.id });
 

@@ -26,6 +26,7 @@ import {
   daoImage,
   daoTokenDeleteExpired,
 } from "../dao/index.js";
+import { SUGGESTION_IMAGE_TYPE } from "../dao/publicImages.js";
 import { daoShareSessionsSweep } from "../dao/shareLink.js";
 
 function sleep(ms: number) {
@@ -135,7 +136,7 @@ export async function cronDbHouseKeepingRun() {
 
     const staleImages = await daoImage.query(system, {
       where: {
-        type: "suggestion",
+        type: SUGGESTION_IMAGE_TYPE,
         updatedAt: {
           lt: new Date(Date.now() - 1000 * 60 * 60 * 24),
         },

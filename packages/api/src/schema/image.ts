@@ -129,9 +129,15 @@ builder.queryFields((t) => ({
     nullable: false,
     args: {
       id: t.arg.int({ required: true }),
+      // the key that the suggestion image upload answered; a visitor needs it for that image
+      claimKey: t.arg.string(),
     },
     resolve: async (_root, args, ctx) => {
-      const image = await daoImageGetStatusById(ctx.ability, args.id);
+      const image = await daoImageGetStatusById(
+        ctx.ability,
+        args.id,
+        args.claimKey
+      );
 
       return {
         id: image.id,
