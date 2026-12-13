@@ -186,10 +186,10 @@
       }
     },
     "heroImage": {
-      "label": "Featured image"
+      "label": "Titelbild"
     },
     "images": {
-      "label": "Images"
+      "label": "Weitere Bilder"
     },
     "select": {
       "autocomplete": {

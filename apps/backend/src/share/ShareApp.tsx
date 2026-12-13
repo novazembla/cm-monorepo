@@ -7,7 +7,14 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Provider } from "react-redux";
-import { ChakraProvider, Box, Button, Heading, Text } from "@chakra-ui/react";
+import {
+  ChakraProvider,
+  Box,
+  Button,
+  Flex,
+  Heading,
+  Text,
+} from "@chakra-ui/react";
 import { ApolloProvider } from "@apollo/client/react";
 import type { ApolloClient } from "@apollo/client";
 import { createBrowserRouter } from "react-router";
@@ -83,28 +90,46 @@ const ShareHeader = () => {
   return (
     <Box
       as="header"
+      m="0"
+      pr={{ base: 3, tw: 4 }}
+      pl={{ base: 3, tw: 4 }}
       position="fixed"
-      top="0"
       w="100%"
+      top="0"
+      minH="40px"
+      zIndex="overlay"
       bg="white"
       shadow="md"
-      zIndex="overlay"
-      px={{ base: 3, tw: 4 }}
-      h={{ base: "40px", tw: "62px" }}
-      display="flex"
-      alignItems="center"
-      justifyContent="space-between"
-      gap="4"
     >
-      <Heading as="p" fontSize={{ base: "2xl", tw: "38px" }} color="wine.600">
-        CultureMap
-      </Heading>
-      <Text fontSize="sm" color="gray.700">
-        {t(
-          "share.mode.header.hint",
-          "You are editing through an edit link. Saved changes are checked before they go online."
-        )}
-      </Text>
+      {/* same padding and row height (the avatar size) as the admin header, so both headers are as high and the logo sits in the same place */}
+      <Flex
+        alignItems="center"
+        justifyContent="space-between"
+        gap="6"
+        p={{ base: 2, tw: 3 }}
+        minH={{ base: "32px", tw: "48px" }}
+        boxSizing="content-box"
+      >
+        <Heading
+          as="p"
+          ml="2"
+          mb="0"
+          fontSize={{ base: "2xl", tw: "38px" }}
+          color="wine.600"
+        >
+          CultureMap
+        </Heading>
+        <Text
+          fontSize={{ base: "xs", tw: "sm" }}
+          lineHeight={{ base: "1.2", tw: "inherit" }}
+          color="gray.700"
+        >
+          {t(
+            "share.mode.header.hint",
+            "You are editing through an edit link. Saved changes are checked before they go online."
+          )}
+        </Text>
+      </Flex>
     </Box>
   );
 };

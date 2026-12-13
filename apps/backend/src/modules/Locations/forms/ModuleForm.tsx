@@ -201,6 +201,28 @@ export const ModuleForm = ({
         }}
       />
       {updateActions}
+      {action === "update" && (
+        <>
+          <Separator mt="10" />
+          <FieldImages
+            id="images"
+            name="images"
+            label={t("forms.images.label", "Images")}
+            currentImages={data?.location?.images}
+            maxImages={GALLERY_MAX_IMAGES}
+            settings={{}}
+            validationSchema={validationSchema}
+            setActiveUploadCounter={setActiveUploadCounter}
+            connectWith={{
+              locations: {
+                connect: {
+                  id: data?.location?.id,
+                },
+              },
+            }}
+          />
+        </>
+      )}
       <Separator mt="10" />
       <FieldModuleTaxonomies data={data} />
       <Separator mt="10" />
@@ -487,29 +509,6 @@ export const ModuleForm = ({
           </FieldRow>
         </TwoColFieldRow>
       </chakra.fieldset>
-
-      {action === "update" && (
-        <>
-          <Separator mt="10" />
-          <FieldImages
-            id="images"
-            name="images"
-            label={t("forms.images.label", "Images")}
-            currentImages={data?.location?.images}
-            maxImages={GALLERY_MAX_IMAGES}
-            settings={{}}
-            validationSchema={validationSchema}
-            setActiveUploadCounter={setActiveUploadCounter}
-            connectWith={{
-              locations: {
-                connect: {
-                  id: data?.location?.id,
-                },
-              },
-            }}
-          />
-        </>
-      )}
 
       <Separator mt="10" />
 
